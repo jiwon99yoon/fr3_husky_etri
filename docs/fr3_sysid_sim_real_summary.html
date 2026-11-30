@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>FR3 토크 모드 SysID 정리: 실물에서 무엇을 쟀고, sim에 어떻게
+넣었나 (11-17 – 11-30)</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+  <style>
+  :root {
+    --bg: #f3f5f6; --surface: #ffffff; --surface-2: #eaeef1;
+    --ink: #14191d; --ink-2: #4a535b; --ink-3: #78818a;
+    --line: #dde2e6; --line-2: #c3cbd2; --accent: #2a78d6;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+      --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+    --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.7 var(--font-body); word-break: keep-all; overflow-wrap: break-word;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 16px 80px; }
+  h1 { font-size: 1.75rem; line-height: 1.3; margin: 0 0 0.6em; font-weight: 700; }
+  h2 {
+    font-size: 1.3rem; margin: 2.2em 0 0.6em; padding-top: 1em; border-top: 1px solid var(--line-2); font-weight: 600;
+  }
+  h3 { font-size: 1.1rem; margin: 1.6em 0 0.4em; font-weight: 600; }
+  p, ul, ol { margin: 0.6em 0; }
+  li { margin: 0.2em 0; }
+  strong { font-weight: 600; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+  a { color: var(--accent); }
+  code {
+    font-family: var(--font-mono); font-size: 0.86em; background: var(--surface-2);
+    padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere;
+  }
+  img { max-width: 100%; height: auto; }
+  pre { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  /* 표: 좁은 화면에서는 표만 가로로 스크롤 */
+  table {
+    display: block; width: fit-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1em 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font-size: 0.93em;
+  }
+  th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--surface-2); font-weight: 600; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td { font-variant-numeric: tabular-nums; }
+  td:first-child { min-width: 5.5em; }
+  /* 수식 */
+  .katex { font-size: 1.08em; }
+  span.math.display {
+    display: block; margin: 0.9em 0; padding: 12px 16px; background: var(--surface);
+    border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px;
+    overflow-x: auto; overflow-y: hidden;
+  }
+  span.math.display .katex-display { margin: 0; }
+  .src-note { color: var(--ink-3); font-size: 0.85em; margin-bottom: 2em; }
+  </style>
+  <script defer=""
+  src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", function () {
+ var mathElements = document.getElementsByClassName("math");
+ var macros = [];
+ for (var i = 0; i < mathElements.length; i++) {
+  var texText = mathElements[i].firstChild;
+  if (mathElements[i].tagName == "SPAN") {
+   katex.render(texText.data, mathElements[i], {
+    displayMode: mathElements[i].classList.contains('display'),
+    throwOnError: false,
+    macros: macros,
+    fleqn: false
+   });
+}}});
+  </script>
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+</head>
+<body>
+<main>
+<p class="src-note">원본: fr3_sysid_sim_real_summary.md (이 html은 dual_fr3_lab 저장소 scripts/tools/md_to_html.sh로 만든 것)</p>
+<h1
+id="fr3-토크-모드-sysid-정리-실물에서-무엇을-쟀고-sim에-어떻게-넣었나-11-17--11-30">FR3
+토크 모드 SysID 정리: 실물에서 무엇을 쟀고, sim에 어떻게 넣었나 (11-17 –
+11-30)</h1>
+<p>토크 모드(PD Kp 80, Kd 4) box lift에 쓰는 관절 동역학 값을 어떻게
+정했는지 한곳에 모은다. 실물 쪽(실험, 신호, 측정값)과 sim 쪽(식, 재생,
+fit, 학습 task)을 나눠서 쓴다.</p>
+<ul>
+<li>자세한 절차와 표: <a
+href="fr3_dual_sysid_261126_experi_step.md">fr3_dual_sysid_261126_experi_step.md</a>,
+<a
+href="fr3_dual_sysid_261126_results.md">fr3_dual_sysid_261126_results.md</a>,
+<a href="control.md">control.md</a></li>
+<li>식과 11-17 값: lab <code>docs/dual_fr3_joint_dynamics.md</code></li>
+<li>c(q) 모델과 정책 평가:
+<code>data/fr3_dual_sysid_20261126/analysis/load_model/README.md</code></li>
+</ul>
+<h2 id="한눈에-보기">한눈에 보기</h2>
+<table>
+<thead>
+<tr class="header">
+<th>날짜</th>
+<th>실물 데이터</th>
+<th>sim에서 한 것</th>
+<th>결과</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>11-17</td>
+<td>오른팔 한 팔, P 시험(계단·사인·chirp)</td>
+<td>100 Hz 폐루프 재생으로 관절별 A, F_s, F_d, c_v, c fit</td>
+<td>θ17. 재생 오차 8.0 → 2.7 mrad(c 넣으면 1.8)</td>
+</tr>
+<tr class="even">
+<td>11-20</td>
+<td>(없음)</td>
+<td>학습 task <code>-RealDrop-SysID</code>: θ17 고정, <strong>c =
+0</strong></td>
+<td>SysID 5999</td>
+</tr>
+<tr class="odd">
+<td>11-26</td>
+<td>양팔, 4자세, S·P·C·T 시험</td>
+<td>PD 없는 재생으로 조건별 fit, 폐루프 재생으로 검증</td>
+<td>값이 자세·팔·움직임 종류에 따라 다름. 가장 큰 차이는 j2의 c</td>
+</tr>
+<tr class="even">
+<td>11-29</td>
+<td>11-26 데이터</td>
+<td>c를 자세 함수 c(q) = b + G(q)·δg로 fit, 마찰은 하중 의존</td>
+<td>한 세트가 네 자세 모두에서 각 자세 자체 fit만큼 맞음</td>
+</tr>
+<tr class="odd">
+<td>11-29, 11-30</td>
+<td>(없음)</td>
+<td>학습 task <code>-RealDrop-SysID2</code>: θ17 ↔︎ θ26 DR, <strong>c(q)
+DR</strong></td>
+<td>s43 5999가 A/B용 2순위 후보</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="0-공통-식-토크를-넣으면-q가-나온다">0. 공통 식: 토크를 넣으면
+q가 나온다</h2>
+<h3 id="0-1-고리-구조">0-1. 고리 구조</h3>
+<pre><code>정책 / 시험 노드 ── q_d (정책·P 시험 20 Hz, S·C·T 시험 100 Hz)
+        │
+   ① 제어기 (우리 코드, 실물 1 kHz / sim 100 Hz)
+        │   τ_cmd = clip( Kp (q_d − q) − Kd q̇ ),  Kp 80, Kd 4, 87/12 Nm, 1000 Nm/s
+        │
+   ② plant (실물: Franka 내부 보상 + 기구 / sim: PhysX)
+        │   τ_cmd → q, q̇
+        └──────────── q, q̇ 다시 ①로</code></pre>
+<ul>
+<li>①은 sim과 실물이 같은 식이다. 실물 기록(q_d, q, q̇)으로 다시 계산한
+토크가 Franka 기록 τ_J,d와 RMS 0.014 Nm로 맞는다(11-17).</li>
+<li>SysID는 ②의 값을 정하는 일이다.</li>
+<li>Franka가 τ_J,d를 1 kHz로 기록해 주므로, 고리를 τ_J,d에서 끊어 ②만
+따로 볼 수 있다.</li>
+</ul>
+<h3 id="0-2-plant-식">0-2. plant 식</h3>
+<p>실물 기구의 식(교과서 식, 토크 센서는 감속기 출력과 링크 사이에
+있다):</p>
+<p><span class="math display">
+M(q)\,\ddot q + C(q,\dot q)\,\dot q + g(q) = \tau_J + J^\top f_e
+</span></p>
+<p>Franka 내부 토크 루프는 τ_J가 "우리 명령 + 중력 보상 + 마찰 보상"을
+따라가게 한다. 다 못 따라간 몫을 등가 armature와 남은 마찰로 쓰면 다음과
+같다.</p>
+<p><span class="math display">
+\tau_J \approx \tau_{J,d} + \hat g(q) + \tau_f - A\,\ddot q
+</span></p>
+<p>이것을 위 식에 넣으면 우리가 쓰는 plant 식이 된다.</p>
+<p><span class="math display">
+\big(M(q) + \mathrm{diag}(A)\big)\,\ddot q + C(q,\dot q)\,\dot q + c =
+\tau_{\text{cmd}} + \tau_f + J^\top f_e,
+\qquad c = g(q) - \hat g(q)
+</span></p>
+<table>
+<thead>
+<tr class="header">
+<th>기호</th>
+<th>뜻</th>
+<th>정하는 곳</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>M, C</td>
+<td>링크 질량 행렬, 코리올리</td>
+<td>URDF (판 EE 0.132 kg)</td>
+</tr>
+<tr class="even">
+<td>A</td>
+<td>armature: 회전자 관성 등가값</td>
+<td>SysID</td>
+</tr>
+<tr class="odd">
+<td>τ_f</td>
+<td>남은 관절 마찰 (아래 식)</td>
+<td>SysID: F_s, F_d, c_v</td>
+</tr>
+<tr class="even">
+<td>c</td>
+<td>하중 토크: 중력 보상이 남긴 오차 g − ĝ + 상수 오프셋</td>
+<td>SysID</td>
+</tr>
+<tr class="odd">
+<td>τ_cmd</td>
+<td>우리 PD 토크 (Franka 이름 τ_J,d)</td>
+<td>① 제어기</td>
+</tr>
+</tbody>
+</table>
+<p><strong>마찰 τ_f (관절 j마다)</strong></p>
+<p><span class="math display">
+\tau_{f,j} =
+\begin{cases}
+-F_{d,j}\,\mathrm{sgn}(\dot q_j) - c_{v,j}\,\dot q_j &amp; \text{움직일
+때} \\[4pt]
+\text{나머지 토크를 상쇄 (최대 } F_{s,j}\text{)} &amp; \text{멈춰 있을
+때}
+\end{cases}
+</span></p>
+<p><strong>c의 부호.</strong> c는 중력처럼 좌변에 둔다. c_j &gt; 0이면
+PD가 그만큼 더 내야 하고, 마찰을 빼고 보면 멈춰 있을 때 목표보다
+c/Kp만큼 처진다(Kp 80에서 1 Nm = 12.5 mrad).</p>
+<p><strong>모든 값은 등가값이다.</strong> 실제 마찰은 감속기(모터) 쪽에
+있고 Franka 루프가 τ_J로 피드백을 닫는다. 그래서 위 값은 "τ_cmd에서
+q까지"를 이 식 모양으로 가장 잘 맞춘 값이다. 토크 루프 대역폭, Stribeck,
+지연 같은 효과도 섞여 있다.</p>
+<hr />
+<h2 id="1-실물-real-robot">1. 실물 (real robot)</h2>
+<h3 id="1-1-신호-흐름">1-1. 신호 흐름</h3>
+<pre><code>[시험 노드]  q_d 파형 (계단·사인·chirp, 등속 왕복)
+   │  /policy_joint_command  (P 시험 20 Hz = 정책과 같은 경로, S·C·T 시험 100 Hz)
+   ▼
+[우리 제어기 C++, 1 kHz]  τ_cmd = clip(80 (q_d − q) − 4 q̇), 87/12 Nm, 1000 Nm/s
+   │  libfranka 토크 명령          ← 발행 → τ_J,d 반영 2.5 ms (11-26 중앙값, 최대 3.2 ms)
+   ▼
+[Franka 내부]  τ_J,d + ĝ(q) + 마찰 보상 → 토크 센서 루프 → 모터 전류
+   ▼
+[기구]  감속기(실제 마찰, 회전자 관성) → 링크 (M, C, g, 접촉)
+   ▼
+q, q̇ (엔코더), τ_J (토크 센서)  →  robot_state 1 kHz → bag</code></pre>
+<h3 id="1-2-측정한-값-11-26-기준">1-2. 측정한 값 (11-26 기준)</h3>
+<p>양팔
+<code>/{left,right}_franka_robot_state_broadcaster/robot_state</code>(<code>franka_msgs/FrankaRobotState</code>,
+1 kHz)를 bag으로 남겼다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>값</th>
+<th>필드</th>
+<th>뜻</th>
+<th>쓴 곳</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>τ_J,d</strong></td>
+<td><code>desired_joint_state.effort</code></td>
+<td>우리 τ_cmd. <strong>중력 제외</strong></td>
+<td><strong>sim 재생 입력</strong></td>
+</tr>
+<tr class="even">
+<td><strong>q, q̇</strong></td>
+<td><code>measured_joint_state.position / velocity</code></td>
+<td>링크 쪽 관절 위치·속도</td>
+<td><strong>fit 비교 대상</strong>, 재생 시작 상태</td>
+</tr>
+<tr class="odd">
+<td>τ_J</td>
+<td><code>measured_joint_state.effort</code></td>
+<td>관절 토크 센서. <strong>중력 포함</strong>(j2 작업 자세 약 30
+Nm)</td>
+<td>확인용. fit에는 안 씀</td>
+</tr>
+<tr class="even">
+<td>θ, θ̇</td>
+<td><code>measured_joint_motor_state</code></td>
+<td>모터 쪽 위치(링크 단위)</td>
+<td>관절 비틀림 확인</td>
+</tr>
+<tr class="odd">
+<td>τ_ext</td>
+<td><code>tau_ext_hat_filtered</code></td>
+<td>τ_J − Franka 모델 예상값</td>
+<td>접촉 구간 거르기</td>
+</tr>
+<tr class="even">
+<td>EE 질량</td>
+<td><code>inertia_ee</code></td>
+<td>Desk 설정</td>
+<td>판 0.1324 kg 확인</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>시험 노드 CSV(sysid 노드 10 ms, probe 노드)에도 q_d, q, τ가 남는다.
+1 kHz 재생은 bag으로 한다.</li>
+<li>접촉하면 τ_J,d만으로는 재생이 틀린다. 그래서 박스를 치우고, 판과
+손이 아무것에도 닿지 않게 했다.</li>
+<li><strong>sim과의 대응</strong>
+<ul>
+<li>τ_J,d는 sim의 <code>applied_torque + c</code>, 즉
+rate_limit(clip(τ_PD))와 같은 양이다.</li>
+<li>τ_J는 sim에 같은 값이 없다. 중력을 끈 식이라서다. 비교하려면
+실물에서 ĝ(q)를 빼야 한다.</li>
+<li>접촉 없이 멈춰 있을 때 τ_ext는 이론상 c(= g − ĝ)와 같아야 한다. 아직
+확인하지 않았다(4절).</li>
+</ul></li>
+</ul>
+<h3 id="1-3-11-17-실험-오른팔-한-팔">1-3. 11-17 실험 (오른팔 한 팔)</h3>
+<table>
+<thead>
+<tr class="header">
+<th>항목</th>
+<th>값</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>팔, 장착</td>
+<td>오른팔 한 팔, Husky가 아닌 다른 base, Franka Hand</td>
+</tr>
+<tr class="even">
+<td>자세</td>
+<td>ready에서 j1만 0:
+<code>0 −0.7854 0 −2.3562 0 1.5708 0.7854</code></td>
+</tr>
+<tr class="odd">
+<td>시험 (P sweep)</td>
+<td>관절 하나씩. 계단 ±0.02 / 0.05 / 0.10 rad, 사인 0.5 / 1 / 2 / 3 Hz,
+chirp 0.2 → 5 Hz. trial 21개</td>
+</tr>
+<tr class="even">
+<td>명령</td>
+<td>q_d 20 Hz, 정책과 같은 경로</td>
+</tr>
+<tr class="odd">
+<td>확인한 것</td>
+<td>τ_J,d 재현 0.014 Nm, 명령 지연 1.9 ms</td>
+</tr>
+</tbody>
+</table>
+<h3 id="1-4-11-26-실험-양팔-husky-판-ee">1-4. 11-26 실험 (양팔, Husky,
+판 EE)</h3>
+<p><strong>자세</strong>: R0(ready) → M(중간) → H(hover, 박스 정책 시작
+자세) → G(pregrasp, 11-05 실물 정책 시작 자세) → 다시 R0</p>
+<p><strong>시험</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>기호</th>
+<th>노드</th>
+<th>q_d 파형</th>
+<th>명령 주기</th>
+<th>나오는 것</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>S</td>
+<td><code>fr3_sysid_node</code></td>
+<td>관절 하나씩 등속 왕복 ±0.15 rad(손목 절반), 0.05 / 0.10 / 0.15
+rad/s, 가감속 0.3 s, 정지 0.4 s. 그다음 Hann 창 사인 0.5 / 1 Hz</td>
+<td>100 Hz</td>
+<td>c, F_d, c_v, 방향별 출발 문턱, A</td>
+</tr>
+<tr class="even">
+<td>P</td>
+<td><code>fr3_command_response_probe</code></td>
+<td>11-17과 같은 계단·사인·chirp</td>
+<td>20 Hz</td>
+<td>응답·지연, 빠른 움직임</td>
+</tr>
+<tr class="odd">
+<td>C</td>
+<td><code>fr3_sysid_node</code></td>
+<td>j1, j2, j4만 짧은 등속 왕복 ±0.05 rad</td>
+<td>100 Hz</td>
+<td>그 자세의 c</td>
+</tr>
+<tr class="even">
+<td>T</td>
+<td><code>fr3_sysid_node</code></td>
+<td>H에서 j2, j4를 C와 같은 설정으로</td>
+<td>100 Hz</td>
+<td>왕복 길이에 따른 마찰 차이</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>한 번에 관절 하나만 움직이고, 나머지 13관절은 시작 자세에 붙잡아
+둔다.</li>
+<li>실행 순서: r0_S1 → r0_S2(반복) → r0_P(좌·우) → m_C → h_S →
+h_P(좌·우) → h_T → g_C. 자세 하나당 수 분–12분, 전체 약 2시간.</li>
+<li>데이터: 200 ms 구간 24,110개, 폐루프 시행 142개(최대 41.6 s). 9/29
+양팔 S 데이터(CSV만)도 같이 썼다.</li>
+</ul>
+<h3 id="1-5-실물-데이터만으로-본-것-등속-구간-분석">1-5. 실물
+데이터만으로 본 것 (등속 구간 분석)</h3>
+<p>S·C·T의 등속 구간에서는 q̈ ≈ 0이다. 그래서 0-2의 식이 τ_cmd = c +
+F(v)·sgn(v)로 줄어든다. + 방향과 − 방향 토크를 나누면 c와 마찰이 바로
+갈린다.</p>
+<p><span class="math display">
+c = \tfrac{1}{2}\big(\tau_{\text{cmd}}^{+} +
+\tau_{\text{cmd}}^{-}\big),\qquad
+F(v) = F_d + c_v v = \tfrac{1}{2}\big(\tau_{\text{cmd}}^{+} -
+\tau_{\text{cmd}}^{-}\big)
+</span></p>
+<p>(관성 M·q̈ 보정 포함,
+<code>scripts/tools/sysid/sysid_csv_friction.py</code>)</p>
+<table>
+<thead>
+<tr class="header">
+<th>무엇</th>
+<th>결과</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>반복 하한 (같은 자세 2회)</td>
+<td>0.01–0.07 Nm</td>
+</tr>
+<tr class="even">
+<td><strong>c, 자세에 따라</strong></td>
+<td>j2: R0 −0.49 / −0.15 → G +0.61 / +0.76 Nm(왼팔 / 오른팔). j2 각도를
+따라 매끄럽게 오른다</td>
+</tr>
+<tr class="odd">
+<td><strong>마찰, 하중에 따라</strong></td>
+<td>j2 F(0.05): R0 → H에서 0.84 → 1.18(L), 0.69 → 1.19(R)</td>
+</tr>
+<tr class="even">
+<td>팔 차이 (L − R)</td>
+<td>0.1–0.3 Nm (j2–j5)</td>
+</tr>
+<tr class="odd">
+<td>2달 차이 (9/29 대 11-26)</td>
+<td>반복 하한 수준</td>
+</tr>
+<tr class="even">
+<td>출발 문턱</td>
+<td>직전에 움직인 방향으로는 식별값만큼 버티고, 반대 방향은 그 18–75
+%에서 출발</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="2-sim">2. sim</h2>
+<h3 id="2-1-sim-설정">2-1. sim 설정</h3>
+<table>
+<thead>
+<tr class="header">
+<th>항목</th>
+<th>값</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>로봇</td>
+<td>Isaac Lab 3.0 / Sim 6.0.1, 양팔 FR3 + 판 EE</td>
+</tr>
+<tr class="even">
+<td>중력</td>
+<td>팔은 끈다(실물은 Franka가 보상). 남는 몫이 c다</td>
+</tr>
+<tr class="odd">
+<td>plant 값</td>
+<td>PhysX 관절 armature A, 정지마찰 F_s, 동마찰 F_d, 점성 c_v.
+관절별·팔별로 쓸 수 있다</td>
+</tr>
+<tr class="even">
+<td>c</td>
+<td>effort target 칸에 −c를 넣는다. actuator가 PD 토크에 더한 뒤 PhysX에
+넘긴다</td>
+</tr>
+<tr class="odd">
+<td>적분</td>
+<td>물리 step h = 0.01 s(학습, 100 Hz 재생) 또는 0.001 s(1 kHz 재생).
+PhysX TGS, semi-implicit Euler</td>
+</tr>
+<tr class="even">
+<td>PD</td>
+<td>explicit actuator, step 시작 때 계산해서 step 동안 고정</td>
+</tr>
+</tbody>
+</table>
+<p><strong>한 물리 step에서 일어나는 일</strong></p>
+<pre><code>τ_k     = rate_limit( clip( Kp (q_d − q_k) − Kd q̇_k  −  c ) )        (재생 &quot;PD 없이&quot;는 τ_k = τ_J,d(실물) − c)
+q̈_k    : (M + diag(A)) q̈_k = τ_k − C q̇_k + τ_f + Jᵀ f_e            (마찰·접촉은 구속 조건으로 같이 풂)
+q̇_{k+1} = q̇_k + h q̈_k,   q_{k+1} = q_k + h q̇_{k+1}</code></pre>
+<p>c를 제한(clip, rate) 안쪽에 넣는 것은 실물과 순서가 다르다. 실물에서
+c는 명령 제한과 무관한 물리 오차다. 다만 박스 task에서는 87/12 Nm
+제한에도, step당 10 Nm 변화율 제한에도 닿지 않아 영향이 없다.</p>
+<h3 id="2-2-재생-두-가지">2-2. 재생 두 가지</h3>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>PD 없이 (open loop)</th>
+<th>폐루프</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>입력</td>
+<td>실물 τ_J,d − c를 관절에 그대로 (Kp = Kd = 0)</td>
+<td>실물 q_d + 같은 PD 식(80, 4, 87/12 Nm, 1000 Nm/s), 명령 지연 2
+ms</td>
+</tr>
+<tr class="even">
+<td>길이</td>
+<td>200 ms 구간. 구간마다 실물 (q, q̇)로 다시 시작</td>
+<td>시행 전체를 끊지 않고</td>
+</tr>
+<tr class="odd">
+<td>보는 것</td>
+<td>plant만 (적분 몫)</td>
+<td>학습 sim과 같은 조건의 위치 오차</td>
+</tr>
+<tr class="even">
+<td>쓴 곳</td>
+<td>11-26 fit의 비용</td>
+<td>11-17 fit 비용, 11-26·11-29 검증</td>
+</tr>
+<tr class="odd">
+<td>도구</td>
+<td><code>isaac_sysid_window_replay.py</code></td>
+<td><code>isaac_sysid_pd_replay.py</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>두 재생 모두 비교 대상은 실물 q다. 지표는 움직인 관절의 q RMS
+[mrad]이고, 어깨(j1–j4)와 손목(j5–j7)을 따로 본다.</li>
+<li>초기 조건은 실물에서 가져온다. 재생 시작 시점의 실물 (q, q̇)를 양팔
+14관절에 그대로 쓴다.</li>
+</ul>
+<h3 id="2-3-fit">2-3. fit</h3>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>11-17</th>
+<th>11-26</th>
+<th>11-29</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>데이터</td>
+<td>오른팔 P(계단+사인, chirp은 검증용)</td>
+<td>양팔, 조건(자세·시험)별</td>
+<td>11-26 CSV 등속 구간 c 58개</td>
+</tr>
+<tr class="even">
+<td>맞춘 값</td>
+<td>관절별 A, F_s, F_d, c_v, c (7관절, 양팔 같게)</td>
+<td>조건·팔·관절별 A, F_d, F_s − F_d, c_v, c</td>
+<td>c(q) = b + G(q)·δg의 b(14), δg(팔당 3)</td>
+</tr>
+<tr class="odd">
+<td>비용</td>
+<td>100 Hz 폐루프 재생의 q 오차</td>
+<td>PD 없는 재생의 q 오차 (1 kHz, 100 Hz 각각)</td>
+<td>등속 c의 최소제곱</td>
+</tr>
+<tr class="even">
+<td>방법</td>
+<td>관절별 CMA-ES</td>
+<td>관절별 CMA-ES 40세대 × 12, 시작점 11-17 값</td>
+<td>선형 최소제곱</td>
+</tr>
+<tr class="odd">
+<td>c 취급</td>
+<td>관절별 상수. <strong>sim에는 안 넣음</strong></td>
+<td>조건별 상수 → 자세마다 다름을 확인</td>
+<td><strong>자세 함수</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>11-29 c(q) 모델.</strong> 중력 토크는 중력 벡터에 대해
+선형이다. Franka가 쓰는 중력이 실제와 δg만큼 어긋나 있으면, 남는 토크는
+G(q)·δg다.</p>
+<p><span class="math display">
+g(q) = G(q)\,g_{\text{실제}},\quad \hat g(q) = G(q)\,g_{\text{모델}}
+\;\Rightarrow\;
+c(q) = b + G(q)\,\delta g,\qquad \delta g = g_{\text{실제}} -
+g_{\text{모델}}
+</span></p>
+<ul>
+<li>G(q): 팔 link0 기준 7×3, URDF와 판 질량으로
+계산(<code>robots/fr3_gravity.py</code>).</li>
+<li>fit 결과 δg는 두 팔 모두 base가 앞으로 0.67–0.84° 기울고, 중력을
+0.7–0.8 % 과보상하는 것에 해당한다. IMU가 없어 확인은 못 했다.</li>
+<li>b(상수)는 j4 L +0.53, R +0.44, R2 +0.23 Nm다.</li>
+</ul>
+<p><strong>11-29 하중 의존 마찰.</strong> 마찰이 중력 하중을 따라
+커진다.</p>
+<p><span class="math display">
+F_s, F_d = F_0 + \mu\,\lvert \tau_{\text{hold}}(q) \rvert,\qquad \mu
+\approx 0.011 \ (\text{1 kHz fit}),\ 0.0104 \ (\text{100 Hz fit})
+</span></p>
+<h3 id="2-4-학습-task-11-20-대-11-29">2-4. 학습 task: 11-20 대
+11-29</h3>
+<table>
+<thead>
+<tr class="header">
+<th>항</th>
+<th>11-20 <code>-RealDrop-SysID</code></th>
+<th>11-29 <code>-RealDrop-SysID2</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>식</td>
+<td>(M + A) q̈ + C q̇ = τ_cmd + τ_f (c = 0)</td>
+<td>(M + A) q̈ + C q̇ <strong>+ c(q)</strong> = τ_cmd + τ_f</td>
+</tr>
+<tr class="even">
+<td>중력 보상 가정</td>
+<td>ĝ = g (완전 상쇄)</td>
+<td>남는 오차 g − ĝ를 넣음</td>
+</tr>
+<tr class="odd">
+<td>A, F_d, c_v</td>
+<td>θ17 고정, 양팔 같음</td>
+<td>에피소드·팔·관절마다 θ = θ17 + α(θ26 − θ17), α ~ U(−0.25, 1.25)</td>
+</tr>
+<tr class="even">
+<td>F_s</td>
+<td>θ17 고정</td>
+<td>같은 α로 상한, 거기에 방향 비율 U(ρ_j, 1)을 곱함 (ρ_j
+0.18–0.62)</td>
+</tr>
+<tr class="odd">
+<td>c</td>
+<td>0</td>
+<td>c(q) = b + G(q)·δg. 정책 step(0.05 s)마다 지금 q로 다시 계산</td>
+</tr>
+<tr class="even">
+<td>c DR</td>
+<td>없음</td>
+<td>b ±0.2 Nm, 기울기 ±1°, 중력 배율 ±1 % (에피소드마다)</td>
+</tr>
+<tr class="odd">
+<td>나머지</td>
+<td>보상, 관측(actor 56D, critic 70D), 커리큘럼, 지연 DR 같음</td>
+<td>같음</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>θ17: 11-17 오른팔 fit 값(관절 7개, 양팔에 같은 값).</li>
+<li>θ26: 11-26 양팔 값(팔별 14개). A·c_v는 R0·H 두 자세 100 Hz P fit의
+평균이다. F_s·F_d는 F0 + 0.0104·|하중|을 박스 작업 평균 하중(j2 약 30,
+j4 약 14 Nm)에서 계산한 상수다. 하중 의존을 step마다 계산하지는
+않는다.</li>
+<li>값 비교 예 (j2, 11-17 → 11-26 왼팔 / 오른팔): A 0.132 → 0.193 /
+0.159, F_s 0.561 → 1.054 / 0.904, F_d 0.551 → 0.923 / 0.826.</li>
+<li>정책은 c를 보지 못한다. 관측에도, 행동에도 없다. 실물에서 c는 원래
+있는 것이라 배포 노드는 바꿀 것이 없다.</li>
+</ul>
+<hr />
+<h2 id="3-무엇이-얼마나-줄었나">3. 무엇이 얼마나 줄었나</h2>
+<h3
+id="3-1-11-17-fit-오른팔-11-17-데이터-100-hz-폐루프-재생-q-rms-mrad">3-1.
+11-17 fit (오른팔 11-17 데이터, 100 Hz 폐루프 재생, q RMS mrad)</h3>
+<table>
+<thead>
+<tr class="header">
+<th>값</th>
+<th>계단</th>
+<th>사인</th>
+<th>chirp (fit에 안 씀)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>그 전 학습 값 (MuJoCo 정합, 모든 관절 A 0.1, F 0.2, c_v 0.003)</td>
+<td>8.00</td>
+<td>7.54</td>
+<td>6.69</td>
+</tr>
+<tr class="even">
+<td>θ17 (c 없이) = 11-20 학습 값</td>
+<td>2.66</td>
+<td>2.60</td>
+<td>2.56</td>
+</tr>
+<tr class="odd">
+<td>θ17 + 상수 c</td>
+<td>1.76</td>
+<td>1.61</td>
+<td>1.44</td>
+</tr>
+</tbody>
+</table>
+<p>사인 등가지연 오차도 22 ms에서 약 5 ms로 줄었다.</p>
+<h3
+id="3-2-11-26-데이터로-다시-본-것-1-khz-폐루프-움직인-관절-어깨--손목-평균-mrad">3-2.
+11-26 데이터로 다시 본 것 (1 kHz 폐루프, 움직인 관절 어깨 / 손목 평균,
+mrad)</h3>
+<table>
+<thead>
+<tr class="header">
+<th>값</th>
+<th>R0 P 계단</th>
+<th>H P 계단</th>
+<th>G C</th>
+<th>H T</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>그 전 학습 값 (v2)</td>
+<td>7.43 / 9.20</td>
+<td>9.67 / 9.05</td>
+<td>10.39</td>
+<td>10.31</td>
+</tr>
+<tr class="even">
+<td>θ17 (11-20 학습 값)</td>
+<td>4.96 / 2.56</td>
+<td>5.11 / 2.76</td>
+<td>5.65</td>
+<td>5.33</td>
+</tr>
+<tr class="odd">
+<td>R0 P fit</td>
+<td><strong>2.33 / 1.71</strong></td>
+<td>6.18 / 2.20</td>
+<td>7.60</td>
+<td>8.00</td>
+</tr>
+<tr class="even">
+<td>H P fit</td>
+<td>5.97 / 1.77</td>
+<td><strong>2.64 / 1.59</strong></td>
+<td>3.74</td>
+<td>2.93</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>자기 자세에서 맞춘 값이 가장 작다. 다른 자세 값을 쓰면 어깨 오차가
+2배 넘게 커지고, 대부분 j2 때문이다.</li>
+<li>H 계단의 j2 오차는 R0 값 11–13 mrad, H 값 2.5–3.7 mrad다. c 차이 약
+0.9 Nm ÷ Kp 80 ≈ 11 mrad와 맞는다.</li>
+<li>같은 값을 100 Hz와 1 kHz로 재생하면 차이가 ±0.3 mrad다. 그래서
+학습은 100 Hz로 한다.</li>
+</ul>
+<h3 id="3-3-11-29-cq와-fq">3-3. 11-29 c(q)와 F(q)</h3>
+<p><strong>c fit (CSV 등속 c 58개, RMS Nm)</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>모델</th>
+<th>in-sample</th>
+<th>자세 하나 빼고 예측</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>상수 b (11-26 방식)</td>
+<td>0.193</td>
+<td>0.10–0.38</td>
+</tr>
+<tr class="even">
+<td>b + 팔별 중력 배율</td>
+<td>0.127</td>
+<td>0.16–0.28</td>
+</tr>
+<tr class="odd">
+<td><strong>b + G(q)·δg</strong></td>
+<td><strong>0.059</strong></td>
+<td>0.08–0.15</td>
+</tr>
+</tbody>
+</table>
+<p><strong>폐루프 재생 (1 kHz, 지연 2 ms, 142 trial, 어깨 오차를 θ17
+대비 비로)</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>집합</th>
+<th>R0</th>
+<th>M</th>
+<th>H</th>
+<th>G</th>
+<th>전체</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>θ17 (11-20 학습 값, c = 0)</td>
+<td>1.00</td>
+<td>1.00</td>
+<td>1.00</td>
+<td>1.00</td>
+<td>1.00</td>
+</tr>
+<tr class="even">
+<td>θ17 + c(q)</td>
+<td>0.57</td>
+<td>0.87</td>
+<td>0.92</td>
+<td>0.88</td>
+<td>0.82</td>
+</tr>
+<tr class="odd">
+<td>P fit 평균 + c(q)</td>
+<td>0.61</td>
+<td>0.78</td>
+<td>0.71</td>
+<td>0.88</td>
+<td>0.69</td>
+</tr>
+<tr class="even">
+<td><strong>P fit 평균 + c(q) + F(q)</strong></td>
+<td>0.54</td>
+<td>0.72</td>
+<td>0.59</td>
+<td>0.92</td>
+<td><strong>0.60</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>c(q)만 넣어도 R0 오차는 R0 자체 fit 수준이 된다. H에 남는 몫은
+마찰이고, F(q)까지 넣으면 없어진다.</li>
+<li>마지막 줄 한 세트가 네 자세 모두에서 그 자세 자체 fit과 같은
+오차다(×0.83–1.03).</li>
+</ul>
+<h3 id="3-4-정책-수준-box-task-sim-1024-env-성공률-">3-4. 정책 수준 (box
+task sim, 1024 env, 성공률 %)</h3>
+<table>
+<thead>
+<tr class="header">
+<th>평가 조건</th>
+<th>SysID 5999 (11-20)</th>
+<th>SysID2 s42</th>
+<th>SysID2 s43</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>θ17, c = 0</td>
+<td>99.5</td>
+<td>98.9</td>
+<td>99.5</td>
+</tr>
+<tr class="even">
+<td>11-26 평균 + F(q) + c(q) (가장 실물에 가까운 조건)</td>
+<td>99.2</td>
+<td>98.7</td>
+<td>99.4</td>
+</tr>
+<tr class="odd">
+<td>위 + 마찰 ×1.5</td>
+<td>97.8</td>
+<td>98.0</td>
+<td><strong>98.6</strong></td>
+</tr>
+<tr class="even">
+<td>위 + c 바이어스 ±0.4 Nm</td>
+<td>98.7</td>
+<td>98.5</td>
+<td><strong>99.1</strong></td>
+</tr>
+<tr class="odd">
+<td>SysID2 학습 분포</td>
+<td>99.1</td>
+<td>98.4</td>
+<td>99.2</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>plant 오차는 많이 줄었지만, 정책 성공률 차이는 1 %p 안이다. SysID
+5999가 이미 새 값과 c(q)에서도 버틴다.</li>
+<li>SysID2 s42는 판 높이를 3 cm 어긋나게 잡는 해로 갔다(seed 운). s43은
+기본 조건에서 SysID 5999와 같고, 마찰을 키운 조건에서 0.4–0.8 %p
+높다.</li>
+<li>실물 후보: 1순위 SysID 5999, A/B 비교용 2순위 SysID2 s43 5999.</li>
+</ul>
+<hr />
+<h2 id="4-남은-것">4. 남은 것</h2>
+<ul>
+<li><strong>c 직접 확인:</strong> 실물에서 접촉 없이 몇 자세로 멈춰
+세우고 <code>tau_ext_hat_filtered</code>를 기록한다. 이론상 c(= g − ĝ)와
+같아야 한다(부호는 libfranka 정의로 확인). base 기울기 0.7°는 수평계로도
+본다(1 m당 12 mm).</li>
+<li><strong>r0_S3(같은 날 시간·온도 영향):</strong> 아직 안 했다.</li>
+<li><strong>MuJoCo fit(11-26 분석 6단계):</strong> 아직 안 했다.</li>
+<li><strong>c를 제한 바깥에 넣기:</strong> 실물과 순서를 맞추려면
+actuator <code>compute()</code>에서 clip·rate 뒤에 −c를 더한다. 영향은
+작을 것으로 본다.</li>
+<li><strong>실물 A/B:</strong> SysID 5999 대 SysID2 s43 5999.</li>
+</ul>
+<h2 id="파일">파일</h2>
+<table>
+<thead>
+<tr class="header">
+<th>무엇</th>
+<th>위치</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>11-17 probe 데이터</td>
+<td>etri <code>data/fr3_command_response_right_20261117/</code></td>
+</tr>
+<tr class="even">
+<td>11-26 bag·CSV·분석</td>
+<td>etri <code>data/fr3_dual_sysid_20261126/</code>
+(<code>analysis/friction_csv</code>, <code>isaac_replay</code>,
+<code>response</code>, <code>load_model</code>)</td>
+</tr>
+<tr class="odd">
+<td>재생·fit 도구</td>
+<td>lab <code>scripts/tools/sysid/</code> (README 있음)</td>
+</tr>
+<tr class="even">
+<td>값 상수</td>
+<td>lab
+<code>source/dual_fr3_lab/dual_fr3_lab/robots/dual_fr3.py</code>:
+<code>FR3_ARM_SYSID_1117_PASSIVE_DYNAMICS</code>,
+<code>FR3_ARM_SYSID_1126_BOX_PASSIVE_DYNAMICS</code>,
+<code>FR3_ARM_LOAD_TORQUE_1126</code></td>
+</tr>
+<tr class="odd">
+<td>중력 기저</td>
+<td>lab
+<code>source/dual_fr3_lab/dual_fr3_lab/robots/fr3_gravity.py</code></td>
+</tr>
+<tr class="even">
+<td>학습 task</td>
+<td>lab
+<code>tasks/manager_based/lift_plate/joint_pos_env_cfg.py</code>: 플래그
+<code>sysid_passive</code>, <code>sysid_1126</code></td>
+</tr>
+<tr class="odd">
+<td>정책 평가</td>
+<td>etri
+<code>data/fr3_dual_sysid_20261126/analysis/load_model/README.md</code>
+§3, §5, §6</td>
+</tr>
+</tbody>
+</table>
+</main>
+</body>
+</html>

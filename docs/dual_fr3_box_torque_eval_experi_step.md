@@ -1,12 +1,18 @@
-# dual FR3 box lift 토크 모드 비교 실험 (hover 시작, 정책 7개)
+# dual FR3 box lift 토크 모드 비교 실험 (hover 시작, 정책 5개)
 
-2026-11-23 작성. 토크 모드 box lift 정책 7개를 실물에서 **hover 시작**으로 같은 조건에서 10회씩 돌려 성공률을 비교한다. KRoC 지연 sim2real 원고의 실물 결과다.
+updated : 261130
 
+2026-11-23 작성(정책 7개), 2026-11-30 갱신(정책 5개). 토크 모드 box lift 정책을 실물에서 **hover 시작**으로 같은 조건에서 10회씩 돌려 성공률을 비교한다.
+
+- **11-30 비교 정책 5개:** SysID 100 Hz, SysID 1 kHz 지연 off, SysID 1 kHz 지연 on, RealDrop, SysID2 s43([정책 5개](#정책-5개-11-30)).
+  - SysID 유무, 학습 물리 주기(100 Hz / 1 kHz), 관절 상태·명령 지연 DR, 11-26 양팔 SysID(SysID2)의 효과를 실물에서 나눠 본다.
+  - sim에서는 다섯 개 모두 98~100 %라 차이가 보이지 않는다.
 - 시작은 pregrasp 표가 아니라 **hover 자세**다. 팔은 박스 위치와 상관없이 고정 자세(판 중심이 박스 윗면보다 약 15 cm 위)에서 시작하고, 정책이 내려와서 잡는다. 박스만 옮기면 되므로 MoveIt 자세를 회차마다 바꾸지 않는다.
-- 위치 모드는 이번 실험에서 하지 않는다(토크 모드 `command_interface:=effort`).
-- 7개 정책 모두 hover 관절 자세가 같다. 정책을 바꿔도 2번(hover 이동) 명령은 그대로다.
+- 위치 모드는 이번 실험에서 하지 않는다(토크 모드 `command_interface:=effort`, launch 기본값). models 폴더의 `position_realdrop`은 위치 모드 전용이라 이번에 쓰지 않는다.
+- 다섯 정책 모두 hover 관절 자세가 같다. 정책을 바꿔도 4-1(hover 이동) 명령은 그대로다.
+- 11-23의 정책 7개 계획은 [정책 7개 (11-23 계획)](#정책-7개-11-23-계획)에 남겨 둔다.
 
-# 빠른 실행 (v2 → realdrop)
+# 빠른 실행 (11-30: 정책 5개)
 
 터미널마다 하는 일:
 
@@ -30,13 +36,13 @@ cd ~/jw_ws/src/fr3_husky
 
 ## 1. T1: 컨트롤러 + 정책 노드 켜기
 
-정책 launch 하나가 컨트롤러, MoveIt, 정책 노드를 같이 띄운다.
+정책 launch 하나가 컨트롤러, MoveIt, 정책 노드를 같이 띄운다. 아래 ①~⑤를 순서대로 하고, 끝에 ⑥(①을 3회 다시)으로 확인한다. 정책 하나의 10회([시험 조건](#시험-조건-정책마다-같은-10회))를 다 끝낸 뒤 T1을 Ctrl+C로 끄고 다음 정책을 띄운다. 다섯 명령은 `model_path`의 정책 이름만 다르다.
 
-**v2**
+**① SysID 100 Hz** (`realdrop_sysid`, bag 별칭 `sysid`)
 
 ```bash
 ros2 launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py \
-  model_path:=$PWD/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_v2_model5999.npz \
+  model_path:=$PWD/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid_model5999.npz \
   box_size_m:="[0.310, 0.410, 0.280]" start_pose:=hover goal_z_m:=0.20 \
   launch_move_group:=true \
   box_pose_topic:=/box_tf box_position_offset_m:="[0.0, 0.0, -0.03]" \
@@ -44,7 +50,31 @@ ros2 launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py \
   shadow_mode:=false
 ```
 
-**realdrop** (v2 회차를 다 끝낸 뒤 T1을 Ctrl+C로 끄고 이것을 띄운다)
+**② SysID 1 kHz, 지연 off** (`realdrop_sysid_1khz_s43`, bag 별칭 `sysid1k`)
+
+```bash
+ros2 launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py \
+  model_path:=$PWD/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid_1khz_s43_model5999.npz \
+  box_size_m:="[0.310, 0.410, 0.280]" start_pose:=hover goal_z_m:=0.20 \
+  launch_move_group:=true \
+  box_pose_topic:=/box_tf box_position_offset_m:="[0.0, 0.0, -0.03]" \
+  log_task_name:=dual_fr3_boxlift_torque_eval \
+  shadow_mode:=false
+```
+
+**③ SysID 1 kHz, 지연 on** (`realdrop_sysid_1khz_delay`, bag 별칭 `sysid1kd`)
+
+```bash
+ros2 launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py \
+  model_path:=$PWD/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid_1khz_delay_model5999.npz \
+  box_size_m:="[0.310, 0.410, 0.280]" start_pose:=hover goal_z_m:=0.20 \
+  launch_move_group:=true \
+  box_pose_topic:=/box_tf box_position_offset_m:="[0.0, 0.0, -0.03]" \
+  log_task_name:=dual_fr3_boxlift_torque_eval \
+  shadow_mode:=false
+```
+
+**④ RealDrop** (`realdrop`, bag 별칭 `realdrop`)
 
 ```bash
 ros2 launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py \
@@ -56,10 +86,34 @@ ros2 launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py \
   shadow_mode:=false
 ```
 
-- 다른 정책은 `model_path`의 `_v2_` 자리만 바꾼다: `nodelay`, `novisiondelay`, `nojointdelay`, `nocmddelay_s43`, `realdrop_sysid` ([정책 7개](#정책-7개)).
-- 로그에 run 이름(`curriculum_..._v2` 또는 `..._realdrop`)과 `start pregrasp_table (3956 table rows) + hover, using start_pose hover`가 나오는지 본다.
-- **그날 처음 띄우는 정책(v2)은 마지막 줄을 `shadow_mode:=true`로 바꿔 한 번** 1회차를 해 본다. 시작이 받아지고(`hover start`) 로그의 관절 목표 변화가 step당 0.1 rad 이하이며 판이 박스 쪽으로 내려가는 목표면, T1을 끄고 `shadow_mode:=false`로 다시 띄운다.
+**⑤ SysID2 s43** (`realdrop_sysid2_s43`, bag 별칭 `sysid2`)
+
+```bash
+ros2 launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py \
+  model_path:=$PWD/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid2_s43_model5999.npz \
+  box_size_m:="[0.310, 0.410, 0.280]" start_pose:=hover goal_z_m:=0.20 \
+  launch_move_group:=true \
+  box_pose_topic:=/box_tf box_position_offset_m:="[0.0, 0.0, -0.03]" \
+  log_task_name:=dual_fr3_boxlift_torque_eval \
+  shadow_mode:=false
+```
+
+**⑥ SysID 100 Hz 다시 3회** (확인용): ①과 같은 명령. 1, 3, 8회차 조건만 한다. bag 별칭 `sysid_re`.
+
+- 로그 첫 줄 `Loaded ...`의 run 이름이 띄운 정책과 맞는지 본다.
+
+  | 정책 | run 이름 |
+  |---|---|
+  | ① | `curriculum_realdrop_sysid_5070` |
+  | ② | `realdrop_sysid_1khz_mean_4090_s43` |
+  | ③ | `realdrop_sysid_1khz_delay_4090` |
+  | ④ | `curriculum_realdrop_5070` |
+  | ⑤ | `curriculum_realdrop_sysid2_5070_s43` |
+
+  같은 줄에 `start pregrasp_table (3956 table rows) + hover, using start_pose hover`도 나와야 한다.
+- **그날 처음 띄우는 정책(①)은 마지막 줄을 `shadow_mode:=true`로 바꿔 한 번** 1회차를 해 본다. 시작이 받아지고(`hover start`) 로그의 관절 목표 변화가 step당 0.1 rad 이하이며 판이 박스 쪽으로 내려가는 목표면, T1을 끄고 `shadow_mode:=false`로 다시 띄운다.
 - **정책을 바꿀 때:** 박스를 치운다 → T3에서 정책이 멈춰 있는지 확인(`stop`) → T1 Ctrl+C → 새 정책으로 T1을 띄운다 → **2번 충돌 임계값을 다시 보낸다** → `ros2 topic hz /box_tf`로 비전이 다시 들어오는지 본다.
+- ②·③은 1 kHz 물리로 학습한 정책이지만 노드와 컨트롤러는 그대로다. 정책은 똑같이 20 Hz로 돌고, 실물 토크 PD는 원래 1 kHz다.
 
 ## 2. T2: 충돌 임계값 (T1을 띄울 때마다)
 
@@ -111,10 +165,10 @@ ros2 run fr3_husky_nn_policy boxlift_start_helper --seconds 8
 
 ### 4-3. bag 켜기 (T4)
 
-이름의 `v2_01`을 정책·회차에 맞게 바꾼다(예: `realdrop_07`).
+이름의 `sysid_01`을 정책 별칭·회차에 맞게 바꾼다(예: `sysid1kd_07`). 별칭은 1번 ①~⑥ 제목에 있다.
 
 ```bash
-mkdir -p ~/jw_ws/bags && ros2 bag record -o ~/jw_ws/bags/boxeval_v2_01_$(date +%m%d_%H%M%S) \
+mkdir -p ~/jw_ws/bags && ros2 bag record -o ~/jw_ws/bags/boxeval_sysid_01_$(date +%m%d_%H%M%S) \
   /box_tf /dual_fr3/joint_states /policy_joint_command /rosout \
   /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state \
   /left_franka_robot_state_broadcaster/external_wrench_in_base_frame \
@@ -171,7 +225,37 @@ ros2 param set /ppo_boxlift_policy_node goal_z_m 0.30
 
 # 상세
 
-## 정책 7개
+## 정책 5개 (11-30)
+
+모두 같은 task 계보(`...-Pregrasp-Wide-RollAlign-Curriculum`), 같은 관측 56D, 같은 hover 자세·박스 범위·목표 범위, 같은 행동 크기(0.1, clip ±0.1)다. 다섯 개 모두 비전 끊김은 실물 노드에 맞춘 RealDrop 설정(0.05~0.30 s, 끝까지 끊김 없음)이다. 파일은 `fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_<P>_model5999.npz`이다.
+
+| 순서 | `<P>` | 별칭 | 팔 관절 동역학 | 학습 물리 | 관절 상태 / 명령 지연 DR | 학습 PC | sim (자기 환경, 10 cm) |
+|---|---|---|---|---|---|---|---|
+| ① | `realdrop_sysid` | `sysid` | 11-17 식별값(오른팔, 양팔 같음) | 100 Hz | 0~10 ms / 0~10 ms | 5070 | 100 %, 놓침 0 |
+| ② | `realdrop_sysid_1khz_s43` | `sysid1k` | 11-17 식별값 | **1 kHz** | **off / off** | 4090 | 98.4 % (5 cm 96.1 %) |
+| ③ | `realdrop_sysid_1khz_delay` | `sysid1kd` | 11-17 식별값 | **1 kHz** | 0~10 ms / 0~10 ms | 4090 | 100 % (5 cm 89.1 %) |
+| ④ | `realdrop` | `realdrop` | 9월 값(MuJoCo 정합, 실물 식별 아님) | 100 Hz | 0~10 ms / 0~10 ms | 5070 | 100 % |
+| ⑤ | `realdrop_sysid2_s43` | `sysid2` | 11-17 ↔ 11-26 양팔 값 사이 DR + 하중 토크 $c(q)$ | 100 Hz | 0~10 ms / 0~10 ms | 5070 | 99.2 % (SysID2 DR) |
+
+**무엇을 비교하나**
+- ① vs ④: 팔 관절 동역학 SysID 유무
+- ① vs ③: 학습 물리 주기(100 Hz vs 1 kHz). 지연 DR은 같다.
+- ② vs ③: 1 kHz에서 관절 상태·명령 지연 DR 유무. 실측 지연(관측 나이 ~0.7 ms, 명령 → τ_J,d ~2.5 ms)이 작아 DR이 필요 없는지 본다.
+- ① vs ⑤: 11-26 양팔 SysID(자세 의존 마찰·하중 토크 DR) 효과
+
+**sim 참고**
+- ②·③은 1 kHz·100 Hz 어느 환경에서도 98~100 %다.
+- 미끄러진 뒤 다시 드는 비율: ② 80 %, ③ 77 %, ④ 76 %, ① 67.5 %.
+- ⑤는 마찰 ×1.5나 하중 토크 바이어스 ±0.4 Nm 조건에서 ①보다 0.4~0.8 %p 높다. 대신 관절 한계 여유가 작고(0.063 vs 0.117 rad), 최대 판 힘이 3 N 크다.
+- 출처: dual_fr3_lab `docs/box_delay_ablation_results.md` 4.8절, `docs/dual_fr3_joint_dynamics.md` 7·8절. 실물 숫자와 섞지 않는다.
+
+**정책 순서:** ① → ② → ③ → ④ → ⑤ → ① 다시 3회(1, 3, 8회차 조건)
+- 마지막 ① 3회는 그날 로봇·비전 상태가 처음과 같은지 보는 확인용이다.
+- 시간이 모자라면 ①·②·③을 먼저 하고 ④·⑤는 다른 날 해도 된다. 그날도 ①을 3회 해서 날짜 사이 상태를 맞춰 본다.
+
+## 정책 7개 (11-23 계획)
+
+11-23에 세운 계획이다(KRoC 원고용, 11-26에 제출하지 않기로 함). 파일은 models 폴더에 그대로 있다.
 
 모두 같은 task 계보(`...-Pregrasp-Wide-RollAlign-Curriculum`), 같은 관측 56D, 같은 hover 자세·박스 범위·목표 범위다. 차이는 학습 때 넣은 지연·끊김·관절 동역학뿐이다. 파일은 `fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_<P>_model5999.npz`이다.
 
@@ -216,10 +300,12 @@ ros2 param set /ppo_boxlift_policy_node goal_z_m 0.30
 ```bash
 source ~/jw_ws/install/setup.bash
 cd ~/jw_ws/src/fr3_husky && git pull
-ls fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_*_model5999.npz   # 7개
+ls fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_{realdrop_sysid,realdrop_sysid_1khz_s43,realdrop_sysid_1khz_delay,realdrop,realdrop_sysid2_s43}_model5999.npz   # 11-30 정책 5개, 모두 있어야 한다
 cd ~/jw_ws && colcon build --symlink-install --packages-select fr3_husky_nn_policy && source install/setup.bash
 cd ~/jw_ws/src/fr3_husky
 ```
+
+- ②·③·⑤ 파일은 11-30에 5070에서 etri 저장소에 넣었다. `ls`에서 없다고 나오면 5070에서 commit·push가 됐는지 본다.
 
 ## 충돌 임계값
 
@@ -267,6 +353,15 @@ ros2 service call /ppo_boxlift_policy_node/stop_policy std_srvs/srv/Trigger {}
 
 - realdrop은 `_v2_`를 `_realdrop_`로 바꾼다. 다시 하려면 터미널 1을 끄고 다시 띄운다(reset 없음).
 - MuJoCo는 판 접촉 모델이 Isaac과 달라 성공률을 그대로 비교하지 않는다. 노드·hover 자세·시작 검사가 도는지만 본다.
+
+## 변경 (2026-11-30)
+
+- models에 4개를 더했다: `realdrop_sysid_1khz_s43`, `realdrop_sysid_1khz_delay`(4090 학습), `realdrop_sysid2_s43`(5070 학습), `position_realdrop`(위치 모드 전용, 이번 실험 밖).
+- 노드·컨트롤러 코드는 바꾸지 않았다.
+- 4개 모두 5070에서 `boxlift_core.load_boxlift_policy`(박스 `[0.310, 0.410, 0.280]`)를 통과했다. hover 시작이 있고, 정책 주기 0.05 s, 행동 크기 0.1·clip ±0.1, `policy_step` 기준이다.
+- 1 kHz 두 개는 manifest의 학습 물리 주기(`physics_dt` 0.001, `decimation` 50)만 다르다. 노드는 `policy_dt`만 읽는다.
+- `realdrop_sysid2_s43`은 npz 출력이 체크포인트 actor와 같다(최대 차이 1.2e-6).
+- **주의:** manifest에 토크/위치 모드 칸이 없어서 노드가 확인하지 않는다. `position_realdrop`을 effort로, 토크 정책을 `command_interface:=position`으로 띄워도 막히지 않는다. 이 실험의 다섯 개는 모두 effort(기본값)다.
 
 ## 노드 변경 (2026-11-23)
 

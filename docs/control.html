@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>FR3 토크 모드 제어 개념 정리: 제어기(gain)와 관절 동역학(plant)
+나누어 보기 (2026-11-25)</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+  <style>
+  :root {
+    --bg: #f3f5f6; --surface: #ffffff; --surface-2: #eaeef1;
+    --ink: #14191d; --ink-2: #4a535b; --ink-3: #78818a;
+    --line: #dde2e6; --line-2: #c3cbd2; --accent: #2a78d6;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+      --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+    --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.7 var(--font-body); word-break: keep-all; overflow-wrap: break-word;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 16px 80px; }
+  h1 { font-size: 1.75rem; line-height: 1.3; margin: 0 0 0.6em; font-weight: 700; }
+  h2 {
+    font-size: 1.3rem; margin: 2.2em 0 0.6em; padding-top: 1em; border-top: 1px solid var(--line-2); font-weight: 600;
+  }
+  h3 { font-size: 1.1rem; margin: 1.6em 0 0.4em; font-weight: 600; }
+  p, ul, ol { margin: 0.6em 0; }
+  li { margin: 0.2em 0; }
+  strong { font-weight: 600; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+  a { color: var(--accent); }
+  code {
+    font-family: var(--font-mono); font-size: 0.86em; background: var(--surface-2);
+    padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere;
+  }
+  img { max-width: 100%; height: auto; }
+  pre { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  /* 표: 좁은 화면에서는 표만 가로로 스크롤 */
+  table {
+    display: block; width: fit-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1em 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font-size: 0.93em;
+  }
+  th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--surface-2); font-weight: 600; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td { font-variant-numeric: tabular-nums; }
+  td:first-child { min-width: 5.5em; }
+  /* 수식 */
+  .katex { font-size: 1.08em; }
+  span.math.display {
+    display: block; margin: 0.9em 0; padding: 12px 16px; background: var(--surface);
+    border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px;
+    overflow-x: auto; overflow-y: hidden;
+  }
+  span.math.display .katex-display { margin: 0; }
+  .src-note { color: var(--ink-3); font-size: 0.85em; margin-bottom: 2em; }
+  </style>
+  <script defer=""
+  src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", function () {
+ var mathElements = document.getElementsByClassName("math");
+ var macros = [];
+ for (var i = 0; i < mathElements.length; i++) {
+  var texText = mathElements[i].firstChild;
+  if (mathElements[i].tagName == "SPAN") {
+   katex.render(texText.data, mathElements[i], {
+    displayMode: mathElements[i].classList.contains('display'),
+    throwOnError: false,
+    macros: macros,
+    fleqn: false
+   });
+}}});
+  </script>
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+</head>
+<body>
+<main>
+<p class="src-note">원본: control.md (이 html은 dual_fr3_lab 저장소 scripts/tools/md_to_html.sh로 만든 것)</p>
+<h1
+id="fr3-토크-모드-제어-개념-정리-제어기gain와-관절-동역학plant-나누어-보기-2026-11-25">FR3
+토크 모드 제어 개념 정리: 제어기(gain)와 관절 동역학(plant) 나누어 보기
+(2026-11-25)</h1>
+<p>토크 모드 box lift에서 관절이 목표 <span
+class="math inline">q_d</span>를 어떻게 따라가는지를 두 블록으로 나누어
+정리한다.</p>
+<ul>
+<li><strong>① 제어기:</strong> <span class="math inline">q_d, q</span>를
+받아 토크를 낸다. gain <span class="math inline">K_p, K_d</span>가
+정한다.</li>
+<li><strong>② plant(관절 동역학):</strong> 토크를 받아 <span
+class="math inline">q</span>를 낸다. armature, 마찰, 부하토크가
+정한다.</li>
+</ul>
+<p>목표는 세 가지다.</p>
+<ol type="1">
+<li>11-17 SysID가 어떤 데이터로 어떤 plant 값을 정했는지 정리한다.</li>
+<li>낮은 gain 때문에 생기는 현상과 plant 값 때문에 생기는 현상을
+구분한다.</li>
+<li>토크 모드의 sim과 실물 차이가 어디서 오는지 정리한다.</li>
+</ol>
+<p>수식과 값의 자세한 출처는 lab 저장소
+<code>docs/dual_fr3_joint_dynamics.md</code>에 있다. 이 문서의 관절 하나
+재생 숫자는 2026-11-24~25 분석이다(맨 끝 "출처").</p>
+<hr />
+<h2 id="0-큰-그림-블록-두-개가-고리로-묶여-있다">0. 큰 그림: 블록 두
+개가 고리로 묶여 있다</h2>
+<p><img src="figures/control_loop.svg"
+alt="제어 고리: 정책 → ① 제어기 → ② plant, τ_J,d에서 끊어 두 블록을 따로 본다" /></p>
+<p><strong>① 제어기 (gain)</strong></p>
+<ul>
+<li>입력은 <span class="math inline">q_d, q, \dot q</span>, 출력은 <span
+class="math inline">\tau_{\text{cmd}}</span>다. 우리
+코드다(<code>policy_control_action_server.cpp</code>
+<code>writeIsaacEffortCommand</code>).</li>
+<li>값은 <span class="math inline">K_p = 80</span>, <span
+class="math inline">K_d = 4</span>다. sim과 실물이 같은 식이다.</li>
+</ul>
+<p><strong>② plant (관절 동역학)</strong></p>
+<ul>
+<li>입력은 <span class="math inline">\tau_{\text{cmd}}</span>, 출력은
+<span class="math inline">q</span>다. 로봇 자체다.</li>
+<li>값은 <span class="math inline">A, F_s, F_d, c_v, c</span>다. sim은
+이 값을 가정해서 넣어야 한다.</li>
+</ul>
+<p><strong>헷갈리는 이유</strong></p>
+<ul>
+<li>우리가 보는 "<span class="math inline">q_d</span>와 <span
+class="math inline">q</span>의 차이"는 두 블록을 한 바퀴 돈 결과다.</li>
+<li>그래서 그 차이만 보고는 어느 블록 때문인지 알 수 없다.</li>
+</ul>
+<p><strong>풀 수 있는 이유</strong></p>
+<ul>
+<li>Franka는 우리가 보낸 토크 <span
+class="math inline">\tau_{J,d}</span>를 1 kHz로 기록해 준다.</li>
+<li>그래서 고리 가운데를 끊어 두 블록을 따로 볼 수 있다.
+<ul>
+<li><span class="math inline">(q_d, q) \to \tau_{J,d}</span>: 제어기만
+본다.</li>
+<li><span class="math inline">\tau_{J,d} \to q</span>: plant만
+본다.</li>
+</ul></li>
+</ul>
+<h3 id="용어">용어</h3>
+<table>
+<thead>
+<tr class="header">
+<th>이름</th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">q_d</span> (q_target, probe CSV의
+<code>q_cmd</code>)</td>
+<td>제어기의 목표 위치. 정책이 50 ms마다 바꾼다(20 Hz 계단 모양).</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\tau_{\text{cmd}}</span> (Franka 이름
+<span class="math inline">\tau_{J,d}</span>)</td>
+<td>우리 제어기가 보낸 토크. 중력은 빠져 있다.</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\tau_J</span></td>
+<td>관절 토크 센서 측정값. 중력이 들어 있다. SysID에는 쓰지 않았다.</td>
+</tr>
+<tr class="even">
+<td>plant</td>
+<td><span class="math inline">\tau_{\text{cmd}}</span>를 받아 <span
+class="math inline">q</span>를 내는 쪽 전체. Franka 내부 보상과 기구를
+모두 포함한다.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1-①-제어기-확인-끝-sim과-실물의-차이-없음">1. ① 제어기: 확인 끝,
+sim과 실물의 차이 없음</h2>
+<p><strong>정책 step</strong> (20 Hz):</p>
+<p><span class="math display">
+\Delta q_k = \mathrm{clip}(0.1\,a_k,\ \pm 0.1\ \text{rad}),\qquad q_d =
+q + \Delta q_k \quad (\text{50 ms 동안 유지})
+</span></p>
+<p><strong>PD와 제한</strong> (실물 1 kHz, sim 100 Hz):</p>
+<p><span class="math display">
+\tau_{\text{cmd}} = \mathrm{clip}\big(K_p(q_d - q) - K_d\,\dot q,\
+\pm\tau_{\max}\big),\qquad \lvert\dot\tau_{\text{cmd}}\rvert \le 1000\
+\text{Nm/s}
+</span></p>
+<ul>
+<li><span class="math inline">K_p</span> = 80 Nm/rad, <span
+class="math inline">K_d</span> = 4 Nm·s/rad (7관절 같음)</li>
+<li><span class="math inline">\tau_{\max}</span> = 87 Nm (j1~j4), 12 Nm
+(j5~j7)</li>
+</ul>
+<p><strong>실물에서 검증 (11-17 probe)</strong></p>
+<ul>
+<li>기록된 <span class="math inline">q_d, q, \dot q</span>를 위 식에
+넣으면 <span class="math inline">\tau_{J,d}</span>가 RMS 0.014 Nm로
+재현된다. 실물 C++와 sim 식이 같다는 뜻이다.</li>
+<li>명령이 실제 토크로 걸리기까지의 지연은 1.9 ms다.</li>
+<li><strong>결론:</strong> 제어기 블록에는 sim과 실물의 차이가 없다.
+차이가 있다면 모두 plant 쪽이다.</li>
+</ul>
+<h3 id="k_p의-뜻-토크와-위치-사이의-환율"><span
+class="math inline">K_p</span>의 뜻: 토크와 위치 사이의 환율</h3>
+<p><span class="math display">
+\text{위치 오차} = \frac{\text{토크}}{K_p},\qquad K_p = 80 \text{ 이면 }
+1\ \text{Nm} = 12.5\ \text{mrad}
+</span></p>
+<ul>
+<li>plant의 토크 오차는 무엇이든 위치로는 "토크 ÷ <span
+class="math inline">K_p</span>"만큼 보인다. 이 문서 전체의
+핵심이다.</li>
+<li>위치 모드(<span class="math inline">K</span> 2000~3000)에서는 같은 1
+Nm가 0.3~0.5 mrad라서 거의 보이지 않는다.</li>
+</ul>
+<hr />
+<h2 id="2-②-plant-tau_textcmd를-넣으면-관절이-어떻게-움직이나">2. ②
+plant: <span class="math inline">\tau_{\text{cmd}}</span>를 넣으면
+관절이 어떻게 움직이나</h2>
+<p>Franka는 우리 <span class="math inline">\tau_{\text{cmd}}</span> 위에
+중력 보상 <span class="math inline">\hat g(q)</span>와 마찰 보상을
+더한다. 그래서 우리가 상대하는 것은 "중력과 마찰이 대부분 지워진
+로봇"이다. 식에는 다 지우지 못하고 남은 몫만 보인다.</p>
+<p><span class="math display">
+\big(M(q) + \mathrm{diag}(A)\big)\,\ddot q + C(q,\dot q)\,\dot q + c =
+\tau_{\text{cmd}} + \tau_f
+</span></p>
+<p><strong>마찰 <span class="math inline">\tau_f</span> (관절 <span
+class="math inline">j</span>마다)</strong></p>
+<ul>
+<li><p>움직일 때:</p>
+<p><span class="math display">
+\tau_{f,j} = -F_{d,j}\,\mathrm{sgn}(\dot q_j) - c_{v,j}\,\dot q_j
+</span></p></li>
+<li><p>멈춰 있을 때: 마찰을 뺀 나머지 토크가 <span
+class="math inline">F_{s,j}</span> 이하이면 그대로 멈춰
+있다(stick).</p></li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>값</th>
+<th>물리적 뜻</th>
+<th>언제 작용</th>
+<th>식별값 (오른팔)</th>
+<th>옛 sim 값</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">A</span> armature [kg·m²]</td>
+<td>감속기 너머 모터 회전자 관성 (<span class="math inline">N^2
+J_r</span>)</td>
+<td>가속할 때</td>
+<td>0.06~0.14</td>
+<td>0.1</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">F_s</span> 정지마찰 [Nm]</td>
+<td>멈춘 관절을 움직이기 시작하는 문턱</td>
+<td>멈춰 있을 때</td>
+<td>0.56~1.13</td>
+<td>0.2</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">F_d</span> 쿨롱(동마찰) [Nm]</td>
+<td>움직이는 동안 크기가 일정하고 방향은 속도 반대</td>
+<td>움직일 때</td>
+<td>0.55~1.09</td>
+<td>0.2</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">c_v</span> 점성 [Nm·s/rad]</td>
+<td>속도에 비례하는 저항</td>
+<td>빠를수록 크다</td>
+<td>어깨 0.9~1.27, 손목 ≈0</td>
+<td>0.003</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">c</span> 부하토크 [Nm]</td>
+<td>중력 보상 오차 <span class="math inline">c = g - \hat g</span>
+(중력처럼 좌변)</td>
+<td>항상 한 방향</td>
+<td>−0.14~+0.41 (j3이 가장 큼)</td>
+<td>없음</td>
+</tr>
+</tbody>
+</table>
+<p>관절별 값은 다음과 같다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>관절</th>
+<th>j1</th>
+<th>j2</th>
+<th>j3</th>
+<th>j4</th>
+<th>j5</th>
+<th>j6</th>
+<th>j7</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">M_{jj}</span> (URDF + Hand 0.73 kg)</td>
+<td>0.566</td>
+<td>1.627</td>
+<td>1.023</td>
+<td>0.995</td>
+<td>0.043</td>
+<td>0.051</td>
+<td>0.002</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">A</span></td>
+<td>0.143</td>
+<td>0.132</td>
+<td>0.082</td>
+<td>0.114</td>
+<td>0.073</td>
+<td>0.081</td>
+<td>0.061</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">F_s</span></td>
+<td>0.621</td>
+<td>0.561</td>
+<td>0.665</td>
+<td>0.756</td>
+<td>1.125</td>
+<td>0.776</td>
+<td>0.641</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">F_d</span></td>
+<td>0.614</td>
+<td>0.551</td>
+<td>0.664</td>
+<td>0.753</td>
+<td>1.092</td>
+<td>0.657</td>
+<td>0.641</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">c_v</span></td>
+<td>1.234</td>
+<td>0.899</td>
+<td>1.273</td>
+<td>1.142</td>
+<td>0.003</td>
+<td>0.002</td>
+<td>0.034</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">c</span> (sim에는 넣지 않음)</td>
+<td>0.06</td>
+<td>0.20</td>
+<td>0.41</td>
+<td>0.15</td>
+<td>−0.14</td>
+<td>0.10</td>
+<td>−0.03</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong><span class="math inline">M, C</span>:</strong> URDF에서
+계산하므로 맞춘 값이 아니다. 손목은 <span
+class="math inline">M_{jj}</span>가 작아서 <span
+class="math inline">A</span>가 전체 관성의 절반 이상이다.</li>
+<li><strong>값의 성격:</strong> 감속기의 실제 마찰이 아니라 "Franka가
+보상하고 남은 등가 값"이다(grey-box 식별).</li>
+<li><strong>옛 sim 값:</strong> 9월의 0.1 / 0.2 / 0.2 / 0.003은 MuJoCo와
+맞춘 sim-to-sim 값이었고, 실물 측정값이 아니었다. 실물은 쿨롱 마찰이
+3~5배, 어깨 점성이 300~400배 크다.</li>
+</ul>
+<hr />
+<h2 id="3-두-블록이-만나는-곳-모든-현상이-plant-값--gain-꼴">3. 두
+블록이 만나는 곳: 모든 현상이 "plant 값 ÷ gain" 꼴</h2>
+<p>관절 하나로 쓰면 다음과 같다(<span class="math inline">I = M_{jj} +
+A</span>, 마찰 크기 항은 위치 오차 쪽으로 옮김).</p>
+<p><span class="math display">
+I\,\ddot q + (K_d + c_v)\,\dot q + K_p\,q = K_p\,q_d -
+F_d\,\mathrm{sgn}(\dot q) - c,
+\qquad \lvert K_p\,e\rvert \le F_s \text{ 이면 멈춤}
+</span></p>
+<table>
+<thead>
+<tr class="header">
+<th>폐루프 성질</th>
+<th>식</th>
+<th>gain 몫</th>
+<th>plant 몫</th>
+<th><span class="math inline">K_p</span> 80일 때</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>빠르기</td>
+<td><span class="math inline">\omega_n = \sqrt{K_p / I}</span></td>
+<td><span class="math inline">K_p</span></td>
+<td><span class="math inline">A</span> (+ <span
+class="math inline">M</span>)</td>
+<td>어깨 1.1~1.7 Hz, 손목 3.9~5.7 Hz</td>
+</tr>
+<tr class="even">
+<td>감쇠</td>
+<td><span class="math inline">\zeta = \dfrac{K_d + c_v}{2\sqrt{K_p
+I}}</span></td>
+<td><span class="math inline">K_d, K_p</span></td>
+<td><span class="math inline">c_v, A</span></td>
+<td>어깨 0.21~0.35, 손목 0.62~0.90</td>
+</tr>
+<tr class="odd">
+<td>멈춤 영역</td>
+<td><span class="math inline">\lvert e\rvert \le F_s / K_p</span></td>
+<td><span class="math inline">K_p</span></td>
+<td><span class="math inline">F_s</span></td>
+<td>7~14 mrad</td>
+</tr>
+<tr class="even">
+<td>처짐</td>
+<td><span class="math inline">c / K_p</span></td>
+<td><span class="math inline">K_p</span></td>
+<td><span class="math inline">c</span></td>
+<td>최대 5 mrad (j3)</td>
+</tr>
+<tr class="odd">
+<td>느린 추종 지연</td>
+<td><span class="math inline">\approx (K_d + c_v + b_{\text{coul}}) /
+K_p</span></td>
+<td><span class="math inline">K_d/K_p</span> = 50 ms</td>
+<td><span class="math inline">c_v</span>, <span
+class="math inline">F_d</span></td>
+<td>아래 3.1</td>
+</tr>
+<tr class="even">
+<td>계단 출발 시간</td>
+<td><span class="math inline">\sqrt{2\cdot 1\,\text{mrad}\cdot I / (K_p
+a - F_s)}</span> + 2 ms</td>
+<td><span class="math inline">K_p a</span></td>
+<td><span class="math inline">I</span>, <span
+class="math inline">F_s</span></td>
+<td>아래 3.2</td>
+</tr>
+<tr class="odd">
+<td>막혔을 때 미는 토크</td>
+<td><span class="math inline">K_p\,\Delta q</span></td>
+<td><span class="math inline">K_p</span></td>
+<td>—</td>
+<td>최대 8 Nm (박스 조임 힘의 원천)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="31-느린-추종-지연-쿨롱-마찰은-커지는-감쇠다">3.1 느린 추종 지연:
+쿨롱 마찰은 "커지는 감쇠"다</h3>
+<p><strong>식의 출발점</strong></p>
+<ul>
+<li><p>쿨롱 마찰은 크기 <span class="math inline">F_d</span>가 일정하다.
+그래서 작고 느린 움직임일수록 속도에 비해 상대적으로 크다.</p></li>
+<li><p>진폭 <span class="math inline">X</span>, 주파수 <span
+class="math inline">\omega</span>로 사인처럼 움직이면, 쿨롱 마찰은 다음
+크기의 점성처럼 작용한다(describing function).</p>
+<p><span class="math display">
+b_{\text{coul}} = \frac{4F_d}{\pi\,\omega X}
+</span></p></li>
+</ul>
+<p><strong>지연 식</strong></p>
+<ul>
+<li><p>이 값을 제어기 감쇠 <span class="math inline">K_d</span>, 점성
+<span class="math inline">c_v</span>와 더하면 2차 계의 위상 지연에서
+시간 지연이 나온다.</p>
+<p><span class="math display">
+t_{\text{delay}} \approx \frac{1}{\omega}\arctan\frac{\omega\,(K_d + c_v
++ b_{\text{coul}})}{K_p - I\omega^2}
+\;\xrightarrow{\ \omega \ll \omega_n\ }\;
+\frac{K_d + c_v + b_{\text{coul}}}{K_p}
+</span></p></li>
+<li><p>0.5 Hz, 50 mrad에서 <span
+class="math inline">b_{\text{coul}}</span>은 j1~j4가 4.5~6.1, j5가
+8.9다.</p></li>
+<li><p><strong>제어기 자신의 <span class="math inline">K_d</span> 4보다
+크다.</strong> 느린 움직임에서는 관절 마찰이 제어기보다 큰 감쇠를 걸고
+있다.</p></li>
+</ul>
+<p>0.5 Hz 사인 지연 [ms]</p>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>j1</th>
+<th>j2</th>
+<th>j3</th>
+<th>j4</th>
+<th>j5</th>
+<th>j6</th>
+<th>j7</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>실물</strong></td>
+<td>134</td>
+<td>136</td>
+<td>148</td>
+<td>152</td>
+<td>142</td>
+<td>109</td>
+<td>117</td>
+</tr>
+<tr class="even">
+<td>위 식, 식별값</td>
+<td>132</td>
+<td>140</td>
+<td>144</td>
+<td>151</td>
+<td>151</td>
+<td>113</td>
+<td>111</td>
+</tr>
+<tr class="odd">
+<td>관절 하나 sim, 식별값</td>
+<td>132</td>
+<td>134</td>
+<td>143</td>
+<td>150</td>
+<td>152</td>
+<td>113</td>
+<td>111</td>
+</tr>
+<tr class="even">
+<td>위 식, 옛 값</td>
+<td>75</td>
+<td>87</td>
+<td>80</td>
+<td>80</td>
+<td>70</td>
+<td>70</td>
+<td>70</td>
+</tr>
+<tr class="odd">
+<td>관절 하나 sim, 옛 값</td>
+<td>75</td>
+<td>83</td>
+<td>79</td>
+<td>79</td>
+<td>71</td>
+<td>71</td>
+<td>71</td>
+</tr>
+<tr class="even">
+<td>관절 하나 sim, 식별값에서 <span class="math inline">F_s, F_d,
+c</span>만 0</td>
+<td>72</td>
+<td>77</td>
+<td>76</td>
+<td>74</td>
+<td>51</td>
+<td>51</td>
+<td>51</td>
+</tr>
+</tbody>
+</table>
+<p>느린 움직임에서 실물 지연 110~150 ms를 나누면 다음과 같다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>몫</th>
+<th>크기</th>
+<th>블록</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">K_d / K_p</span></td>
+<td>50 ms</td>
+<td>gain. 손목은 마찰을 빼면 거의 이것뿐이다.</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">c_v</span>와 관성</td>
+<td>어깨에서 20~30 ms 더</td>
+<td>plant + gain</td>
+</tr>
+<tr class="odd">
+<td>쿨롱 마찰 <span class="math inline">b_{\text{coul}}/K_p</span></td>
+<td>40~90 ms</td>
+<td>plant. <strong>옛 sim에는 거의 없던 몫</strong>이다.</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>자주 헷갈리는 것.</strong> "<span
+class="math inline">q_d</span>와 <span class="math inline">q</span> 사이
+100~230 ms 지연은 낮은 gain 설계 때문이라 sim에도 똑같이 있다"는 절반만
+맞다. 느린 움직임에서는 지연의 절반 가까이가 쿨롱 마찰 몫이다. 옛
+sim(0.2 Nm)에서는 이 지연이 70~85 ms였다.</p>
+</blockquote>
+<blockquote>
+<p><strong>계산 주의.</strong> <span class="math inline">q_d</span>는 20
+Hz 계단이라, 사인을 맞춘 기본 성분에 이미 유지 지연(평균 25 ms)이 들어
+있다. 선형 모델로 지연을 예측할 때 25 ms를 또 더하면 안 된다.</p>
+</blockquote>
+<h3 id="32-계단-출발-작은-명령은-마찰이-먹는다">3.2 계단 출발: 작은
+명령은 마찰이 먹는다</h3>
+<p>1 mrad 움직이기까지 걸린 시간 [ms] (실물 + / − 계단 평균, 괄호는 위
+식)</p>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>j1</th>
+<th>j2</th>
+<th>j3</th>
+<th>j4</th>
+<th>j5</th>
+<th>j6</th>
+<th>j7</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0.02 rad 계단</td>
+<td>40 (40)</td>
+<td>61 (60)</td>
+<td>50 (51)</td>
+<td>49 (53)</td>
+<td>20 (24)</td>
+<td>21 (20)</td>
+<td>19 (13)</td>
+</tr>
+<tr class="even">
+<td>0.1 rad 계단</td>
+<td>19 (16)</td>
+<td>20 (24)</td>
+<td>18 (19)</td>
+<td>22 (19)</td>
+<td>13 (8)</td>
+<td>13 (8)</td>
+<td>12 (6)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>어깨의 작은 계단 (0.02 rad)</strong></p>
+<ul>
+<li><span class="math inline">K_p a</span> = 1.6 Nm 가운데 <span
+class="math inline">F_s</span> 0.56~0.76 Nm를 마찰이 먹는다.</li>
+<li>그래서 큰 계단보다 2~3배 늦게 출발한다.</li>
+</ul>
+<p><strong>큰 계단 (0.1 rad)</strong></p>
+<ul>
+<li>토크가 8 Nm까지 오르는 데 변화율 제한으로 8 ms가 걸린다.</li>
+<li>그래서 손목은 식보다 늦다.</li>
+</ul>
+<h3 id="33-공진과-정지-오차">3.3 공진과 정지 오차</h3>
+<p><strong>어깨 공진</strong></p>
+<ul>
+<li>어깨는 <span class="math inline">\omega_n</span>이 1.1~1.7 Hz이고
+<span class="math inline">\zeta</span>는 0.2~0.35다.</li>
+<li>1 Hz 사인은 공진 근처라 진폭이 커지고 지연도 크다(실물 j2 229
+ms).</li>
+<li>마찰이 공진을 누른다. j2 1 Hz 진폭은 실물 1.55, 마찰 없는 선형 모델
+2.46이다.</li>
+</ul>
+<p><strong>계단이 멈춘 뒤</strong></p>
+<ul>
+<li>0.02 rad 계단이 멈춘 뒤 남은 오차에서 나오는 토크 <span
+class="math inline">K_p e</span>는 0.1~1.3 Nm이고, <span
+class="math inline">F_s \pm c</span>와 맞다.</li>
+<li>j5는 0.02 rad 계단의 34~55 %만 간다.</li>
+</ul>
+<hr />
+<h2 id="4-sysid-어떤-데이터로-무엇을-맞췄나">4. SysID: 어떤 데이터로
+무엇을 맞췄나</h2>
+<h3 id="41-실험-11-17">4.1 실험 (11-17)</h3>
+<p><strong>조건과 기록</strong></p>
+<ul>
+<li>오른팔, 토크 모드, 학습과 같은 <span class="math inline">K_p</span>
+80 / <span class="math inline">K_d</span> 4로 관절을 하나씩
+움직였다.</li>
+<li>기록: <span class="math inline">q_d</span>(20 Hz 계단), <span
+class="math inline">q</span>, <span class="math inline">\dot q</span>,
+<span class="math inline">\tau_{J,d}</span>, 1 kHz</li>
+<li>데이터:
+<code>data/fr3_command_response_right_20261117/probe_runs/261117_184649_right_torque_default/</code></li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>신호</th>
+<th>내용</th>
+<th>용도</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>계단</td>
+<td>±0.02 / 0.05 / 0.1 rad, 1.5 s 유지</td>
+<td>fit</td>
+</tr>
+<tr class="even">
+<td>사인</td>
+<td>0.5 / 1 / 2 / 3 Hz, 50 mrad (속도 0.5 rad/s 제한)</td>
+<td>fit</td>
+</tr>
+<tr class="odd">
+<td>chirp</td>
+<td>0.03 rad, 0.2 → 5 Hz</td>
+<td>검증용(fit에 쓰지 않음)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="42-세-단계">4.2 세 단계</h3>
+<ol type="1">
+<li><p><strong>제어기 확인</strong> (<span class="math inline">(q_d, q)
+\to \tau_{J,d}</span>)</p>
+<ul>
+<li>RMS 0.014 Nm로 맞았다(1절).</li>
+<li>그래서 이후의 차이는 모두 plant 몫으로 볼 수 있다.</li>
+</ul></li>
+<li><p><strong>최소제곱</strong> (<span class="math inline">\tau_{J,d}
+\to q</span>): 출발값을 구한다.</p>
+<p><span class="math display">
+I_j\,\ddot q_j + b_j\,\dot q_j + F_{c,j}\tanh(\dot q_j / 0.01) =
+\tau_{J,d,j}
+</span></p>
+<ul>
+<li><span class="math inline">\tau_J</span>(센서)가 아니라 <span
+class="math inline">\tau_{J,d}</span>를 쓴 이유: sim은 <span
+class="math inline">\tau_{\text{cmd}}</span>를 관절에 그대로 거니까 같은
+입력을 봐야 한다.</li>
+</ul></li>
+<li><p><strong>Isaac CMA-ES</strong></p>
+<ul>
+<li>학습과 같은 Isaac 설정(100 Hz, explicit PD <span
+class="math inline">K_p</span> 80 / <span class="math inline">K_d</span>
+4, 로봇 중력 off)을 썼다.</li>
+<li>실물 <span class="math inline">q_d</span>를 그대로 넣고, sim의 <span
+class="math inline">q</span>가 실물 <span class="math inline">q</span>와
+맞도록 관절마다 <span class="math inline">A, F_s, F_d, c_v, c</span>를
+찾았다(224 env, 40세대, 계단 + 사인으로 fit).</li>
+<li>고리째(폐루프) 맞췄지만 1단계에서 제어기가 같다는 것을 확인했으므로,
+맞춘 값은 plant 값이다.</li>
+<li><span class="math inline">c</span>는 fit을 맞추려고 같이 구한
+값이다. 자세마다 달라서 sim에는 넣지 않았다.</li>
+</ul></li>
+</ol>
+<p>Isaac 재생 오차 (<span class="math inline">q</span> RMS, mrad)</p>
+<table>
+<thead>
+<tr class="header">
+<th>값</th>
+<th>계단</th>
+<th>사인</th>
+<th>chirp (검증)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>옛 값</td>
+<td>8.00</td>
+<td>7.54</td>
+<td>6.69</td>
+</tr>
+<tr class="even">
+<td>식별값 (<span class="math inline">c</span> 없이)</td>
+<td>2.66</td>
+<td>2.60</td>
+<td>2.56</td>
+</tr>
+<tr class="odd">
+<td>식별값 + <span class="math inline">c</span></td>
+<td>1.76</td>
+<td>1.61</td>
+<td>1.44</td>
+</tr>
+</tbody>
+</table>
+<h3 id="43-어떤-데이터가-어떤-값을-정하나">4.3 어떤 데이터가 어떤 값을
+정하나</h3>
+<table>
+<thead>
+<tr class="header">
+<th>값</th>
+<th>잘 드러나는 데이터</th>
+<th>실물에서 본 것</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">F_s</span></td>
+<td>작은 계단(0.02 rad)</td>
+<td>도달 비율 34~116 %, 남은 토크 <span class="math inline">K_p e</span>
+0.1~1.3 Nm ≈ <span class="math inline">F_s \pm c</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">F_d</span></td>
+<td>느린 사인, 방향이 바뀌는 점</td>
+<td>0.5 Hz 지연 110~150 ms (3.1절), 손목 진폭 0.78~0.88</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">c_v</span></td>
+<td>어깨 공진 근처 사인</td>
+<td>j2 1 Hz 진폭 1.55 (마찰 없는 선형 모델 2.46)</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">A</span></td>
+<td>계단 직후 가속, chirp 고주파 (손목)</td>
+<td>손목 반응 속도</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">c</span></td>
+<td>멈춘 뒤 한쪽으로 치우친 오차</td>
+<td>j3</td>
+</tr>
+</tbody>
+</table>
+<h3 id="44-한-묶음씩-옛-값으로-되돌리기">4.4 한 묶음씩 옛 값으로
+되돌리기</h3>
+<p>관절 하나 재생, <span class="math inline">q</span> RMS [mrad], 7관절
+평균. 관절 하나 근사라 Isaac 값과 조금 다르다.</p>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>계단</th>
+<th>사인</th>
+<th>chirp</th>
+<th>주로 나빠지는 관절</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>식별값 그대로 (+ <span class="math inline">c</span>)</td>
+<td>2.78</td>
+<td>3.01</td>
+<td>1.91</td>
+<td>—</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">F_s + F_d</span>만 옛 값</td>
+<td><strong>7.72</strong></td>
+<td><strong>7.84</strong></td>
+<td><strong>6.57</strong></td>
+<td>전부</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">c_v</span>만 옛 값</td>
+<td>4.35</td>
+<td>5.16</td>
+<td>3.24</td>
+<td>j1~j4</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">c</span>만 0</td>
+<td>3.49</td>
+<td>3.73</td>
+<td>2.86</td>
+<td>j3</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">A</span>만 옛 값</td>
+<td>3.39</td>
+<td>3.16</td>
+<td>2.04</td>
+<td>j5~j7</td>
+</tr>
+<tr class="even">
+<td>전부 옛 값</td>
+<td>9.67</td>
+<td>10.66</td>
+<td>8.69</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="5-분류-gain-때문인가-plant-때문인가">5. 분류: gain 때문인가,
+plant 때문인가</h2>
+<h3 id="51-gain설계이-만드는-것-sim에도-똑같이-있으니-차이가-아니다">5.1
+gain(설계)이 만드는 것: sim에도 똑같이 있으니 차이가 아니다</h3>
+<table>
+<thead>
+<tr class="header">
+<th>현상</th>
+<th>크기</th>
+<th>비고</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>기본 추종 지연 <span class="math inline">K_d / K_p</span></td>
+<td>50 ms</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>정책 20 Hz 유지</td>
+<td>평균 25 ms</td>
+<td>정책 구조</td>
+</tr>
+<tr class="odd">
+<td>명령 경로</td>
+<td>1.9 ms</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>막힌 관절의 조임 토크 <span class="math inline">K_p\,\Delta
+q</span></td>
+<td>최대 8 Nm</td>
+<td>판 힘 약 17 N (sim 17.1 N)</td>
+</tr>
+<tr class="odd">
+<td>피드백 "최대 관절 오차" ≈ <span class="math inline">\Delta
+q</span></td>
+<td>94~98 mrad (11-23 실물)</td>
+<td>추종 실패가 아니라 막힌 관절에 0.1 rad 앞을 계속 명령한 결과</td>
+</tr>
+</tbody>
+</table>
+<h3
+id="52-plant-값이-원인이고-낮은-gain이-키우는-것-sim과-실물-차이의-본체">5.2
+plant 값이 원인이고 낮은 gain이 키우는 것: <strong>sim과 실물 차이의
+본체</strong></h3>
+<table>
+<thead>
+<tr class="header">
+<th>현상</th>
+<th>원인 값</th>
+<th>크기</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>작은 명령이 안 먹힘</td>
+<td><span class="math inline">F_s</span></td>
+<td>멈춤 영역 7~14 mrad</td>
+</tr>
+<tr class="even">
+<td>멈춘 뒤 남는 오차</td>
+<td><span class="math inline">F_s \pm c</span></td>
+<td>0.1~1.3 Nm, 즉 1~17 mrad</td>
+</tr>
+<tr class="odd">
+<td>느린 추종 지연의 마찰 몫</td>
+<td><span class="math inline">F_d</span></td>
+<td>40~90 ms (옛 sim에는 거의 없음)</td>
+</tr>
+<tr class="even">
+<td>작은 계단 출발이 늦음</td>
+<td><span class="math inline">F_s</span></td>
+<td>0.02 rad에서 40~61 ms, 0.1 rad에서는 18~22 ms (어깨)</td>
+</tr>
+<tr class="odd">
+<td>손목 진폭 감소</td>
+<td><span class="math inline">F_d</span></td>
+<td>0.78~0.88</td>
+</tr>
+<tr class="even">
+<td>어깨 공진이 눌림</td>
+<td><span class="math inline">F_d + c_v</span></td>
+<td>j2 1 Hz 진폭 2.46 → 1.55</td>
+</tr>
+<tr class="odd">
+<td>j3 처짐</td>
+<td><span class="math inline">c</span></td>
+<td>약 5 mrad</td>
+</tr>
+</tbody>
+</table>
+<h3 id="53-둘이-비슷하게-섞인-것">5.3 둘이 비슷하게 섞인 것</h3>
+<table>
+<thead>
+<tr class="header">
+<th>현상</th>
+<th>크기</th>
+<th>무엇이 정하나</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>어깨 1 Hz 지연</td>
+<td>128~229 ms</td>
+<td>공진 근처라 관성(<span class="math inline">M + A</span>)과 <span
+class="math inline">K_p</span>가 주로 정한다. 마찰이 없어도 92~201
+ms다.</td>
+</tr>
+<tr class="even">
+<td>어깨 오버슈트</td>
+<td>9~34 %</td>
+<td><span class="math inline">\zeta</span>: <span
+class="math inline">K_d</span> 대 (<span class="math inline">c_v</span>
++ 관성)</td>
+</tr>
+<tr class="odd">
+<td>큰 계단 출발</td>
+<td>17~22 ms</td>
+<td><span class="math inline">\sqrt{I / (K_p a - F_s)}</span></td>
+</tr>
+</tbody>
+</table>
+<h3 id="54-gain을-바꿔서-확인">5.4 gain을 바꿔서 확인</h3>
+<p>관절 하나 sim, 식별 plant 기준이다. <span
+class="math inline">K_d</span>는 <span
+class="math inline">\zeta</span>가 같도록 <span
+class="math inline">\sqrt{K_p}</span>에 맞춰 키웠다.</p>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th><span class="math inline">K_p</span> 80</th>
+<th><span class="math inline">K_p</span> 300</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>옛 값과 식별값의 차이가 위치로 보이는 크기 (계단 RMS)</td>
+<td>8.6 mrad</td>
+<td>2.6 mrad (<span class="math inline">1/K_p</span>에 비례)</td>
+</tr>
+<tr class="even">
+<td>1 Hz 지연 j2 / j4</td>
+<td>208 / 150 ms</td>
+<td>47 / 47 ms</td>
+</tr>
+<tr class="odd">
+<td>0.02 rad 계단에서 남는 오차</td>
+<td>6.3 mrad</td>
+<td>1.6 mrad</td>
+</tr>
+</tbody>
+</table>
+<p><span class="math inline">K_p</span> 1000은 변화율 제한과 함께 관절
+하나 sim에서 발산해서 결론에서 뺐다.</p>
+<hr />
+<h2 id="6-처음-질문-두-개에-대한-답">6. 처음 질문 두 개에 대한 답</h2>
+<p><strong>Q1. 토크 모드의 sim과 실물 차이는 관절 마찰
+때문만인가?</strong></p>
+<ul>
+<li>가장 큰 몫은 마찰(<span class="math inline">F_s, F_d</span>)이지만
+전부는 아니다.</li>
+<li>순서는 다음과 같다.
+<ol type="1">
+<li><span class="math inline">F_s / F_d</span> (전 관절)</li>
+<li>점성 <span class="math inline">c_v</span> (어깨)</li>
+<li>부하토크 <span class="math inline">c</span> (j3)</li>
+<li>armature <span class="math inline">A</span> (손목)</li>
+</ol></li>
+<li>이 값들이 위치 차이로 크게 보이는 이유는 <span
+class="math inline">K_p</span> 80이 낮아서다. 같은 plant 오차가 위치
+모드에서는 거의 보이지 않는다.</li>
+</ul>
+<p><strong>Q2. 낮은 gain 때문에 생기는 현상은?</strong></p>
+<ul>
+<li>해당하는 현상:
+<ul>
+<li>기본 지연 <span class="math inline">K_d / K_p</span> = 50 ms</li>
+<li>어깨의 느리고 감쇠가 작은 공진(약 1 Hz)</li>
+<li>조임 토크 <span class="math inline">K_p\,\Delta q</span></li>
+</ul></li>
+<li>이것들은 sim에도 똑같이 들어 있어서, 정책은 이것을 겪으면서
+학습했다.</li>
+<li>문제가 되는 것은 5.2절의 plant 몫이다. 옛 sim에는 빠져 있었고, 낮은
+gain이 그것을 위치 오차로 키운다.</li>
+</ul>
+<hr />
+<h2 id="7-대응과-한계">7. 대응과 한계</h2>
+<p><strong>대응</strong></p>
+<ol type="1">
+<li><strong>plant를 sim에 넣기 (한 것)</strong>
+<ul>
+<li><code>-RealDrop-SysID</code> 변형에 <span class="math inline">A,
+F_s, F_d, c_v</span>를 관절별로 넣었다(lab
+<code>with_sysid_arm_passive_dynamics</code>).</li>
+<li><span class="math inline">c</span>는 아직 넣지 않았다. 에피소드마다
+랜덤 상수(예: ±0.4 Nm)로 넣는 것이 후보다.</li>
+</ul></li>
+<li><strong>gain 올리기</strong>
+<ul>
+<li>얻는 것: 차이가 <span class="math inline">1/K_p</span>로 줄고 지연도
+줄어든다.</li>
+<li>대가: 조임 토크 <span class="math inline">K_p\,\Delta q</span>가
+커지므로 행동 크기와 보상을 다시 정하고 재학습해야 한다. etri PD
+상수(<code>kIsaacStiffness</code>/<code>kIsaacDamping</code>)도 바꿔야
+한다.</li>
+</ul></li>
+</ol>
+<p><strong>한계</strong></p>
+<ul>
+<li>관절 하나 분석이라 관절 사이 결합(<span
+class="math inline">M</span>의 비대각, Coriolis)은 무시했다. probe도
+관절을 하나씩 움직였으므로 영향은 작다.</li>
+<li>오른팔, 한 번, 한 자세 범위에서만 쟀다. 왼팔은 재지 않았고, <span
+class="math inline">c</span>는 자세마다 달라진다.</li>
+<li>자유 공간 데이터다. 박스를 쥐고 관절이 막혀 있을 때는 주로 <span
+class="math inline">F_s</span>와 <span class="math inline">c</span>만
+작용한다.</li>
+</ul>
+<hr />
+<h2 id="출처">출처</h2>
+<table>
+<thead>
+<tr class="header">
+<th>무엇</th>
+<th>위치</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>probe 데이터</td>
+<td><code>data/fr3_command_response_right_20261117/</code>
+(<code>probe_runs/261117_184649_right_torque_default/</code>)</td>
+</tr>
+<tr class="even">
+<td>probe 절차</td>
+<td><code>docs/fr3_command_response_probe_experi_step.md</code></td>
+</tr>
+<tr class="odd">
+<td>수식·값·Isaac refit·SysID 변형</td>
+<td>lab <code>docs/dual_fr3_joint_dynamics.md</code> (1~7절)</td>
+</tr>
+<tr class="even">
+<td>토크 모드 제어기</td>
+<td><code>fr3_husky_controller/src/servers/fr3/policy_control_action_server.cpp</code>
+<code>writeIsaacEffortCommand</code></td>
+</tr>
+<tr class="odd">
+<td>관절 하나 재생·지연 분해 (3·4.4·5.4절 숫자)</td>
+<td>5070 분석 스크립트. 아직 저장소에 없다.</td>
+</tr>
+</tbody>
+</table>
+</main>
+</body>
+</html>

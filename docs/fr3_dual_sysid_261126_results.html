@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>FR3 양팔 SysID 결과 (2026-11-26 실험, 11-27 분석)</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+  <style>
+  :root {
+    --bg: #f3f5f6; --surface: #ffffff; --surface-2: #eaeef1;
+    --ink: #14191d; --ink-2: #4a535b; --ink-3: #78818a;
+    --line: #dde2e6; --line-2: #c3cbd2; --accent: #2a78d6;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+      --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+    --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.7 var(--font-body); word-break: keep-all; overflow-wrap: break-word;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 16px 80px; }
+  h1 { font-size: 1.75rem; line-height: 1.3; margin: 0 0 0.6em; font-weight: 700; }
+  h2 {
+    font-size: 1.3rem; margin: 2.2em 0 0.6em; padding-top: 1em; border-top: 1px solid var(--line-2); font-weight: 600;
+  }
+  h3 { font-size: 1.1rem; margin: 1.6em 0 0.4em; font-weight: 600; }
+  p, ul, ol { margin: 0.6em 0; }
+  li { margin: 0.2em 0; }
+  strong { font-weight: 600; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+  a { color: var(--accent); }
+  code {
+    font-family: var(--font-mono); font-size: 0.86em; background: var(--surface-2);
+    padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere;
+  }
+  img { max-width: 100%; height: auto; }
+  pre { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  /* 표: 좁은 화면에서는 표만 가로로 스크롤 */
+  table {
+    display: block; width: fit-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1em 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font-size: 0.93em;
+  }
+  th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--surface-2); font-weight: 600; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td { font-variant-numeric: tabular-nums; }
+  td:first-child { min-width: 5.5em; }
+  /* 수식 */
+  .katex { font-size: 1.08em; }
+  span.math.display {
+    display: block; margin: 0.9em 0; padding: 12px 16px; background: var(--surface);
+    border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px;
+    overflow-x: auto; overflow-y: hidden;
+  }
+  span.math.display .katex-display { margin: 0; }
+  .src-note { color: var(--ink-3); font-size: 0.85em; margin-bottom: 2em; }
+  </style>
+</head>
+<body>
+<main>
+<p class="src-note">원본: fr3_dual_sysid_261126_results.md (이 html은 scripts/tools/md_to_html.sh로 만든 것)</p>
+<h1 id="fr3-양팔-sysid-결과-2026-11-26-실험-11-27-분석">FR3 양팔 SysID
+결과 (2026-11-26 실험, 11-27 분석)</h1>
+<h2 id="한눈에-보기">한눈에 보기</h2>
+<p>실험 절차와 가설은 <a
+href="fr3_dual_sysid_261126_experi_step.md">fr3_dual_sysid_261126_experi_step.md</a>에
+있다. 이 문서는 그 11절 분석 1–5단계의 결과다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>결론</th>
+<th>근거</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td><strong>가설 1은 맞다.</strong> 같은 관절의 최적값이 자세, 팔,
+움직임 종류에 따라 바뀐다.</td>
+<td>반복 하한 ×0.97–1.05인데, 다른 조건 값을 쓰면 대부분 ×1.1–2.4
+(2-2)</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>가장 큰 차이는 <strong>j2의 부하 토크 c</strong>다. 자세를 따라 −0.5
+→ +0.75 Nm로 바뀐다.</td>
+<td>1-2, 2-3</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>2달 차이(9/29 대 11-26)는 작다.</td>
+<td>×1.08–1.25, 등속 마찰 차이는 반복 하한 수준</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td><strong>가설 2는 틀렸다.</strong> 100 Hz와 1 kHz에서 맞춘 값이
+같다.</td>
+<td>서로 바꿔 넣어도 ×0.98–1.05 (3절)</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>지금 sim 값(11-17)은 11-26 자기 자세 P fit보다 폐루프 재생 오차가
+크다.</td>
+<td>1 kHz ×1.4–1.8</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td><strong>명령 지연은 2.5 ms다.</strong></td>
+<td>2.2–3.2 ms, 꼬리 없음. joint_states 나이 0.1 ms. 정책 노드까지 합쳐
+관측 → τ_J,d 약 3 ms (4절)</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>100 Hz sim은 같은 지연의 1 kHz보다 응답이 빠르다. 실물은 100 Hz의
+명령 지연 0 step과 1 step 사이에 있다.</td>
+<td>위상 4–7 ms 빠름. 그래서 지금 0/1 step DR이 맞다 (5-3)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>남은 것:</strong> 6단계(MuJoCo fit), 11번 시험(r0_S3,
+시간·온도), 새 값을 sim에 넣을지(6절).</p>
+<hr />
+<h2 id="0-데이터와-방법">0. 데이터와 방법</h2>
+<h3 id="0-1-쓴-데이터">0-1. 쓴 데이터</h3>
+<table>
+<thead>
+<tr class="header">
+<th>label</th>
+<th>자세</th>
+<th>시험</th>
+<th>PD 없는 200 ms 구간</th>
+<th>폐루프 시행</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>r0_S1, r0_S2</td>
+<td>R0</td>
+<td>S (반복 2회)</td>
+<td>각 2,624</td>
+<td>각 14</td>
+</tr>
+<tr class="even">
+<td>h_S</td>
+<td>H</td>
+<td>S</td>
+<td>2,846</td>
+<td>14</td>
+</tr>
+<tr class="odd">
+<td>m_C / g_C</td>
+<td>M / G</td>
+<td>C</td>
+<td>각 756</td>
+<td>각 6</td>
+</tr>
+<tr class="even">
+<td>h_T</td>
+<td>H</td>
+<td>T</td>
+<td>504</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td>r0_P_R, r0_P_L, h_P_R, h_P_L</td>
+<td>R0, H</td>
+<td>P</td>
+<td>각 2,843–2,847</td>
+<td>각 21</td>
+</tr>
+<tr class="even">
+<td>s929</td>
+<td>R0 (9/29)</td>
+<td>S</td>
+<td>2,624 (CSV로 τ를 다시 만듦)</td>
+<td>14</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>합계는 200 ms 구간 24,110개, 폐루프 시행 142개다. 시행은 최대 41.6
+s다.</li>
+<li><strong>bag 확인 (1단계):</strong>
+<ul>
+<li>CSV q와 bag q의 차이는 0.0005–0.023 mrad다.</li>
+<li>CSV로 다시 계산한 PD 토크(80·offset − 4·q̇)는 bag τ_J,d와 2–3 ms 늦춰
+맞췄을 때 RMS 0.000–0.013 Nm다. 늦추지 않으면 0.011–0.032 Nm다.</li>
+<li>9/29 S는 bag이 없다. 그래서 CSV에서 τ를 2 ms 늦춰 다시 만들었다.
+11-26 bag으로 이 방식을 확인하니 움직인 관절 0.009 Nm, 고정 관절 0.001
+Nm였다.</li>
+</ul></li>
+<li><strong>데이터 주의:</strong> h_P_R 중 17:38:51–17:40:39에 오른팔
+명령 성공률이 떨어졌다(최소 0.71). reflex는 없었다.</li>
+</ul>
+<h3 id="0-2-방법">0-2. 방법</h3>
+<ul>
+<li><strong>등속 구간 분석 (2단계):</strong> sysid CSV의 등속 구간 + / −
+방향 토크로 c와 마찰 F(v)를 나눈다. 관성(M·q̈)을 보정한다. 출발 문턱도
+같이 본다.</li>
+<li><strong>Isaac 재생 (3단계):</strong> 판 EE, 중력 off, 양팔 14관절
+시작 상태를 실물에서 가져온다. 두 가지로 돌린다.
+<ul>
+<li><strong>PD 없이:</strong> 실물 τ_J,d − c를 그대로 넣는다. 200 ms
+구간마다 실물 (q, q̇)로 다시 시작한다. plant 몫만 본다.</li>
+<li><strong>폐루프:</strong> 실물 명령과 실물 제어 법칙(τ = 80(q_d − q)
+− 4q̇, 87/12 Nm 제한, 1000 Nm/s)을 쓴다. 명령 지연은 2 ms다. 시행 전체를
+끊지 않고 돌린다. 학습 sim과 같은 조건이다.</li>
+<li>둘 다 1 kHz와 100 Hz로 돌린다.</li>
+</ul></li>
+<li><strong>fit (4단계):</strong>
+<ul>
+<li>조건·관절마다 CMA-ES로 A(armature), F_s, F_d, c_v, c 다섯 값을
+맞춘다. 비용은 PD 없는 재생의 q 오차다.</li>
+<li>범위: A 0–0.4, F_d 0–2.0, F_s − F_d 0–1.5, c_v 0–6.0, c ±1.5. 40세대
+× 12개이고, 시작점은 11-17 값이다.</li>
+<li>100 Hz fit은 1 s block bootstrap으로 8번 다시 맞췄다.</li>
+</ul></li>
+<li><strong>판정:</strong>
+<ul>
+<li>"조건 i에서 맞춘 값으로 조건 j를 재생한 오차"를 "j 자기 값의 오차"와
+비교한다(비 ×).</li>
+<li>같은 자세 두 번(r0_S1 대 r0_S2)의 비가 <strong>반복
+하한</strong>이다. 이보다 확실히 크면 조건 차이가 있다고 본다.</li>
+<li>값(A, c_v, F_d)은 서로 대신할 수 있어서, 값이 아니라 오차로
+판정한다. 마찰은 F(v) = F_d + c_v·v로 비교한다.</li>
+</ul></li>
+</ul>
+<hr />
+<h2 id="1-등속-구간-마찰과-c-2단계-sysid-csv">1. 등속 구간 마찰과 c
+(2단계, sysid CSV)</h2>
+<h3 id="1-1-조건별-차이">1-1. 조건별 차이</h3>
+<p>관절 중앙값 |차이| [Nm]. 어깨 j1–j4 / 손목 j5–j7.</p>
+<table>
+<thead>
+<tr class="header">
+<th>값</th>
+<th>반복 (S1−S2)</th>
+<th>자세 (S1−H)</th>
+<th>2달 (S1−9/29)</th>
+<th>팔 (L−R, S1)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>F(0.05 rad/s)</td>
+<td>0.04 / 0.05</td>
+<td>0.14 / 0.02</td>
+<td>0.07 / 0.07</td>
+<td>0.15 / 0.10</td>
+</tr>
+<tr class="even">
+<td>F(0.10 rad/s)</td>
+<td>0.01 / 0.03</td>
+<td>0.09 / 0.02</td>
+<td>0.02 / 0.03</td>
+<td>0.09 / 0.09</td>
+</tr>
+<tr class="odd">
+<td>c0</td>
+<td>0.05 / 0.02</td>
+<td><strong>0.22</strong> / 0.05</td>
+<td>0.05 / 0.04</td>
+<td>0.16 / 0.01</td>
+</tr>
+<tr class="even">
+<td>출발 문턱, 같은 방향</td>
+<td>0.07 / 0.02</td>
+<td>0.08 / 0.11</td>
+<td>0.10 / 0.16</td>
+<td>0.07 / 0.18</td>
+</tr>
+<tr class="odd">
+<td>출발 문턱, 방향 전환</td>
+<td>0.06 / 0.04</td>
+<td>0.12 / 0.04</td>
+<td>0.08 / 0.14</td>
+<td>0.11 / 0.11</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>반복 하한:</strong> 0.01–0.07 Nm.</li>
+<li><strong>자세:</strong> j2만 크다.
+<ul>
+<li>F(0.05): L2 0.84 → 1.18, R2 0.69 → 1.19 (R0 → H).</li>
+<li>같은 방향 출발 문턱: L2 0.81 → 1.55, R2 0.86 → 1.54.</li>
+<li>j4는 중력 하중이 절반이 되어도 그대로다.</li>
+</ul></li>
+<li><strong>2달:</strong> 마찰과 c는 반복 하한 수준이다. 출발 문턱
+일부만 0.1–0.2 Nm 낮아졌다.</li>
+<li><strong>팔:</strong> L−R 0.1–0.3 Nm(j2–j5)다. 9/29에도 같은 쪽으로
+차이가 있어서 실제 팔 차이로 본다.</li>
+<li><strong>11-17 값보다 크다:</strong>
+<ul>
+<li>실물 등속 마찰 F(0.05)가 11-17 식별값 F_d + c_v·v보다 0.0–0.4 Nm
+크다(L3 1.10 대 0.73, L5 1.44 대 1.09).</li>
+<li>출발 문턱(R0, S1)은 같은 방향 0.51–1.50, 방향 전환 0.02–0.59 Nm다.
+직전 방향 쪽 치우침 b는 0.16–0.46 Nm다.</li>
+</ul></li>
+</ul>
+<h3 id="1-2-자세에-따른-c-등속-구간-c0-nm">1-2. 자세에 따른 c (등속 구간
+c0, Nm)</h3>
+<table>
+<thead>
+<tr class="header">
+<th>관절</th>
+<th>R0 (j2 −0.79)</th>
+<th>M (0.06)</th>
+<th>H (0.90)</th>
+<th>H 짧은 왕복</th>
+<th>G (1.62)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>L2</td>
+<td>−0.49</td>
+<td>−0.00</td>
+<td>+0.40</td>
+<td>+0.32</td>
+<td>+0.61</td>
+</tr>
+<tr class="even">
+<td>R2</td>
+<td>−0.15</td>
+<td>+0.24</td>
+<td>+0.59</td>
+<td>+0.43</td>
+<td>+0.76</td>
+</tr>
+<tr class="odd">
+<td>L4</td>
+<td>+0.42</td>
+<td>+0.45</td>
+<td>+0.16</td>
+<td>+0.17</td>
+<td>+0.07</td>
+</tr>
+<tr class="even">
+<td>R4</td>
+<td>+0.36</td>
+<td>+0.31</td>
+<td>+0.22</td>
+<td>+0.16</td>
+<td>+0.14</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>j2의 c는 j2 각도를 따라 매끄럽게 올라간다. R0에서 G까지 0.9–1.1
+Nm다.</li>
+<li>j4는 반대로 내려간다. 그 관절 중력 하중의 약 2.5 %다.</li>
+<li>11-17 값(지금 sim)은 자세와 무관하게 j2 +0.196, j4 +0.148이다.</li>
+</ul>
+<h3 id="1-3-왕복-길이-h-j2j4-s015-rad-대-t005-rad">1-3. 왕복 길이 (H,
+j2·j4): S(±0.15 rad) 대 T(±0.05 rad)</h3>
+<table>
+<thead>
+<tr class="header">
+<th>관절</th>
+<th>F(0.05) 긴 / 짧은</th>
+<th>F(0.10) 긴 / 짧은</th>
+<th>같은 방향 출발 문턱 긴 / 짧은</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>L2</td>
+<td>1.18 / 1.49</td>
+<td>1.20 / 1.84</td>
+<td>1.55 / 1.57</td>
+</tr>
+<tr class="even">
+<td>R2</td>
+<td>1.19 / 1.51</td>
+<td>1.14 / 1.51</td>
+<td>1.54 / 1.23</td>
+</tr>
+<tr class="odd">
+<td>L4</td>
+<td>1.12 / 0.96</td>
+<td>1.09 / 1.22</td>
+<td>1.06 / 1.04</td>
+</tr>
+<tr class="even">
+<td>R4</td>
+<td>0.87 / 0.80</td>
+<td>0.87 / 0.96</td>
+<td>1.16 / 1.01</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>짧은 왕복에서 j2 F(v)가 26–53 % 커 보인다. 하지만 Kp 80에서 T의 등속
+구간은 정상상태가 아니어서(0.7 s) 이 값은 그대로 믿지 않는다.</li>
+<li>출발 문턱은 거의 같다.</li>
+<li>Isaac 재생에서는 h_S 값이 h_T를 모든 값 중 가장 잘 맞춘다(PD 없이
+0.6–1.0 mrad, 폐루프 어깨 2.5 mrad, 2-1). 같은 자세라면 왕복 길이 차이는
+재생 오차에 거의 안 나타난다.</li>
+</ul>
+<hr />
+<h2 id="2-isaac-재생과-가설-1-34단계">2. Isaac 재생과 가설 1
+(3·4단계)</h2>
+<h3
+id="2-1-폐루프-재생-오차-1-khz-움직인-관절-어깨--손목-평균-mrad">2-1.
+폐루프 재생 오차 (1 kHz, 움직인 관절, 어깨 / 손목 평균 [mrad])</h3>
+<table>
+<thead>
+<tr class="header">
+<th>값</th>
+<th>R0 P 계단</th>
+<th>R0 P chirp</th>
+<th>H P 계단</th>
+<th>H P chirp</th>
+<th>G C</th>
+<th>H T</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>old (v2 학습 값)</td>
+<td>7.43 / 9.20</td>
+<td>7.23 / 6.29</td>
+<td>9.67 / 9.05</td>
+<td>8.57 / 6.07</td>
+<td>10.39</td>
+<td>10.31</td>
+</tr>
+<tr class="even">
+<td>11-17 (지금 SysID sim)</td>
+<td>4.96 / 2.56</td>
+<td>4.84 / 2.10</td>
+<td>5.11 / 2.76</td>
+<td>4.71 / 2.22</td>
+<td>5.65</td>
+<td>5.33</td>
+</tr>
+<tr class="odd">
+<td>R0 S fit</td>
+<td>3.65 / 10.90</td>
+<td>2.84 / 5.41</td>
+<td>6.58 / 10.85</td>
+<td>5.47 / 5.37</td>
+<td>6.86</td>
+<td>7.42</td>
+</tr>
+<tr class="even">
+<td>H S fit</td>
+<td>6.78 / 10.30</td>
+<td>5.96 / 5.80</td>
+<td>3.57 / 10.26</td>
+<td>2.55 / 5.69</td>
+<td>2.91</td>
+<td>2.50</td>
+</tr>
+<tr class="odd">
+<td><strong>R0 P fit</strong></td>
+<td><strong>2.33 / 1.71</strong></td>
+<td><strong>2.13 / 1.63</strong></td>
+<td>6.18 / 2.20</td>
+<td>5.50 / 2.05</td>
+<td>7.60</td>
+<td>8.00</td>
+</tr>
+<tr class="even">
+<td><strong>H P fit</strong></td>
+<td>5.97 / 1.77</td>
+<td>5.38 / 2.02</td>
+<td><strong>2.64 / 1.59</strong></td>
+<td><strong>2.37 / 1.69</strong></td>
+<td>3.74</td>
+<td>2.93</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>자기 자세 P fit이 가장 작다. 어깨 2.1–2.6, 손목 1.6–1.7 mrad다.</li>
+<li>다른 자세 값을 쓰면 어깨가 5.4–6.2 mrad로 커진다. 대부분 j2
+때문이다.
+<ul>
+<li>H 계단(100 Hz 폐루프)의 j2 오차: R0 값 11–13 mrad, H 값 2.5–3.7
+mrad, 11-17 값 7.8–8.4 mrad.</li>
+<li>c 차이 약 0.9 Nm ÷ Kp 80 ≈ 11 mrad와 맞는다.</li>
+</ul></li>
+<li>S fit은 손목이 크다(5–11 mrad). S 데이터(느린 등속·정지)로는 손목
+A가 안 정해져서, fit이 상한 0.4에 붙었다(2-3).</li>
+</ul>
+<h3 id="2-2-조건-차이-오차-비-1-khz">2-2. 조건 차이 (오차 비, 1
+kHz)</h3>
+<table>
+<thead>
+<tr class="header">
+<th>비교</th>
+<th>데이터</th>
+<th>PD 없이</th>
+<th>폐루프</th>
+<th>크게 나빠진 관절</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>반복 하한:</strong> R0 1회차 값 대 2회차 값</td>
+<td>P, G, T</td>
+<td>×0.99–1.03</td>
+<td>×0.97–1.05</td>
+<td>고르지 않음</td>
+</tr>
+<tr class="even">
+<td>자세: R0 값 → H 데이터</td>
+<td>H P</td>
+<td>×1.05–1.09</td>
+<td>×1.03–1.11</td>
+<td>j2, j3, j4, R1</td>
+</tr>
+<tr class="odd">
+<td>자세: R0 값 → G 데이터</td>
+<td>G C</td>
+<td>×1.47</td>
+<td>×1.38</td>
+<td>j2, j4</td>
+</tr>
+<tr class="even">
+<td>자세: R0 값 → H 짧은 왕복</td>
+<td>H T</td>
+<td>×2.28</td>
+<td>×2.43</td>
+<td>j2, j4</td>
+</tr>
+<tr class="odd">
+<td>자세: H 값 → R0 데이터</td>
+<td>R0 P</td>
+<td>×1.04</td>
+<td>×1.08–1.17</td>
+<td>j2, j4</td>
+</tr>
+<tr class="even">
+<td>자세: 상대 자세 값 → 자기 데이터 (in-sample)</td>
+<td>R0 S, H S</td>
+<td>×1.23–1.25</td>
+<td></td>
+<td>거의 모든 어깨</td>
+</tr>
+<tr class="odd">
+<td>팔: 좌우 바꾼 값 → 자기 데이터 (in-sample)</td>
+<td>R0 S, H S, 9/29</td>
+<td>×1.27–1.42</td>
+<td></td>
+<td>거의 모든 관절</td>
+</tr>
+<tr class="even">
+<td>2달: 9/29 값 → 11-26 R0</td>
+<td>R0 P</td>
+<td>×1.08–1.12</td>
+<td>×1.17–1.25</td>
+<td>j1–j4</td>
+</tr>
+<tr class="odd">
+<td>움직임 종류: S 값 → P 데이터</td>
+<td>R0 P, H P</td>
+<td>×1.52–1.93</td>
+<td>×1.31–2.09</td>
+<td>손목 전부</td>
+</tr>
+<tr class="even">
+<td>11-17 값 → 자기 자세 P fit 대비</td>
+<td>R0 P, H P</td>
+<td>×1.54–1.92</td>
+<td>×1.44–1.77</td>
+<td>j2–j5</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>반복 하한(×1.05 이내)보다 자세, 팔, 움직임 종류가 확실히 크다.
+<strong>가설 1은 맞다.</strong></li>
+<li>2달은 ×1.1–1.25로 작다. 시간·온도(같은 날 1번 대 11번)는 11번 시험
+뒤에 본다.</li>
+<li>100 Hz 폐루프도 같은 경향이다. 반복 하한 ×0.95–1.02, 자세
+×1.03–2.44(H 사인 ×1.03, 짧은 왕복 ×2.44), 움직임 종류 ×1.40–1.95, 11-17
+값 ×1.34–1.60.</li>
+</ul>
+<h3 id="2-3-맞춘-값-1-khz-fit-왼팔--오른팔">2-3. 맞춘 값 (1 kHz fit,
+왼팔 / 오른팔)</h3>
+<p><strong>c [Nm]</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>관절</th>
+<th>11-17</th>
+<th>R0 S</th>
+<th>H S</th>
+<th>R0 P</th>
+<th>H P</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>j1</td>
+<td>+0.06</td>
+<td>+0.02 / +0.01</td>
+<td>+0.09 / −0.18</td>
+<td>+0.09 / +0.04</td>
+<td>+0.15 / −0.14</td>
+</tr>
+<tr class="even">
+<td>j2</td>
+<td>+0.20</td>
+<td><strong>−0.51 / −0.17</strong></td>
+<td><strong>+0.39 / +0.65</strong></td>
+<td><strong>−0.51 / −0.12</strong></td>
+<td><strong>+0.32 / +0.58</strong></td>
+</tr>
+<tr class="odd">
+<td>j3</td>
+<td>+0.41</td>
+<td>−0.33 / −0.05</td>
+<td>−0.01 / −0.25</td>
+<td>−0.22 / +0.01</td>
+<td>+0.05 / −0.17</td>
+</tr>
+<tr class="even">
+<td>j4</td>
+<td>+0.15</td>
+<td>+0.41 / +0.33</td>
+<td>+0.15 / +0.24</td>
+<td>+0.50 / +0.41</td>
+<td>+0.15 / +0.22</td>
+</tr>
+<tr class="odd">
+<td>j5</td>
+<td>−0.14</td>
+<td>−0.02 / −0.12</td>
+<td>−0.05 / −0.02</td>
+<td>−0.09 / −0.03</td>
+<td>−0.06 / −0.04</td>
+</tr>
+<tr class="even">
+<td>j6</td>
+<td>+0.10</td>
+<td>+0.03 / +0.08</td>
+<td>−0.07 / −0.04</td>
+<td>+0.10 / +0.13</td>
+<td>−0.06 / −0.03</td>
+</tr>
+<tr class="odd">
+<td>j7</td>
+<td>−0.03</td>
+<td>−0.02 / +0.01</td>
+<td>−0.04 / −0.03</td>
+<td>+0.01 / −0.00</td>
+<td>+0.02 / +0.01</td>
+</tr>
+</tbody>
+</table>
+<p><strong>F(0.05 rad/s) = F_d + 0.05·c_v [Nm]</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>관절</th>
+<th>11-17</th>
+<th>R0 S</th>
+<th>H S</th>
+<th>R0 P</th>
+<th>H P</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>j1</td>
+<td>0.68</td>
+<td>0.77 / 0.86</td>
+<td>0.86 / 0.85</td>
+<td>0.67 / 0.67</td>
+<td>0.71 / 0.73</td>
+</tr>
+<tr class="even">
+<td>j2</td>
+<td>0.60</td>
+<td>0.75 / 0.68</td>
+<td><strong>1.14 / 1.21</strong></td>
+<td>0.69 / 0.53</td>
+<td><strong>1.11 / 0.99</strong></td>
+</tr>
+<tr class="odd">
+<td>j3</td>
+<td>0.73</td>
+<td>0.96 / 0.94</td>
+<td>0.91 / 1.00</td>
+<td>0.65 / 0.72</td>
+<td>0.66 / 0.75</td>
+</tr>
+<tr class="even">
+<td>j4</td>
+<td>0.81</td>
+<td>1.09 / 0.85</td>
+<td>1.00 / 0.82</td>
+<td>0.96 / 0.73</td>
+<td>0.84 / 0.70</td>
+</tr>
+<tr class="odd">
+<td>j5</td>
+<td>1.09</td>
+<td>1.39 / 1.23</td>
+<td>1.38 / 1.10</td>
+<td><strong>1.44 / 1.05</strong></td>
+<td>1.35 / 0.99</td>
+</tr>
+<tr class="even">
+<td>j6</td>
+<td>0.66</td>
+<td>0.71 / 0.71</td>
+<td>0.70 / 0.71</td>
+<td>0.61 / 0.67</td>
+<td>0.65 / 0.66</td>
+</tr>
+<tr class="odd">
+<td>j7</td>
+<td>0.64</td>
+<td>0.61 / 0.70</td>
+<td>0.59 / 0.70</td>
+<td>0.56 / 0.70</td>
+<td>0.58 / 0.73</td>
+</tr>
+</tbody>
+</table>
+<p><strong>A [kg·m²]</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>관절</th>
+<th>11-17</th>
+<th>R0 S</th>
+<th>R0 P</th>
+<th>H P</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>j1</td>
+<td>0.143</td>
+<td>0.229 / 0.243</td>
+<td>0.187 / 0.180</td>
+<td>0.205 / 0.165</td>
+</tr>
+<tr class="even">
+<td>j2</td>
+<td>0.132</td>
+<td>0.084 / 0.142</td>
+<td>0.157 / 0.138</td>
+<td>0.128 / 0.058</td>
+</tr>
+<tr class="odd">
+<td>j3</td>
+<td>0.082</td>
+<td>0.232 / 0.227</td>
+<td>0.099 / 0.106</td>
+<td>0.110 / 0.116</td>
+</tr>
+<tr class="even">
+<td>j4</td>
+<td>0.114</td>
+<td>0.198 / 0.039</td>
+<td>0.087 / 0.092</td>
+<td>0.165 / 0.133</td>
+</tr>
+<tr class="odd">
+<td>j5</td>
+<td>0.073</td>
+<td>0.400 / 0.400</td>
+<td>0.067 / 0.070</td>
+<td>0.070 / 0.058</td>
+</tr>
+<tr class="even">
+<td>j6</td>
+<td>0.081</td>
+<td>0.396 / 0.400</td>
+<td>0.070 / 0.071</td>
+<td>0.061 / 0.070</td>
+</tr>
+<tr class="odd">
+<td>j7</td>
+<td>0.061</td>
+<td>0.397 / 0.351</td>
+<td>0.062 / 0.061</td>
+<td>0.069 / 0.065</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>값의 흔들림:</strong> bootstrap(100 Hz, 8회) 5–95 % 폭이 c와
+F(v)에서 대부분 ±0.02–0.05 Nm다. 위 차이(j2 c 0.8 Nm 등)는 이보다 훨씬
+크다.</li>
+<li><strong>c:</strong> j2만 자세를 따라 크게 바뀐다. j3, j4는 0.2–0.35
+Nm 바뀐다.</li>
+<li><strong>F(v):</strong>
+<ul>
+<li>S fit(느린 긴 왕복)이 P fit(빠르고 짧은 움직임)보다 0.0–0.3 Nm
+크다(중앙 약 0.1). 1-3의 이력 효과와 같은 방향이다.</li>
+<li>L5는 R5보다 0.15–0.4 Nm 크다.</li>
+</ul></li>
+<li><strong>A:</strong> 손목은 P fit 0.06–0.07이고 11-17과 거의 같다. S
+fit의 손목 0.35–0.40은 상한에 붙은 값이라 쓰지 않는다. 어깨는 P fit
+0.06–0.21이다.</li>
+</ul>
+<hr />
+<h2 id="3-가설-2-100-hz-대-1-khz">3. 가설 2: 100 Hz 대 1 kHz</h2>
+<table>
+<thead>
+<tr class="header">
+<th>비교</th>
+<th>PD 없이</th>
+<th>폐루프</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>다른 주기에서 맞춘 값을 이 주기에 (S fit)</td>
+<td>×0.98–1.03</td>
+<td>×0.95–1.06 (손목 계단만 +1.2–1.9 mrad)</td>
+</tr>
+<tr class="even">
+<td>다른 주기에서 맞춘 값을 이 주기에 (P fit)</td>
+<td>×0.98–1.05</td>
+<td>×0.97–1.05</td>
+</tr>
+<tr class="odd">
+<td>같은 값, 1 kHz 오차 − 100 Hz 오차</td>
+<td></td>
+<td>대부분 ±0.3 mrad (손목 계단만 ±0.8 mrad)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>두 주기의 fit 값(F(v), c)은 0.01–0.1 Nm 안에서 같다.</li>
+<li>손목 계단만 예외인데, S fit의 손목 A가 정해지지 않은 탓이다. P fit
+사이에서는 차이가 없다.</li>
+<li><strong>가설 2는 틀렸다.</strong> passive 값은 주기에 무관하게 같은
+값을 쓰면 된다.</li>
+<li>주기 차이는 값이 아니라 <strong>응답 시점</strong>으로
+나타난다(5-3).</li>
+<li>주의: 위 "같은 값" 줄의 100 Hz 폐루프 재생은 P 명령이 실제로 10.5 ms
+늦게 들어갔다(5-3). 그래도 오차 크기는 마찰·c가 좌우해서 차이가
+작다.</li>
+</ul>
+<hr />
+<h2 id="4-명령-경로-지연-5단계-bag">4. 명령 경로 지연 (5단계, bag)</h2>
+<table>
+<thead>
+<tr class="header">
+<th>구간</th>
+<th>중앙값</th>
+<th>p90 / p99</th>
+<th>최대</th>
+<th>개수</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>/policy_joint_command</code> 받은 시각 → τ_J,d 반영</td>
+<td><strong>2.51 ms</strong></td>
+<td>2.79 / 2.88 ms</td>
+<td>3.19 ms</td>
+<td>15,541</td>
+</tr>
+<tr class="even">
+<td>발행 시각(header) → τ_J,d 반영</td>
+<td>2.60 ms</td>
+<td>2.87 / 2.96 ms</td>
+<td>3.30 ms</td>
+<td>15,541</td>
+</tr>
+<tr class="odd">
+<td>발행 → 받음</td>
+<td>0.08 ms</td>
+<td>0.11 / 0.21–0.25 ms</td>
+<td>1.10 ms</td>
+<td>전 시험</td>
+</tr>
+<tr class="even">
+<td>joint_states 나이 (header → 받음)</td>
+<td>0.11–0.12 ms</td>
+<td>0.16–0.18 / 0.24–0.27 ms</td>
+<td>4.81 ms</td>
+<td>전 시험</td>
+</tr>
+<tr class="odd">
+<td>명령 간격, 20 Hz (P)</td>
+<td>50.00 ms</td>
+<td>p99 50.2–50.4 ms</td>
+<td>61.5 ms</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>명령 간격, 100 Hz (S, C, T)</td>
+<td>10.00 ms</td>
+<td>p99 10.2–10.4 ms</td>
+<td>19.0 ms</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>τ_J,d 반영:</strong> 모두 2–3 ms 구간에 들어간다. 꼬리가
+없다.
+<ul>
+<li>시험별로는 r0_P_R 2.57, r0_P_L 2.23, h_P_R 2.75, h_P_L 2.47
+ms다.</li>
+<li>11-17 한 팔은 1.9 ms였다.</li>
+</ul></li>
+<li><strong>어느 명령으로 쟀나:</strong> 명령 하나로 토크가 0.4 Nm 넘게
+바뀌는 경우만 썼다. 그래서 대부분 P 시험이다. S의 상대 명령은 이런
+점프가 드물다(14–17개).</li>
+<li><strong>정책 노드 쪽 (박스 정책 trace, etri
+<code>data/dual_fr3_boxlift_real</code>, 75 run):</strong>
+<ul>
+<li>추론 0.19 ms (p99 0.36)다.</li>
+<li>관측할 때 joint_states 나이(마지막 수신부터)는 0.68 ms (p99
+1.4)다.</li>
+<li>그래서 관측 → τ_J,d는 합쳐서 약 3 ms다.</li>
+<li>명령 header는 발행할 때 찍으므로, 위 표의 "발행 시각" 줄에는 추론
+시간이 안 들어 있다.</li>
+</ul></li>
+</ul>
+<hr />
+<h2 id="5-응답-5단계-p-시험">5. 응답 (5단계, P 시험)</h2>
+<h3 id="5-1-실물-응답">5-1. 실물 응답</h3>
+<table>
+<thead>
+<tr class="header">
+<th>지표</th>
+<th>어깨 j1–j4</th>
+<th>손목 j5–j7</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>계단 0.05 rad, t50</td>
+<td>120–220 ms</td>
+<td>52–77 ms</td>
+</tr>
+<tr class="even">
+<td>계단 0.10 rad, t90</td>
+<td>190–320 ms</td>
+<td>100–112 ms</td>
+</tr>
+<tr class="odd">
+<td>사인 3 Hz 위상</td>
+<td>−100 – −150°</td>
+<td>−62 – −75°</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>0.02 rad 계단:</strong> 78 %가 90 %에 못 닿는다. Kp 80에서
+멈춤 띠가 F_s/80 = 10–15 mrad이기 때문이다.</li>
+<li><strong>자세:</strong> H가 R0보다 느리다. 0.05 rad t50 기준 j1이 +60
+ms(L1 124.5 → 184.5), j2가 +30 ms(L2 191 → 220)다.</li>
+<li><strong>팔:</strong> 왼팔 j2, j4가 오른팔보다 약 10 ms 느리다.</li>
+</ul>
+<h3 id="5-2-sim-대-실물-1-khz-실제-명령-지연-25-ms">5-2. sim 대 실물 (1
+kHz, 실제 명령 지연 2.5 ms)</h3>
+<p>관절·자세 중앙값 |sim − 실물|.</p>
+<table>
+<thead>
+<tr class="header">
+<th>지표</th>
+<th>11-17</th>
+<th>자기 자세 P fit</th>
+<th>자기 자세 S fit</th>
+<th>다른 자세 P fit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>계단 0.05 rad t50 [ms]</td>
+<td>6.3</td>
+<td>6.0</td>
+<td>22.0</td>
+<td>6.0</td>
+</tr>
+<tr class="even">
+<td>계단 0.10 rad t50 [ms]</td>
+<td>3.0</td>
+<td>3.3</td>
+<td>9.8</td>
+<td>3.0</td>
+</tr>
+<tr class="odd">
+<td>계단 0.10 rad 끝 오차 [mrad]</td>
+<td>2.00</td>
+<td><strong>0.81</strong></td>
+<td>5.49</td>
+<td>1.45</td>
+</tr>
+<tr class="even">
+<td>사인 3 Hz 위상 [°]</td>
+<td>8.7</td>
+<td>6.6</td>
+<td>26.8</td>
+<td>8.8</td>
+</tr>
+<tr class="odd">
+<td>chirp 3 Hz 위상 [°]</td>
+<td>7.0</td>
+<td>6.1</td>
+<td>22.8</td>
+<td>7.5</td>
+</tr>
+<tr class="even">
+<td>사인·chirp 이득 (1–4 Hz)</td>
+<td>0.02–0.04</td>
+<td>0.02–0.04</td>
+<td>0.06–0.12</td>
+<td>0.02–0.05</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>응답 모양(t50, 위상, 이득)은 11-17 값과 P fit이 비슷하게
+맞는다.</li>
+<li>차이는 끝 오차(멈춤 위치)에서 난다. 끝 오차는 c와 F_s가 정한다.</li>
+<li>S fit은 손목 위상이 −110°로 크게 틀린다. 실물은 −65°다. 손목 A
+때문이다.</li>
+</ul>
+<h3 id="5-3-100-hz-응답-시점과-명령-지연-11-27-추가">5-3. 100 Hz 응답
+시점과 명령 지연 (11-27 추가)</h3>
+<p><strong>왜 다시 했나:</strong></p>
+<ul>
+<li>처음 100 Hz 폐루프 재생은 명령을 "받은 시각 + 2 ms" 다음 10 ms
+step에서 넣었다.</li>
+<li>P 명령은 10 ms 격자보다 약 0.5 ms 앞에 오므로, 실제 지연이 10.5 ms가
+됐다. 1 kHz는 2.5 ms였다.</li>
+<li>그래서 "100 Hz가 3–4 ms 늦다"던 처음 해석은 틀렸다.</li>
+<li>학습 env처럼 명령을 격자에 맞춰(<code>--snap</code>) 다시
+돌렸다.</li>
+</ul>
+<p><strong>설정:</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>이름</th>
+<th>주기</th>
+<th>실제 명령 지연</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>100 Hz 0 step</td>
+<td>10 ms</td>
+<td>0.5 ms</td>
+</tr>
+<tr class="even">
+<td>100 Hz 1 step</td>
+<td>10 ms</td>
+<td>10.5 ms</td>
+</tr>
+<tr class="odd">
+<td>1 kHz 0 ms</td>
+<td>1 ms</td>
+<td>0.05 ms</td>
+</tr>
+<tr class="even">
+<td>1 kHz 10 ms</td>
+<td>1 ms</td>
+<td>10.05 ms</td>
+</tr>
+<tr class="odd">
+<td>1 kHz 실측</td>
+<td>1 ms</td>
+<td>2.5 ms (5-2와 같은 run)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>확인: 처음 100 Hz run과 "100 Hz 1 step"은 모든 지표가 같다.</li>
+</ul>
+<p><strong>결과:</strong> sim − 실물 [ms], + = sim이 느림. 관절·자세
+중앙값이고, 칸마다 11-17 값 / P fit이다. 위상은 −Δ위상/(360·f)로 ms
+지연으로 바꿨다(사인 1–3 Hz, chirp 1–4 Hz).</p>
+<table>
+<thead>
+<tr class="header">
+<th>지표</th>
+<th>100 Hz 0 step</th>
+<th>100 Hz 1 step</th>
+<th>1 kHz 0 ms</th>
+<th>1 kHz 실측 2.5 ms</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>위상, 어깨</td>
+<td>−2.1 / −1.4</td>
+<td>+7.7 / +8.4</td>
+<td>+1.7 / +2.1</td>
+<td>+3.8 / +4.4</td>
+</tr>
+<tr class="even">
+<td>위상, 손목</td>
+<td>−1.8 / −1.4</td>
+<td>+7.8 / +8.6</td>
+<td>+4.4 / +4.1</td>
+<td>+7.0 / +6.9</td>
+</tr>
+<tr class="odd">
+<td>계단 t50, 어깨</td>
+<td>−15.2 / −11.6</td>
+<td>−5.2 / −1.6</td>
+<td>−7.2 / −5.1</td>
+<td>−5.1 / −2.8</td>
+</tr>
+<tr class="even">
+<td>계단 t50, 손목</td>
+<td>−8.9 / −6.2</td>
+<td>+1.1 / +3.8</td>
+<td>+1.6 / +2.6</td>
+<td>+4.2 / +5.0</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>100 Hz 자체가 앞당긴다.</strong>
+<ul>
+<li>같은 지연에서 100 Hz가 1 kHz보다 위상으로 4–7 ms, 계단 t50으로 7–11
+ms 빠르다.</li>
+<li>이유: 한 step의 PD 토크를 10 ms 동안 그대로 둔다. 1 kHz는 q가
+움직이는 대로 토크를 줄이는데, 100 Hz는 처음에 더 세게 미는 셈이다.</li>
+<li>큰 점프(계단)에서 더 크게 앞당긴다.</li>
+</ul></li>
+<li><strong>실물은 100 Hz의 0 step과 1 step 사이에 있다.</strong>
+<ul>
+<li>연속 추종(위상): 0 step이 1–2 ms 안으로 맞고, 1 step은 8 ms
+늦다.</li>
+<li>큰 목표 점프(계단 t50): 0 step은 6–15 ms 빠르고, 1 step이 가깝다(−5
+– +4 ms).</li>
+</ul></li>
+<li><strong>1 kHz에 실측 지연을 넣어도 위상이 4–7 ms 늦다.</strong>
+지연이 아니라 모델 쪽 몫으로 본다.</li>
+<li><strong>old 값(v2 학습 값):</strong> 지연보다 모델 오차가 훨씬 크다.
+어깨 t50이 21–32 ms 빠르고, 이득이 실물보다 0.1–0.24 크다.</li>
+</ul>
+<p><strong>학습 설정에 대한 뜻:</strong></p>
+<ul>
+<li>100 Hz 토크 모드의 명령 지연 DR(0 또는 1 step)은 실물을 사이에 둔다.
+<ul>
+<li>없애면(항상 0 step) sim이 실물보다 빠르게, 특히 큰 목표 변화에 더
+빨리 반응한다.</li>
+<li>1 step으로 고정하면 위상이 8 ms 늦다.</li>
+</ul></li>
+<li>관절 상태 지연은 이 실험으로는 판단하지 못한다(P는 절대 목표라
+정책의 관측 경로가 없다).
+<ul>
+<li>실측은 0.7 ms다.</li>
+<li>DR(0–10 ms)은 강건성 몫이다. 빼고 학습하면 지연 없는 평가에서도
+나빴다(dual_fr3_lab <code>docs/box_delay_ablation_results.md</code> §4,
+단일 seed).</li>
+</ul></li>
+</ul>
+<hr />
+<h2 id="6-sim에-넣을-후보-아직-안-함">6. sim에 넣을 후보 (아직 안
+함)</h2>
+<table>
+<thead>
+<tr class="header">
+<th>항목</th>
+<th>지금 sim (11-17)</th>
+<th>11-26 결과</th>
+<th>후보</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>j2 c</td>
+<td>+0.196 (자세 무관)</td>
+<td>R0 −0.51 / −0.12, H +0.32 / +0.58, G +0.61 / +0.76</td>
+<td>작업 자세(H–G) 값으로 바꾸거나 j2 각도(중력 하중)의 함수로. 아니면
+DR ±0.45</td>
+</tr>
+<tr class="even">
+<td>j2 F(v)</td>
+<td>0.60</td>
+<td>H에서 1.0–1.2 (R0 0.5–0.75)</td>
+<td>작업 자세 값 또는 DR</td>
+</tr>
+<tr class="odd">
+<td>팔 차이</td>
+<td>양팔 같은 값</td>
+<td>L−R 0.1–0.3 Nm (j2–j5, L5가 0.15–0.4 큼)</td>
+<td>팔별 값</td>
+</tr>
+<tr class="even">
+<td>A</td>
+<td>손목 0.06–0.08</td>
+<td>P fit 손목 0.06–0.07, 어깨 0.06–0.21</td>
+<td>P fit 기준. S fit A는 쓰지 않음</td>
+</tr>
+<tr class="odd">
+<td>이력</td>
+<td>하나</td>
+<td>느린 긴 왕복이 빠른 짧은 움직임보다 F 0.0–0.3 Nm 큼, 출발 문턱이
+방향에 따라 다름</td>
+<td>F DR, <code>-RealDrop-SysID-FsDR</code>(11-26에 만들었고 학습은
+아직)</td>
+</tr>
+<tr class="even">
+<td>명령 지연</td>
+<td>100 Hz 0/1 step</td>
+<td>실측 2.5 ms, 100 Hz 시점 앞당김 4–7 ms</td>
+<td>그대로 둠</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="7-남은-일">7. 남은 일</h2>
+<ul>
+<li><strong>6단계:</strong> 같은 데이터로 MuJoCo fit(팀원과 같은 비용,
+τ_J,d 기준).</li>
+<li><strong>11번 시험 (r0_S3, 다음 주):</strong> 다른 날 하므로 같은 날
+시간·온도 비교가 아니라 날짜 간 비교가 된다. 조건 하나로 더해 2-2 표에
+넣는다.</li>
+<li><strong>bootstrap:</strong> 100 Hz fit만 8회 했다. 1 kHz는 안
+했다(두 주기 값이 같아서 필요성 낮음).</li>
+<li><strong>1 kHz 위상 4–7 ms 늦음(5-3)의 원인:</strong> 아직 모른다.
+후보는 A, c_v, 그리고 τ_J,d가 한 주기 늦게 보고되는지 여부다.</li>
+</ul>
+<hr />
+<h2 id="파일">파일</h2>
+<table>
+<thead>
+<tr class="header">
+<th>무엇</th>
+<th>위치</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>도구, 사용법</td>
+<td>dual_fr3_lab <code>scripts/tools/sysid/</code>
+(<code>README.md</code>)</td>
+</tr>
+<tr class="even">
+<td>1 kHz 배열, 재생 입력 (5070)</td>
+<td><code>~/bags/sysid_261126_npz/</code>, <code>.../replay/</code>
+(<code>win200.npz</code>, <code>pd_trials.npz</code>)</td>
+</tr>
+<tr class="odd">
+<td>등속 구간 결과 (1·2단계)</td>
+<td><code>data/fr3_dual_sysid_20261126/analysis/friction_csv/compare.txt</code>,
+<code>bag_npz_checks/csv_vs_bag.txt</code></td>
+</tr>
+<tr class="even">
+<td>재생·fit 결과 (3·4단계)</td>
+<td><code>.../analysis/isaac_replay/tables/</code>
+(<code>ev1k_tables.txt</code>, <code>ev100_tables.txt</code>,
+<code>pd_tables.txt</code>, <code>fit1k_params.txt</code>,
+<code>fit100_params_boot.txt</code>), fit 값
+<code>isaac_replay/fits/</code></td>
+</tr>
+<tr class="odd">
+<td>지연·응답 (5단계)</td>
+<td><code>.../analysis/response/</code> (<code>cmd_delay.txt</code>,
+<code>response_tables.txt</code>, <code>delay_response.txt</code>,
+<code>*_metrics.csv</code>)</td>
+</tr>
+<tr class="even">
+<td>실행 스크립트</td>
+<td><code>.../analysis/isaac_replay/run_scripts/</code>
+(<code>run_fits.sh</code>, <code>run_evals.sh</code>,
+<code>run_boot.sh</code>, <code>run_resp.sh</code>,
+<code>run_delay.sh</code>)</td>
+</tr>
+</tbody>
+</table>
+</main>
+</body>
+</html>
