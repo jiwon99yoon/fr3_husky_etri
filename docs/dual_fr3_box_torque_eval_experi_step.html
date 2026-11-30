@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>dual FR3 box lift 토크 모드 비교 실험 (hover 시작, 정책
+5개)</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+  <style>
+  :root {
+    --bg: #f3f5f6; --surface: #ffffff; --surface-2: #eaeef1;
+    --ink: #14191d; --ink-2: #4a535b; --ink-3: #78818a;
+    --line: #dde2e6; --line-2: #c3cbd2; --accent: #2a78d6;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+      --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+    --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.7 var(--font-body); word-break: keep-all; overflow-wrap: break-word;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 16px 80px; }
+  h1 { font-size: 1.75rem; line-height: 1.3; margin: 0 0 0.6em; font-weight: 700; }
+  h2 {
+    font-size: 1.3rem; margin: 2.2em 0 0.6em; padding-top: 1em; border-top: 1px solid var(--line-2); font-weight: 600;
+  }
+  h3 { font-size: 1.1rem; margin: 1.6em 0 0.4em; font-weight: 600; }
+  p, ul, ol { margin: 0.6em 0; }
+  li { margin: 0.2em 0; }
+  strong { font-weight: 600; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+  a { color: var(--accent); }
+  code {
+    font-family: var(--font-mono); font-size: 0.86em; background: var(--surface-2);
+    padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere;
+  }
+  img { max-width: 100%; height: auto; }
+  pre { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  /* 표: 좁은 화면에서는 표만 가로로 스크롤 */
+  table {
+    display: block; width: fit-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1em 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font-size: 0.93em;
+  }
+  th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--surface-2); font-weight: 600; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td { font-variant-numeric: tabular-nums; }
+  td:first-child { min-width: 5.5em; }
+  /* 수식 */
+  .katex { font-size: 1.08em; }
+  span.math.display {
+    display: block; margin: 0.9em 0; padding: 12px 16px; background: var(--surface);
+    border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px;
+    overflow-x: auto; overflow-y: hidden;
+  }
+  span.math.display .katex-display { margin: 0; }
+  .src-note { color: var(--ink-3); font-size: 0.85em; margin-bottom: 2em; }
+  </style>
+  <script defer=""
+  src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", function () {
+ var mathElements = document.getElementsByClassName("math");
+ var macros = [];
+ for (var i = 0; i < mathElements.length; i++) {
+  var texText = mathElements[i].firstChild;
+  if (mathElements[i].tagName == "SPAN") {
+   katex.render(texText.data, mathElements[i], {
+    displayMode: mathElements[i].classList.contains('display'),
+    throwOnError: false,
+    macros: macros,
+    fleqn: false
+   });
+}}});
+  </script>
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+</head>
+<body>
+<main>
+<p class="src-note">원본: dual_fr3_box_torque_eval_experi_step.md (이 html은 scripts/tools/md_to_html.sh로 만든 것)</p>
+<h1 id="dual-fr3-box-lift-토크-모드-비교-실험-hover-시작-정책-5개">dual
+FR3 box lift 토크 모드 비교 실험 (hover 시작, 정책 5개)</h1>
+<p>updated : 261130</p>
+<p>2026-11-23 작성(정책 7개), 2026-11-30 갱신(정책 5개). 토크 모드 box
+lift 정책을 실물에서 <strong>hover 시작</strong>으로 같은 조건에서
+10회씩 돌려 성공률을 비교한다.</p>
+<ul>
+<li><strong>11-30 비교 정책 5개:</strong> SysID 100 Hz, SysID 1 kHz 지연
+off, SysID 1 kHz 지연 on, RealDrop, SysID2 s43(<a
+href="#정책-5개-11-30">정책 5개</a>).
+<ul>
+<li>SysID 유무, 학습 물리 주기(100 Hz / 1 kHz), 관절 상태·명령 지연 DR,
+11-26 양팔 SysID(SysID2)의 효과를 실물에서 나눠 본다.</li>
+<li>sim에서는 다섯 개 모두 98~100 %라 차이가 보이지 않는다.</li>
+</ul></li>
+<li>시작은 pregrasp 표가 아니라 <strong>hover 자세</strong>다. 팔은 박스
+위치와 상관없이 고정 자세(판 중심이 박스 윗면보다 약 15 cm 위)에서
+시작하고, 정책이 내려와서 잡는다. 박스만 옮기면 되므로 MoveIt 자세를
+회차마다 바꾸지 않는다.</li>
+<li>위치 모드는 이번 실험에서 하지 않는다(토크 모드
+<code>command_interface:=effort</code>, launch 기본값). models 폴더의
+<code>position_realdrop</code>은 위치 모드 전용이라 이번에 쓰지
+않는다.</li>
+<li>다섯 정책 모두 hover 관절 자세가 같다. 정책을 바꿔도 4-1(hover 이동)
+명령은 그대로다.</li>
+<li>11-23의 정책 7개 계획은 <a href="#정책-7개-11-23-계획">정책 7개
+(11-23 계획)</a>에 남겨 둔다.</li>
+</ul>
+<h1 id="빠른-실행-11-30-정책-5개">빠른 실행 (11-30: 정책 5개)</h1>
+<p>터미널마다 하는 일:</p>
+<table>
+<thead>
+<tr class="header">
+<th>터미널</th>
+<th>하는 일</th>
+<th>언제 다시 띄우나</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>T1</td>
+<td>컨트롤러 + MoveIt + 정책 노드(inference), launch 하나</td>
+<td>정책을 바꿀 때, reflex로 로봇이 멈췄을 때</td>
+</tr>
+<tr class="even">
+<td>T2</td>
+<td>충돌 임계값, hover 이동, 시작 검사</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td>비전 PC</td>
+<td><code>box_tf_publisher</code></td>
+<td>—</td>
+</tr>
+<tr class="even">
+<td>T3</td>
+<td>정책 시작·정지</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td>T4</td>
+<td>bag 기록</td>
+<td>회차마다</td>
+</tr>
+</tbody>
+</table>
+<p><strong>모든 터미널 공통 (처음에 한 번씩)</strong></p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ~/jw_ws/install/setup.bash</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span></code></pre></div>
+<ul>
+<li>pull한 뒤에는 먼저 빌드한다: <a href="#0-준비-한-번">0.
+준비</a>.</li>
+<li>시작과 정지는 <strong>따로</strong> 보낸다. 같이 붙여 넣으면
+시작하자마자 정지된다.</li>
+</ul>
+<h2 id="1-t1-컨트롤러--정책-노드-켜기">1. T1: 컨트롤러 + 정책 노드
+켜기</h2>
+<p>정책 launch 하나가 컨트롤러, MoveIt, 정책 노드를 같이 띄운다. 아래
+①~⑤를 순서대로 하고, 끝에 ⑥(①을 3회 다시)으로 확인한다. 정책 하나의
+10회(<a href="#시험-조건-정책마다-같은-10회">시험 조건</a>)를 다 끝낸 뒤
+T1을 Ctrl+C로 끄고 다음 정책을 띄운다. 다섯 명령은
+<code>model_path</code>의 정책 이름만 다르다.</p>
+<p><strong>① SysID 100 Hz</strong> (<code>realdrop_sysid</code>, bag
+별칭 <code>sysid</code>)</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid_model5999.npz <span class="dt">\</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.20 <span class="dt">\</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> <span class="dt">\</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  log_task_name:=dual_fr3_boxlift_torque_eval <span class="dt">\</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=false</span></code></pre></div>
+<p><strong>② SysID 1 kHz, 지연 off</strong>
+(<code>realdrop_sysid_1khz_s43</code>, bag 별칭
+<code>sysid1k</code>)</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid_1khz_s43_model5999.npz <span class="dt">\</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.20 <span class="dt">\</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> <span class="dt">\</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  log_task_name:=dual_fr3_boxlift_torque_eval <span class="dt">\</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=false</span></code></pre></div>
+<p><strong>③ SysID 1 kHz, 지연 on</strong>
+(<code>realdrop_sysid_1khz_delay</code>, bag 별칭
+<code>sysid1kd</code>)</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid_1khz_delay_model5999.npz <span class="dt">\</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.20 <span class="dt">\</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> <span class="dt">\</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  log_task_name:=dual_fr3_boxlift_torque_eval <span class="dt">\</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=false</span></code></pre></div>
+<p><strong>④ RealDrop</strong> (<code>realdrop</code>, bag 별칭
+<code>realdrop</code>)</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_model5999.npz <span class="dt">\</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.20 <span class="dt">\</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> <span class="dt">\</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  log_task_name:=dual_fr3_boxlift_torque_eval <span class="dt">\</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=false</span></code></pre></div>
+<p><strong>⑤ SysID2 s43</strong> (<code>realdrop_sysid2_s43</code>, bag
+별칭 <code>sysid2</code>)</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid2_s43_model5999.npz <span class="dt">\</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.20 <span class="dt">\</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> <span class="dt">\</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  log_task_name:=dual_fr3_boxlift_torque_eval <span class="dt">\</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=false</span></code></pre></div>
+<p><strong>⑥ SysID 100 Hz 다시 3회</strong> (확인용): ①과 같은 명령. 1,
+3, 8회차 조건만 한다. bag 별칭 <code>sysid_re</code>.</p>
+<ul>
+<li><p>로그 첫 줄 <code>Loaded ...</code>의 run 이름이 띄운 정책과
+맞는지 본다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>정책</th>
+<th>run 이름</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>①</td>
+<td><code>curriculum_realdrop_sysid_5070</code></td>
+</tr>
+<tr class="even">
+<td>②</td>
+<td><code>realdrop_sysid_1khz_mean_4090_s43</code></td>
+</tr>
+<tr class="odd">
+<td>③</td>
+<td><code>realdrop_sysid_1khz_delay_4090</code></td>
+</tr>
+<tr class="even">
+<td>④</td>
+<td><code>curriculum_realdrop_5070</code></td>
+</tr>
+<tr class="odd">
+<td>⑤</td>
+<td><code>curriculum_realdrop_sysid2_5070_s43</code></td>
+</tr>
+</tbody>
+</table>
+<p>같은 줄에
+<code>start pregrasp_table (3956 table rows) + hover, using start_pose hover</code>도
+나와야 한다.</p></li>
+<li><p><strong>그날 처음 띄우는 정책(①)은 마지막 줄을
+<code>shadow_mode:=true</code>로 바꿔 한 번</strong> 1회차를 해 본다.
+시작이 받아지고(<code>hover start</code>) 로그의 관절 목표 변화가 step당
+0.1 rad 이하이며 판이 박스 쪽으로 내려가는 목표면, T1을 끄고
+<code>shadow_mode:=false</code>로 다시 띄운다.</p></li>
+<li><p><strong>정책을 바꿀 때:</strong> 박스를 치운다 → T3에서 정책이
+멈춰 있는지 확인(<code>stop</code>) → T1 Ctrl+C → 새 정책으로 T1을
+띄운다 → <strong>2번 충돌 임계값을 다시 보낸다</strong> →
+<code>ros2 topic hz /box_tf</code>로 비전이 다시 들어오는지
+본다.</p></li>
+<li><p>②·③은 1 kHz 물리로 학습한 정책이지만 노드와 컨트롤러는 그대로다.
+정책은 똑같이 20 Hz로 돌고, 실물 토크 PD는 원래 1 kHz다.</p></li>
+</ul>
+<h2 id="2-t2-충돌-임계값-t1을-띄울-때마다">2. T2: 충돌 임계값 (T1을 띄울
+때마다)</h2>
+<p>T1이 다 뜬 뒤 보낸다. 정책을 바꾸느라 T1을 다시 띄웠을 때도 다시
+보낸다.</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /service_server/set_force_torque_collision_behavior franka_msgs/srv/SetForceTorqueCollisionBehavior <span class="dt">\</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;{lower_torque_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 80.0, 80.0], upper_torque_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 80.0, 80.0], </span><span class="dt">\</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="st">    lower_force_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0], upper_force_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}&quot;</span></span></code></pre></div>
+<ul>
+<li>응답이 <code>success=True</code>인지 보고, 시각을 기록지에
+적는다.</li>
+<li><strong>모든 정책에서 같은 값으로 둔다.</strong> 이유와 기본값으로
+할 때의 처리는 <a href="#충돌-임계값">충돌 임계값</a>을 본다.</li>
+</ul>
+<h2 id="3-비전-pc-박스-pose">3. 비전 PC: 박스 pose</h2>
+<p>비전 PC에서 <code>box_tf_publisher</code>를 띄운다(<a
+href="dual_fr3_box_experi_step.md">dual_fr3_box_experi_step.md</a> B).
+T1이 떠 있어야 카메라 TF를 받는다. 로봇 PC에서
+<code>ros2 topic hz /box_tf</code>로 들어오는지 본다.</p>
+<h2 id="4-한-회차">4. 한 회차</h2>
+<h3 id="4-1-박스-치우고-팔을-hover-자세로-t2">4-1. 박스 치우고 팔을
+hover 자세로 (T2)</h3>
+<p>박스를 팔이 움직이는 길 밖으로 먼저 치운다.</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> 0.1170 0.9006 <span class="at">-0.1363</span> <span class="at">-1.9593</span> <span class="at">-1.0052</span> 1.5076 0.4869 <span class="dt">\</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> <span class="at">-0.1170</span> 0.9006 0.1363 <span class="at">-1.9593</span> 1.0052 1.5076 1.0839</span></code></pre></div>
+<ul>
+<li>정책이 끝나면 팔이 들어 올린 자세에 있으므로 매 회차 보낸다.</li>
+<li>대신
+<code>ros2 run fr3_husky_nn_policy boxlift_start_helper --move</code>를
+쓰면 확인을 받고 같은 자세로 보낸다.</li>
+</ul>
+<h3 id="4-2-박스-놓고-시작-검사-t2">4-2. 박스 놓고 시작 검사 (T2)</h3>
+<p>박스를 회차 위치(<a href="#시험-조건-정책마다-같은-10회">시험
+조건</a>)에 놓는다. 긴 변이 좌우, 판 아래로 앞에서 낮게 밀어 넣는다.</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy boxlift_start_helper <span class="at">--seconds</span> 8</span></code></pre></div>
+<ul>
+<li><p><code>--seconds 8</code>: 기본 3 s로 하면 비전 PC의
+<code>/box_tf</code>를 찾기(DDS discovery) 전에 끝나
+<code>no box pose on /box_tf in 3 s</code>가 나올 수 있다(11-23,
+<code>/box_tf</code>는 30 Hz로 나오고 있었는데도 그랬다).</p></li>
+<li><p>다음 세 가지를 확인한다.</p>
+<ul>
+<li><code>hover ... inside</code> (박스가 hover 학습 범위 안)</li>
+<li><code>start PASS now (hover)</code></li>
+<li><code>policy input x, y</code>가 회차 위치 ±1 cm</li>
+</ul></li>
+<li><p>아니면 박스를 옮기고 다시 실행한다.</p></li>
+</ul>
+<h3 id="4-3-bag-켜기-t4">4-3. bag 켜기 (T4)</h3>
+<p>이름의 <code>sysid_01</code>을 정책 별칭·회차에 맞게 바꾼다(예:
+<code>sysid1kd_07</code>). 별칭은 1번 ①~⑥ 제목에 있다.</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/jw_ws/bags <span class="kw">&amp;&amp;</span> <span class="ex">ros2</span> bag record <span class="at">-o</span> ~/jw_ws/bags/boxeval_sysid_01_<span class="va">$(</span><span class="fu">date</span> +%m%d_%H%M%S<span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  /box_tf /dual_fr3/joint_states /policy_joint_command /rosout <span class="dt">\</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state <span class="dt">\</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  /left_franka_robot_state_broadcaster/external_wrench_in_base_frame <span class="dt">\</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  /right_franka_robot_state_broadcaster/external_wrench_in_base_frame</span></code></pre></div>
+<h3 id="4-4-정책-시작-t3">4-4. 정책 시작 (T3)</h3>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /ppo_boxlift_policy_node/start_policy std_srvs/srv/Trigger {}</span></code></pre></div>
+<ul>
+<li>응답에 <code>hover start, goal [...]</code>가 나오면 시작한
+것이다.</li>
+<li>T1에 <code>Session result appended</code>가 나올 때까지(시작 후 6 s)
+손대지 않는다.</li>
+</ul>
+<h3 id="4-5-정책-정지-t3-따로-보낸다">4-5. 정책 정지 (T3, 따로
+보낸다)</h3>
+<p>정지하면 조임이 풀려 박스가 떨어진다. <strong>박스 아래를 손으로 받친
+뒤</strong> 보낸다.</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /ppo_boxlift_policy_node/stop_policy std_srvs/srv/Trigger {}</span></code></pre></div>
+<h3 id="4-6-마무리">4-6. 마무리</h3>
+<ul>
+<li>T4 Ctrl+C (bag 끝).</li>
+<li>기록지에 눈으로 본 것을 적는다(미끄럼, 기울기, 박스 회전,
+reflex).</li>
+<li>다음 회차는 4-1부터.</li>
+</ul>
+<h3 id="5회차-뒤-목표-z-바꾸기-t3">5회차 뒤: 목표 z 바꾸기 (T3)</h3>
+<p>6~10회차는 목표 z 0.30이다. 정책이 멈춰 있을 때(IDLE)만 받는다.</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set /ppo_boxlift_policy_node goal_z_m 0.30</span></code></pre></div>
+<ul>
+<li>T1을 다시 띄우면(정책을 바꾸면) launch 값 0.20으로 돌아간다. 다음
+정책의 1회차는 0.20이 맞다.</li>
+</ul>
+<h3 id="시작이-거부될-때">시작이 거부될 때</h3>
+<p>응답 message에 이유가 나온다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>message</th>
+<th>할 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>arms are ... rad from the hover pose</code></td>
+<td>4-1 hover 이동을 다시</td>
+</tr>
+<tr class="even">
+<td><code>box x=... outside the trained hover start range</code></td>
+<td>박스를 옮긴다</td>
+</tr>
+<tr class="odd">
+<td><code>not resting on the floor</code></td>
+<td>비전 z를 본다(오프셋 −3 cm가 들어갔는지)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>6 s(학습 에피소드) 이후에도 정책은 계속 돈다. 결과는 6 s 시점 박스
+pose로 기록된다.</li>
+<li><code>fault: joint state is stale</code>이 나오면 로봇이 멈춘
+것이다(reflex). 회차는 실패로 두고 Desk에서 에러를 푼다. 같은 회차를 한
+번 더 할지 기록지에 적는다(집계에서는 둘 다 남긴다). T1을 다시 띄웠으면
+2번 충돌 임계값도 다시 보낸다.</li>
+</ul>
+<hr />
+<h1 id="상세">상세</h1>
+<h2 id="정책-5개-11-30">정책 5개 (11-30)</h2>
+<p>모두 같은 task
+계보(<code>...-Pregrasp-Wide-RollAlign-Curriculum</code>), 같은 관측
+56D, 같은 hover 자세·박스 범위·목표 범위, 같은 행동 크기(0.1, clip
+±0.1)다. 다섯 개 모두 비전 끊김은 실물 노드에 맞춘 RealDrop
+설정(0.05~0.30 s, 끝까지 끊김 없음)이다. 파일은
+<code>fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_&lt;P&gt;_model5999.npz</code>이다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>순서</th>
+<th><code>&lt;P&gt;</code></th>
+<th>별칭</th>
+<th>팔 관절 동역학</th>
+<th>학습 물리</th>
+<th>관절 상태 / 명령 지연 DR</th>
+<th>학습 PC</th>
+<th>sim (자기 환경, 10 cm)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>①</td>
+<td><code>realdrop_sysid</code></td>
+<td><code>sysid</code></td>
+<td>11-17 식별값(오른팔, 양팔 같음)</td>
+<td>100 Hz</td>
+<td>0~10 ms / 0~10 ms</td>
+<td>5070</td>
+<td>100 %, 놓침 0</td>
+</tr>
+<tr class="even">
+<td>②</td>
+<td><code>realdrop_sysid_1khz_s43</code></td>
+<td><code>sysid1k</code></td>
+<td>11-17 식별값</td>
+<td><strong>1 kHz</strong></td>
+<td><strong>off / off</strong></td>
+<td>4090</td>
+<td>98.4 % (5 cm 96.1 %)</td>
+</tr>
+<tr class="odd">
+<td>③</td>
+<td><code>realdrop_sysid_1khz_delay</code></td>
+<td><code>sysid1kd</code></td>
+<td>11-17 식별값</td>
+<td><strong>1 kHz</strong></td>
+<td>0~10 ms / 0~10 ms</td>
+<td>4090</td>
+<td>100 % (5 cm 89.1 %)</td>
+</tr>
+<tr class="even">
+<td>④</td>
+<td><code>realdrop</code></td>
+<td><code>realdrop</code></td>
+<td>9월 값(MuJoCo 정합, 실물 식별 아님)</td>
+<td>100 Hz</td>
+<td>0~10 ms / 0~10 ms</td>
+<td>5070</td>
+<td>100 %</td>
+</tr>
+<tr class="odd">
+<td>⑤</td>
+<td><code>realdrop_sysid2_s43</code></td>
+<td><code>sysid2</code></td>
+<td>11-17 ↔︎ 11-26 양팔 값 사이 DR + 하중 토크 <span
+class="math inline">c(q)</span></td>
+<td>100 Hz</td>
+<td>0~10 ms / 0~10 ms</td>
+<td>5070</td>
+<td>99.2 % (SysID2 DR)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>무엇을 비교하나</strong></p>
+<ul>
+<li>① vs ④: 팔 관절 동역학 SysID 유무</li>
+<li>① vs ③: 학습 물리 주기(100 Hz vs 1 kHz). 지연 DR은 같다.</li>
+<li>② vs ③: 1 kHz에서 관절 상태·명령 지연 DR 유무. 실측 지연(관측 나이
+~0.7 ms, 명령 → τ_J,d ~2.5 ms)이 작아 DR이 필요 없는지 본다.</li>
+<li>① vs ⑤: 11-26 양팔 SysID(자세 의존 마찰·하중 토크 DR) 효과</li>
+</ul>
+<p><strong>sim 참고</strong></p>
+<ul>
+<li>②·③은 1 kHz·100 Hz 어느 환경에서도 98~100 %다.</li>
+<li>미끄러진 뒤 다시 드는 비율: ② 80 %, ③ 77 %, ④ 76 %, ① 67.5 %.</li>
+<li>⑤는 마찰 ×1.5나 하중 토크 바이어스 ±0.4 Nm 조건에서 ①보다 0.4~0.8 %p
+높다. 대신 관절 한계 여유가 작고(0.063 vs 0.117 rad), 최대 판 힘이 3 N
+크다.</li>
+<li>출처: dual_fr3_lab <code>docs/box_delay_ablation_results.md</code>
+4.8절, <code>docs/dual_fr3_joint_dynamics.md</code> 7·8절. 실물 숫자와
+섞지 않는다.</li>
+</ul>
+<p><strong>정책 순서:</strong> ① → ② → ③ → ④ → ⑤ → ① 다시 3회(1, 3,
+8회차 조건)</p>
+<ul>
+<li>마지막 ① 3회는 그날 로봇·비전 상태가 처음과 같은지 보는
+확인용이다.</li>
+<li>시간이 모자라면 ①·②·③을 먼저 하고 ④·⑤는 다른 날 해도 된다. 그날도
+①을 3회 해서 날짜 사이 상태를 맞춰 본다.</li>
+</ul>
+<h2 id="정책-7개-11-23-계획">정책 7개 (11-23 계획)</h2>
+<p>11-23에 세운 계획이다(KRoC 원고용, 11-26에 제출하지 않기로 함).
+파일은 models 폴더에 그대로 있다.</p>
+<p>모두 같은 task
+계보(<code>...-Pregrasp-Wide-RollAlign-Curriculum</code>), 같은 관측
+56D, 같은 hover 자세·박스 범위·목표 범위다. 차이는 학습 때 넣은
+지연·끊김·관절 동역학뿐이다. 파일은
+<code>fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_&lt;P&gt;_model5999.npz</code>이다.</p>
+<table>
+<thead>
+<tr class="header">
+<th><code>&lt;P&gt;</code></th>
+<th>학습에서 다른 점</th>
+<th>sim 성공 (10 cm, 지연 전부 있음)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>v2</code></td>
+<td>기준: 비전 지연 0~150 ms + 끊김, 관절 상태 0~10 ms, 명령 0~10 ms
+랜덤화</td>
+<td>98.8 % (hover만 99.2 %)</td>
+</tr>
+<tr class="even">
+<td><code>nodelay</code></td>
+<td>지연 랜덤화 전부 끔</td>
+<td>89.1 %, 놓침 48</td>
+</tr>
+<tr class="odd">
+<td><code>novisiondelay</code></td>
+<td>비전 지연·끊김만 끔</td>
+<td>89.5 %, 놓침 29</td>
+</tr>
+<tr class="even">
+<td><code>nojointdelay</code></td>
+<td>관절 상태·명령 지연만 끔</td>
+<td>88.3 %, 놓침 14</td>
+</tr>
+<tr class="odd">
+<td><code>nocmddelay_s43</code></td>
+<td>명령 지연만 끔 (seed 43)</td>
+<td>95.7 %, 놓침 2</td>
+</tr>
+<tr class="even">
+<td><code>realdrop</code></td>
+<td>v2 + 비전 끊김을 실물 노드에 맞춤(0.05~0.30 s, 끝까지 끊김
+없음)</td>
+<td>RealDrop 환경 100 %</td>
+</tr>
+<tr class="odd">
+<td><code>realdrop_sysid</code></td>
+<td>realdrop + 팔 armature·마찰을 11-17 실물 토크 probe 식별값으로</td>
+<td>SysID 환경 100 %, 놓침 0</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>sim 숫자는 dual_fr3_lab
+<code>docs/box_delay_ablation_results.md</code>(512 env, 표·hover 시작
+섞음), <code>docs/dual_fr3_joint_dynamics.md</code> §7이다. 실물 숫자와
+섞지 않는다.</li>
+</ul>
+<p><strong>정책 순서 (7개 전부 할 때):</strong> <code>v2</code> →
+<code>nodelay</code> → <code>novisiondelay</code> →
+<code>nojointdelay</code> → <code>nocmddelay_s43</code> →
+<code>realdrop</code> → <code>realdrop_sysid</code> → <code>v2</code>
+다시 3회(1, 3, 8회차 조건)</p>
+<ul>
+<li>핵심 대비(v2 vs 지연 끈 정책)를 먼저 한다. 시간이 모자라면 뒤의 둘은
+다른 날 해도 된다.</li>
+<li>마지막 v2 3회는 그날 로봇·비전 상태가 처음과 같은지 보는
+확인용이다.</li>
+<li>v2와 realdrop 둘만 할 때도 끝에 v2 3회 확인을 붙이면 두 정책 사이에
+로봇 상태가 바뀌었는지 볼 수 있다.</li>
+</ul>
+<h2 id="시험-조건-정책마다-같은-10회">시험 조건 (정책마다 같은
+10회)</h2>
+<p>박스는 긴 변(0.41 m)이 좌우, yaw 0. 목표 x·y는 박스 시작 위치(수직
+들기, <code>goal_xy_reference:=box_start</code>, offset 0), 목표 z는
+박스 중심 base 높이다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>회차</th>
+<th>박스 중심 (x, y) [m, base]</th>
+<th>목표 z</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>P1 (0.45, 0.00)</td>
+<td>0.20</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>P2 (0.42, −0.05)</td>
+<td>0.20</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>P3 (0.48, +0.05)</td>
+<td>0.20</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>P4 (0.42, +0.05)</td>
+<td>0.20</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>P5 (0.48, −0.05)</td>
+<td>0.20</td>
+</tr>
+<tr class="even">
+<td>6~10</td>
+<td>P1~P5 같은 순서</td>
+<td>0.30</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>hover 학습 범위는 x 0.40~0.50, y −0.10~0.10, yaw ±0.1 rad(±5.7°)다.
+P1~P5는 비전 흔들림(±1.7 cm)을 생각해 안쪽에 잡았다.</li>
+<li>박스는 helper가 보여 주는 <code>policy input x, y</code>가 목표 위치
+±1 cm 안에 오도록 놓는다.</li>
+</ul>
+<h2 id="0-준비-한-번">0. 준비 (한 번)</h2>
+<p>코드와 모델을 받고 빌드한다.</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ~/jw_ws/install/setup.bash</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky <span class="kw">&amp;&amp;</span> <span class="fu">git</span> pull</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span> fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_<span class="dt">{realdrop_sysid</span><span class="op">,</span><span class="dt">realdrop_sysid_1khz_s43</span><span class="op">,</span><span class="dt">realdrop_sysid_1khz_delay</span><span class="op">,</span><span class="dt">realdrop</span><span class="op">,</span><span class="dt">realdrop_sysid2_s43}</span>_model5999.npz   <span class="co"># 11-30 정책 5개, 모두 있어야 한다</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws <span class="kw">&amp;&amp;</span> <span class="ex">colcon</span> build <span class="at">--symlink-install</span> <span class="at">--packages-select</span> fr3_husky_nn_policy <span class="kw">&amp;&amp;</span> <span class="bu">source</span> install/setup.bash</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span></code></pre></div>
+<ul>
+<li>②·③·⑤ 파일은 11-30에 5070에서 etri 저장소에 넣었다.
+<code>ls</code>에서 없다고 나오면 5070에서 commit·push가 됐는지
+본다.</li>
+</ul>
+<h2 id="충돌-임계값">충돌 임계값</h2>
+<ul>
+<li>캐비닛 실험(11-07 이후)과 같은 값이다. 5499 실물 10회 중 2회는 기본
+임계값에서 판이 바닥에 닿아 <code>cartesian_reflex</code>로
+멈췄다(<code>dual_fr3_boxlift_5499_report.md</code> §5.2). 이번에는 정책
+차이만 보려고 올린다.</li>
+<li>관절 토크 감지는 사실상 꺼지고 100 N 힘 기준만 남는다. 비상정지를
+손에 둔다.</li>
+<li>기본값으로 하기로 하면 빠른 실행 2번을 빼고, reflex 정지는 실패와
+따로 센다. 어느 쪽이든 모든 정책을 같게 한다. 정한 값과 시각을 기록지에
+적는다.</li>
+<li>서비스는 T1의 franka 하드웨어가 띄운다. T1을 다시 띄우면(정책을 바꿀
+때 포함) 새 연결이라 값이 남는지 확인하지 않았으므로 다시 보낸다.</li>
+</ul>
+<h2 id="결과">결과</h2>
+<ul>
+<li>세션 요약:
+<code>experi_result/dual_fr3_boxlift_torque_eval/results.csv</code>(회차마다
+한 줄, <code>model</code>, <code>start_pose</code> 열)</li>
+<li>세션 로그:
+<code>data/dual_fr3_boxlift_torque_eval/&lt;세션&gt;/</code>(<code>trace.csv</code>
+20 Hz, <code>metadata.json</code>)</li>
+<li>bag:
+<code>~/jw_ws/bags/boxeval_&lt;P&gt;_&lt;회차&gt;_&lt;시각&gt;/</code></li>
+</ul>
+<p><strong>판정</strong>(5499 보고서와 같은 기준): 6 s 시점 박스
+중심-목표 3D 거리 &lt; 10 cm이고 기울기 &lt; 15°면 성공. 5 cm 기준도
+같이 본다. 6 s 전에 끝난 회차(fault, 작업자 정지)는 실패다. 판 접촉은
+실물에서 잴 수 없어 뺀다.</p>
+<p><strong>집계:</strong>
+<code>scripts/tools/summarize_boxlift_real.py</code>(dual_fr3_lab과 같은
+파일, 표준 라이브러리만 씀). 저장소 루트에서 실행한다.</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/tools/summarize_boxlift_real.py experi_result/dual_fr3_boxlift_torque_eval/results<span class="pp">*</span>.csv <span class="dt">\</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--data_root</span> data/dual_fr3_boxlift_torque_eval <span class="at">--trials</span> <span class="at">--md</span> experi_result/dual_fr3_boxlift_torque_eval/summary.md</span></code></pre></div>
+<ul>
+<li>정책별 성공률(10 cm, 5 cm), 3D 오차·기울기 중앙값, 들었다 놓친
+횟수(박스가 5 cm 넘게 올랐다가 6 s에 5 cm 아래), fault 수를 낸다.</li>
+<li>5499
+결과(<code>experi_result/dual_fr3_boxlift_real/etri_box_lift_80%_results.csv</code>,
+<code>--start_pose any --since 20261107_1937</code>)로 돌리면 보고서와
+같은 8/10, fault 2가 나온다.</li>
+<li><code>results.csv</code>가 옛 노드의 열 구성으로 이미 있으면, 새
+행은 옆의 <code>results_&lt;해시&gt;.csv</code>로 간다(열이 어긋나지
+않게). 위 명령의 <code>results*.csv</code>가 둘 다 읽는다.</li>
+</ul>
+<h2 id="mujoco로-먼저-보기-선택">MuJoCo로 먼저 보기 (선택)</h2>
+<p>같은 노드·hover 시작을 MuJoCo에서 본다. 박스 위치는
+<code>mujoco_hover_box:="[x, y, yaw_deg]"</code>다. MuJoCo는 컨트롤러와
+노드를 한 launch로 띄운다(터미널 하나).</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 터미널 1</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">ROS_DOMAIN_ID</span><span class="op">=</span>87</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_v2_model5999.npz <span class="dt">\</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> <span class="dt">\</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  start_pose:=hover mujoco_hover_box:=<span class="st">&quot;[0.45, 0.0, 0.0]&quot;</span> goal_z_m:=0.20 <span class="dt">\</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>  use_mujoco:=true shadow_mode:=false launch_rviz:=false mujoco_box_friction:=1.2</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="co"># 터미널 2 (export ROS_DOMAIN_ID=87 먼저): 시작, 몇 초 본 뒤 정지는 따로</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /ppo_boxlift_policy_node/start_policy std_srvs/srv/Trigger {}</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /ppo_boxlift_policy_node/stop_policy std_srvs/srv/Trigger {}</span></code></pre></div>
+<ul>
+<li>realdrop은 <code>_v2_</code>를 <code>_realdrop_</code>로 바꾼다.
+다시 하려면 터미널 1을 끄고 다시 띄운다(reset 없음).</li>
+<li>MuJoCo는 판 접촉 모델이 Isaac과 달라 성공률을 그대로 비교하지
+않는다. 노드·hover 자세·시작 검사가 도는지만 본다.</li>
+</ul>
+<h2 id="변경-2026-11-30">변경 (2026-11-30)</h2>
+<ul>
+<li>models에 4개를 더했다: <code>realdrop_sysid_1khz_s43</code>,
+<code>realdrop_sysid_1khz_delay</code>(4090 학습),
+<code>realdrop_sysid2_s43</code>(5070 학습),
+<code>position_realdrop</code>(위치 모드 전용, 이번 실험 밖).</li>
+<li>노드·컨트롤러 코드는 바꾸지 않았다.</li>
+<li>4개 모두 5070에서 <code>boxlift_core.load_boxlift_policy</code>(박스
+<code>[0.310, 0.410, 0.280]</code>)를 통과했다. hover 시작이 있고, 정책
+주기 0.05 s, 행동 크기 0.1·clip ±0.1, <code>policy_step</code>
+기준이다.</li>
+<li>1 kHz 두 개는 manifest의 학습 물리 주기(<code>physics_dt</code>
+0.001, <code>decimation</code> 50)만 다르다. 노드는
+<code>policy_dt</code>만 읽는다.</li>
+<li><code>realdrop_sysid2_s43</code>은 npz 출력이 체크포인트 actor와
+같다(최대 차이 1.2e-6).</li>
+<li><strong>주의:</strong> manifest에 토크/위치 모드 칸이 없어서 노드가
+확인하지 않는다. <code>position_realdrop</code>을 effort로, 토크 정책을
+<code>command_interface:=position</code>으로 띄워도 막히지 않는다. 이
+실험의 다섯 개는 모두 effort(기본값)다.</li>
+</ul>
+<h2 id="노드-변경-2026-11-23">노드 변경 (2026-11-23)</h2>
+<ul>
+<li><code>boxlift_core</code>: manifest
+<code>start.hover</code>(dual_fr3_lab
+<code>export_boxlift_actor.py</code>가 -Curriculum run에 쓰는 고정 hover
+자세, 박스 x·y·yaw 범위, 관절 노이즈)를 읽는다.
+<code>check_start_conditions(..., start_pose="hover")</code>는 팔이
+hover 자세에서 관절마다 노이즈 0.01 +
+<code>hover_joint_margin_rad</code>(0.02) 안, 박스가 hover 범위 ±
+<code>start_position_margin_m</code>·<code>start_yaw_margin_rad</code>
+안, 바닥에 놓였는지를 본다. 기본값 <code>start_pose="manifest"</code>는
+예전과 같다.</li>
+<li><code>ppo_boxlift_policy_node</code>: 파라미터
+<code>start_pose</code>(manifest | hover),
+<code>hover_joint_margin_rad</code>. IDLE일 때
+<code>ros2 param set</code>으로 바꿀 수 있다. hover가 없는 체크포인트에
+hover를 주면 시작 때 거부한다. 결과 행·metadata에
+<code>start_pose</code>를 남기고, RViz
+<code>~/start_range_markers</code>에 hover 박스 범위(주황)를 더
+그린다.</li>
+<li><code>boxlift_start_helper</code>: 노드가 hover면 박스가 hover 범위
+안인지와 hover <code>move_to_joint</code> 명령을 보여 주고, 노드와 같은
+hover 검사를 한다.</li>
+<li>launch: <code>start_pose</code>, <code>log_task_name</code>(비우면
+예전처럼
+<code>dual_fr3_boxlift</code>/<code>dual_fr3_boxlift_real</code>),
+MuJoCo <code>mujoco_hover_box</code>.</li>
+<li><code>append_session_result</code>: 기존 CSV의 열 구성이 다르면
+<code>results_&lt;해시&gt;.csv</code>에 새로 쓴다.</li>
+<li>확인(5070, 로봇 없이):
+<code>test_boxlift_core.py</code>·<code>test_boxlift_logger.py</code>
+52개 통과. shadow 노드 + 가짜 관절·박스 토픽으로 hover 시작 수락, 6 s
+결과 행(<code>start_pose</code> hover),
+<code>start_pose manifest</code>로 바꾸면 거부, 잘못된 값 거부, helper
+<code>start PASS now (hover)</code>. 7개 npz 모두 hover 검사 통과.
+launch의 MuJoCo hover 인자 생성 확인. 컨트롤러·MoveIt과 같이 띄운 것은
+로봇 PC에서 처음이다.</li>
+</ul>
+</main>
+</body>
+</html>
