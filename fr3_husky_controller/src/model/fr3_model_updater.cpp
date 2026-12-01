@@ -1,6 +1,8 @@
 #include "fr3_husky_controller/model/fr3_model_updater.hpp"
 
+#include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace fr3_husky_controller
 {
@@ -275,47 +277,7 @@ bool FR3ModelUpdater::readPositionCommand(Eigen::VectorXd& out)
     return true;
 }
 
-bool FR3ModelUpdater::haltControlRestarted(size_t& arm, uint64_t& gap_ms)
-{
-    const size_t n = franka_robot_states_.size();
-    if (n == 0)
-    {
-        return false;  // MuJoCo / no robot_state interface
-    }
-    if (halt_robot_time_ms_.size() != n)
-    {
-        halt_robot_time_ms_.assign(n, 0);
-        halt_motion_error_seen_.assign(n, false);
-        halt_robot_time_valid_ = false;
-    }
-    bool restarted = false;
-    for (size_t r = 0; r < n; ++r)
-    {
-        const franka::RobotState* state = franka_robot_states_[r];
-        if (!state)
-        {
-            continue;
-        }
-        const uint64_t time_ms = state->time.toMSec();
-        const bool motion_error = static_cast<bool>(state->last_motion_errors);
-        if (halt_robot_time_valid_ && !restarted)
-        {
-            const bool jumped = time_ms > halt_robot_time_ms_[r] + kHaltRestartGapMs;
-            if (jumped || (motion_error && !halt_motion_error_seen_[r]))
-            {
-                restarted = true;
-                arm = r;
-                gap_ms = time_ms > halt_robot_time_ms_[r] ? time_ms - halt_robot_time_ms_[r] : 0;
-            }
-        }
-        halt_robot_time_ms_[r] = time_ms;
-        halt_motion_error_seen_[r] = motion_error;
-    }
-    halt_robot_time_valid_ = true;
-    return restarted;
-}
-
-bool FR3ModelUpdater::haltRobotQd(const std::string& jname, double& q_d) const
+bool FR3ModelUpdater::haltJointIndex(const std::string& jname, size_t& robot, size_t& joint) const
 {
     // Command joints are "<robot>_fr3_joint<k>", robot in robot_names_ order (= robot states).
     const size_t pos = jname.rfind("joint");
@@ -323,24 +285,93 @@ bool FR3ModelUpdater::haltRobotQd(const std::string& jname, double& q_d) const
     {
         return false;
     }
-    const int joint = jname[pos + 5] - '1';
-    if (joint < 0 || joint >= static_cast<int>(FR3_DOF))
+    const int k = jname[pos + 5] - '1';
+    if (k < 0 || k >= static_cast<int>(FR3_DOF))
     {
         return false;
     }
     for (size_t r = 0; r < robot_names_.size(); ++r)
     {
-        if (jname.rfind(robot_names_[r] + "_", 0) != 0)
+        if (jname.rfind(robot_names_[r] + "_", 0) == 0)
         {
-            continue;
+            robot = r;
+            joint = static_cast<size_t>(k);
+            return true;
         }
-        const franka::RobotState* state = getFrankaRobotState(r);
+    }
+    return false;
+}
+
+bool FR3ModelUpdater::haltRobotQd(const std::string& jname, double& q_d) const
+{
+    size_t robot = 0;
+    size_t joint = 0;
+    if (!haltJointIndex(jname, robot, joint))
+    {
+        return false;
+    }
+    const franka::RobotState* state = getFrankaRobotState(robot);
+    if (!state)
+    {
+        return false;
+    }
+    q_d = state->q_d[joint];
+    return true;
+}
+
+bool FR3ModelUpdater::haltRobotDiverged(size_t& arm, double& offset)
+{
+    const size_t n = franka_robot_states_.size();
+    if (n == 0 || halt_hold_index_.size() != manipulator_dof_)
+    {
+        return false;  // MuJoCo / no robot_state interface / nothing captured yet
+    }
+    if (halt_resync_cycles_.size() != n)
+    {
+        halt_resync_cycles_.assign(n, 0);
+    }
+    for (size_t r = 0; r < n; ++r)
+    {
+        const franka::RobotState* state = franka_robot_states_[r];
         if (!state)
         {
-            return false;
+            halt_resync_cycles_[r] = 0;
+            continue;
         }
-        q_d = state->q_d[static_cast<size_t>(joint)];
-        return true;
+        bool still = true;
+        for (size_t j = 0; j < FR3_DOF; ++j)
+        {
+            if (std::abs(state->dq_d[j]) > kHaltStillVelocity || std::abs(state->ddq_d[j]) > kHaltStillAcceleration)
+            {
+                still = false;
+                break;
+            }
+        }
+        double largest = 0.0;
+        for (size_t i = 0; i < manipulator_dof_; ++i)
+        {
+            const int index = halt_hold_index_[i];
+            if (index < 0 || static_cast<size_t>(index) / FR3_DOF != r || !std::isfinite(halt_hold_value_[i]))
+            {
+                continue;
+            }
+            const double d = std::abs(state->q_d[static_cast<size_t>(index) % FR3_DOF] - halt_hold_value_[i]);
+            largest = std::max(largest, d);
+        }
+        if (still && largest > kHaltSyncTolerance)
+        {
+            if (++halt_resync_cycles_[r] >= kHaltResyncCycles)
+            {
+                arm = r;
+                offset = largest;
+                std::fill(halt_resync_cycles_.begin(), halt_resync_cycles_.end(), 0);
+                return true;
+            }
+        }
+        else
+        {
+            halt_resync_cycles_[r] = 0;
+        }
     }
     return false;
 }
@@ -352,32 +383,31 @@ void FR3ModelUpdater::haltCommands()
         return;
     }
 
-    if (has_position_command_interface_)
+    if (has_position_command_interface_ && halt_initialized_)
     {
-        if (!halt_initialized_)
-        {
-            halt_robot_time_valid_ = false;  // not holding before this cycle: start tracking now
-        }
         size_t arm = 0;
-        uint64_t gap_ms = 0;
-        if (haltControlRestarted(arm, gap_ms) && halt_initialized_)
+        double offset = 0.0;
+        if (haltRobotDiverged(arm, offset))
         {
-            // franka_hardware recovered from a reflex and restarted position control: the
-            // robot now stands at its q_d (franka_hardware holds it for a moment), and the
-            // pose held from before is a step from there.  Hold q_d instead.
+            // The robot stands still at a q_d that is not the held pose: it is not executing
+            // the hold.  franka_hardware recovered from a reflex, restarted position control
+            // and holds the restart pose (q_d); moving from there to the old hold pose is
+            // what trips the next discontinuity reflex.  Hold q_d instead.
             halt_initialized_ = false;
             halt_from_robot_q_d_ = true;
             RCLCPP_WARN(node_->get_logger(),
-                        "[halt] %s: control restart (robot time +%lu ms or new motion errors); "
-                        "holding the robot's q_d from now on",
-                        arm < robot_names_.size() ? robot_names_[arm].c_str() : "?",
-                        static_cast<unsigned long>(gap_ms));
+                        "[halt] %s: robot stands still at q_d %.6f rad away from the held pose "
+                        "(control restart after a reflex?); holding the robot's q_d from now on",
+                        arm < robot_names_.size() ? robot_names_[arm].c_str() : "?", offset);
         }
     }
 
     if (!halt_initialized_)
     {
         halt_position_.clear();
+        halt_hold_index_.assign(manipulator_dof_, -1);
+        halt_hold_value_.assign(manipulator_dof_, std::numeric_limits<double>::quiet_NaN());
+        std::fill(halt_resync_cycles_.begin(), halt_resync_cycles_.end(), 0);
         for (size_t i = 0; i < manipulator_dof_; ++i)
         {
             const std::string jname = robot_handle_.mani_joints[i].command.get().get_name();
@@ -405,6 +435,13 @@ void FR3ModelUpdater::haltCommands()
                     }
                 }
                 halt_position_[jname] = hold;
+                size_t robot = 0;
+                size_t joint = 0;
+                if (haltJointIndex(jname, robot, joint))
+                {
+                    halt_hold_index_[i] = static_cast<int>(robot * FR3_DOF + joint);
+                    halt_hold_value_[i] = hold;
+                }
             }
             else
             {

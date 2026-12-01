@@ -115,18 +115,22 @@ class FR3ModelUpdater final : public ModelUpdaterBase
         std::map<std::string, Eigen::Vector6d> xdot_desired_;
 
     private:
-        // Real robot, position interface, while holding: did franka_hardware's automatic
-        // error recovery restart the control (robot time jump, or a new last_motion_errors)?
-        // Updates the per-arm tracking; arm / gap_ms describe the first restarted arm.
-        bool haltControlRestarted(size_t& arm, uint64_t& gap_ms);
+        // Real robot, position interface, while holding: an arm whose robot stands still
+        // (dq_d, ddq_d ~ 0) at a q_d other than the held pose for kHaltResyncCycles cycles
+        // is not executing the hold (franka_hardware restarted position control after a
+        // reflex and holds the restart pose).  arm / offset: that arm, largest |q_d - hold|.
+        bool haltRobotDiverged(size_t& arm, double& offset);
+        // "<robot>_fr3_joint<k>" -> robot index (robot_names_ order) and joint 0..6.
+        bool haltJointIndex(const std::string& jname, size_t& robot, size_t& joint) const;
         // The robot's q_d of the command joint jname (false: no robot state / not found).
         bool haltRobotQd(const std::string& jname, double& q_d) const;
-        // A normal hold cycle advances robot time by 1 ms (a few after lost packets);
-        // the recovery + control restart takes tens of ms.
-        static constexpr uint64_t kHaltRestartGapMs = 20;
-        std::vector<uint64_t> halt_robot_time_ms_;
-        std::vector<bool> halt_motion_error_seen_;
-        bool halt_robot_time_valid_{false};
+        static constexpr double kHaltSyncTolerance = 1.0e-6;      // rad
+        static constexpr double kHaltStillVelocity = 1.0e-6;      // rad/s
+        static constexpr double kHaltStillAcceleration = 1.0e-4;  // rad/s^2
+        static constexpr int kHaltResyncCycles = 5;
+        std::vector<int> halt_hold_index_;     // per command joint: robot * 7 + joint, -1 if none
+        std::vector<double> halt_hold_value_;  // per command joint: held position
+        std::vector<int> halt_resync_cycles_;  // per arm: consecutive still-but-diverged cycles
 };
 
 }  // namespace fr3_husky_controller
