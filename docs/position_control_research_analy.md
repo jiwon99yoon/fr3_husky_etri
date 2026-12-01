@@ -158,6 +158,8 @@ dual_fr3_lab `docs/box_delay_ablation_results.md` 4.6~4.7절, `docs/todo_1116.md
 
 ### 8-2. 위치 모드 K 추정
 
+단계별 명령: [fr3_position_stiffness_K_experi_step.md](fr3_position_stiffness_K_experi_step.md)(오른팔 한 팔, Husky 장착, K는 컨트롤러를 잠깐 끄고 넣는다).
+
 **목적.** 실물 K가 얼마인지, `set_joint_stiffness`로 넣은 값이 그대로 쓰이는지, 내부 제어기가 τ = K·e 모양인지 확인한다. 그 결과로 sim 위치 모드 K·D를 정하고 낮은 K 재학습을 할지 정한다.
 
 **준비.**
