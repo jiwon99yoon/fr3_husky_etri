@@ -529,6 +529,8 @@ CallbackReturn FR3HuskyActionController::on_activate(const rclcpp_lifecycle::Sta
     model_updater_->updateJointStates();
     model_updater_->updateRobotData();
     model_updater_->setInitFromCurrent();
+    // Re-capture the idle hold pose from the measured joints (see FR3ActionController::on_activate).
+    model_updater_->resetHalt();
     control_start_time_ = play_time_;
 
     return CallbackReturn::SUCCESS;

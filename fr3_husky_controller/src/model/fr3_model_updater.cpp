@@ -291,11 +291,13 @@ void FR3ModelUpdater::haltCommands()
             if(jname.find(arm_id_) != std::string::npos && jname.find("joint") != std::string::npos)
             {
                 double hold = robot_handle_.mani_joints[i].state[kPositionIndex].get().get_value();
-                if (has_position_command_interface_)
+                if (has_position_command_interface_ && !halt_from_measured_)
                 {
                     // Position mode: keep the last commanded position.  Switching q_d to the
                     // measured position is a step in the command (velocity/acceleration
                     // discontinuity reflex), e.g. while an object is squeezed.
+                    // Not right after (re)activation (resetHalt): the robot's position control
+                    // restarts from the measured pose, so the old command would be the step.
                     const double last_command = robot_handle_.mani_joints[i].command.get().get_value();
                     if (std::isfinite(last_command) && std::abs(last_command - hold) <= kCommandReadTolerance)
                     {
@@ -311,6 +313,7 @@ void FR3ModelUpdater::haltCommands()
             }
         }
         halt_initialized_ = true;
+        halt_from_measured_ = false;
     }
 
     if (has_position_command_interface_)

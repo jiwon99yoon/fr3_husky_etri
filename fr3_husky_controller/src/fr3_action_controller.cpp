@@ -387,6 +387,9 @@ CallbackReturn FR3ActionController::on_activate(const rclcpp_lifecycle::State& /
     model_updater_->updateJointStates();
     model_updater_->updateRobotData();
     model_updater_->setInitFromCurrent();
+    // Re-capture the idle hold pose from the measured joints (a held pose from before a
+    // deactivate is stale: the hardware stopped its control loop in between).
+    model_updater_->resetHalt();
     control_start_time_ = play_time_;
 
     return CallbackReturn::SUCCESS;
