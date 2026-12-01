@@ -1,6 +1,6 @@
-# FR3 위치 모드 K 실험, 양팔 (Husky 장착): 듀얼 위치 모드 확인 → K 넣기 → 밀기 → K 낮추기
+# FR3 위치 모드 K 실험, 양팔 (Husky 장착): 듀얼 위치 모드 확인 → K 넣기 → 밀기 → K 낮추기 → 추종기 B
 
-updated : 261130
+updated : 261201 (추종기 B 시험 추가)
 
 ## 한눈에 보기
 
@@ -11,7 +11,8 @@ updated : 261130
 | D | 듀얼 위치 모드 첫 실물 확인: dry run → 유지 → 작은 계단(양팔 각각) | `q_d lag check`가 c_{k-2}, `q_d sync: 0 re-syncs`, reflex 없음 |
 | K-0 | 기본 K(3000/2500/2000)를 양팔에 넣고 유지, 밀기 | 팔별 응답 `success`, 양팔 기울기 = K |
 | K-3 | K 1000 → 300 → 80, 각 K에서 유지, 밀기, 계단·사인(팔마다) | 오른팔 한 팔 결과와 같은지, 왼팔은 오른팔과 같은지 |
-| 끝 | K 기본값으로 되돌리기 | |
+| B (추종기) | K 1000·80에서 사인 바로 뒤: 추종기 보간을 끄고 목표를 200 Hz로 보내는 1 Hz 사인(j2·j4, 팔마다) | 같은 K의 사인(A, 지금 추종기)보다 j2·j4 토크 떨림과 모터 소리가 줄어드는지 |
+| 끝 | 보간 켜짐 확인, K 기본값으로 되돌리기 | |
 
 **전 단계 결과 (오른팔 한 팔, 11-30):** 밀기 기울기가 넣은 K와 맞았다(1000·300은 ±5 %, 3000 단계는 7~9 % 작음, 80은 흩어짐 큼). K 80 계단 정상상태 오차 3~10 mrad. 고친 빌드에서 컨트롤러를 끄고 켜도 reflex 0회.
 
@@ -30,7 +31,24 @@ updated : 261130
 | 팔 | 양팔, `robot_side:=dual command_interface:=position` |
 | EE | 판(Desk EE 0.1324 kg, 양팔) |
 | 자세 | 11-26 R0 (왼팔 `-0.5236 -0.7854 0 -2.3562 0 1.5708 0.7854`, 오른팔 `0.5236 ...`) |
-| 시간 | D 약 15분, K-0 약 15분, K-3 K 하나에 약 25분 → 약 2시간 |
+| 시간 | D 약 15분, K-0 약 15분, K-3 K 하나에 약 25분(K 1000·80은 추종기 B 약 7분 더) → 약 2시간 15분 |
+
+**추종기 B 시험 (12-01 추가)**
+
+- **왜:** 위치 모드에서 j2·j4가 "확 확" 움직이고 모터 소리가 난다(K를 낮춰도). lab 분석(dual_fr3_lab `docs/dual_fr3_joint_dynamics.md` 5.5절) 결과:
+  - 중력 보상은 된다.
+  - 추종기가 50 ms 목표 사이를 직선으로 이어서 속도가 50 ms마다 꺾인다.
+  - Franka 내부 관성 feed-forward가 그 가속도 펄스(20 Hz와 그 배수)를 K와 무관하게 토크로 옮긴다는 것이 가설이다.
+- **A와 B:**
+  - A = 4-1-6·4-1-7, 4-3-6·4-3-7의 사인이다. 지금 추종기로, T1 로그 `reference=linear 50 ms`, 목표 20 Hz.
+  - B = 추종기 보간을 끄고(`interpolate false`, T1 로그 `reference=hold`) 목표를 200 Hz로 보낸다. 사인을 5 ms마다 받아 그대로 따라가므로 50 ms 꺾임이 없다.
+- **예상** (11-30 오른팔 데이터로 모사, 1 Hz 사인, K 80, j1–j4 평균, 12–100 Hz 토크 떨림): A 1.78 Nm → B 0.2 Nm 정도.
+  - B는 지연이 76–101 ms로 커서 정책용 설정이 아니다. 원인 확인용이다.
+- **보간을 켠 채 200 Hz(보간 5 ms)로 보내지 않는 이유:** 목표 도착 시각이 ±1 ms 흔들린다(11-30 실측 간격 49–51 ms). 5 ms 구간에서는 그 1 ms가 기준 속도를 ±20 % 출렁이게 해서 꺾임이 다시 생기고, A와 구분이 안 된다(모사 1.65 Nm).
+- **판정:**
+  - B의 j2·j4 토크 떨림이 A의 1/3 아래이고 소리가 줄면, 꺾임이 원인이다. 그다음은 추종기 출력 필터(C++)를 검토한다.
+  - 비슷하면 꺾임은 원인이 아니다.
+- **주의:** 보간 끔은 지금 코드로 실물에서 처음이다. 첫 회는 비상정지를 손에 둔다. **끝나면 반드시 `interpolate true`로 되돌린다.** 안 되돌리면 다음 K 단계 시험이 전부 보간 끔으로 돈다.
 
 ---
 
@@ -293,7 +311,7 @@ ros2 service call /fr3_command_response_probe/start_probe std_srvs/srv/Trigger {
 
 ## 4. K-3: K 낮추기 (1000 → 300 → 80)
 
-K마다 n-1~n-7을 한다. T1은 다시 띄우지 않는다.
+K마다 n-1~n-7을 한다. K 1000과 K 80은 n-8(추종기 B)을 더 한다. T1은 다시 띄우지 않는다.
 
 ### 4-1. K 1000
 
@@ -440,6 +458,69 @@ T2:
 ros2 param set /fr3_command_response_probe home_position_tolerance_rad 0.025
 ros2 service call /fr3_command_response_probe/start_probe std_srvs/srv/Trigger {}
 ```
+
+#### 4-1-8. 추종기 B: 보간 끔 + 200 Hz 사인, j2·j4 (팔마다, 약 7분)
+
+1 Hz 사인 ±0.05 rad, j2·j4만 한다. A는 4-1-6·4-1-7(같은 K, 지금 추종기)이다. 이유와 판정은 [한눈에 보기](#한눈에-보기)의 "추종기 B 시험"에 있다.
+
+T2 (보간 끄기):
+```bash
+ros2 param set /dual_fr3_position_action_controller policy_position_tracker.interpolate false
+```
+→ `Set parameter successful`
+
+**오른팔**
+
+T3:
+```bash
+mkdir -p ~/jw_ws/bags/posK_dual && ros2 bag record -o ~/jw_ws/bags/posK_dual/dK1000_hold200_R_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state \
+  /policy_joint_command /rosout /dual_fr3_position_action_controller/policy_position_debug
+```
+
+T4:
+```bash
+ros2 launch fr3_husky_nn_policy fr3_command_response_probe.launch.py robot:=dual launch_controller:=false command_interface:=position \
+  dry_run:=false label:=dK1000_hold200_R excite_arm:=right tests:="[sine]" joints:="[2, 4]" sine_frequencies_hz:="[1.0]" \
+  target_rate_hz:=200.0 "notes:=dual on Husky, plate EE 0.1324 kg, K 1000 all joints, pose R0, tracker hold, 200 Hz targets"
+```
+
+T2:
+```bash
+ros2 param set /fr3_command_response_probe home_position_tolerance_rad 0.025
+ros2 service call /fr3_command_response_probe/start_probe std_srvs/srv/Trigger {}
+```
+- T1 goal 시작 로그가 `position tracker ... reference=hold`여야 한다. `reference=linear 50 ms`면 보간이 안 꺼진 것이다. T2 정지 후 [문제 생길 때](#문제-생길-때)를 본다.
+- j2·j4 옆에서 소리를 듣고(가능하면 휴대폰 녹음) 4-1-6과 비교해 기록 표에 적는다.
+
+**왼팔**
+
+T3:
+```bash
+mkdir -p ~/jw_ws/bags/posK_dual && ros2 bag record -o ~/jw_ws/bags/posK_dual/dK1000_hold200_L_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state \
+  /policy_joint_command /rosout /dual_fr3_position_action_controller/policy_position_debug
+```
+
+T4:
+```bash
+ros2 launch fr3_husky_nn_policy fr3_command_response_probe.launch.py robot:=dual launch_controller:=false command_interface:=position \
+  dry_run:=false label:=dK1000_hold200_L excite_arm:=left tests:="[sine]" joints:="[2, 4]" sine_frequencies_hz:="[1.0]" \
+  target_rate_hz:=200.0 "notes:=dual on Husky, plate EE 0.1324 kg, K 1000 all joints, pose R0, tracker hold, 200 Hz targets"
+```
+
+T2:
+```bash
+ros2 param set /fr3_command_response_probe home_position_tolerance_rad 0.025
+ros2 service call /fr3_command_response_probe/start_probe std_srvs/srv/Trigger {}
+```
+
+T2 (**보간 되돌리기, 꼭**):
+```bash
+ros2 param set /dual_fr3_position_action_controller policy_position_tracker.interpolate true
+ros2 param get /dual_fr3_position_action_controller policy_position_tracker.interpolate
+```
+→ `Boolean value is: True`
 
 ### 4-2. K 300
 
@@ -733,10 +814,79 @@ ros2 param set /fr3_command_response_probe home_position_tolerance_rad 0.025
 ros2 service call /fr3_command_response_probe/start_probe std_srvs/srv/Trigger {}
 ```
 
+#### 4-3-8. 추종기 B: 보간 끔 + 200 Hz 사인, j2·j4 (팔마다, 약 7분)
+
+4-1-8과 같고 K만 80이다. A는 4-3-6·4-3-7이다. j2·j4 소리가 났던 낮은 K 조건이라 이 단계가 더 중요하다.
+
+T2 (보간 끄기):
+```bash
+ros2 param set /dual_fr3_position_action_controller policy_position_tracker.interpolate false
+```
+→ `Set parameter successful`
+
+**오른팔**
+
+T3:
+```bash
+mkdir -p ~/jw_ws/bags/posK_dual && ros2 bag record -o ~/jw_ws/bags/posK_dual/dK80_hold200_R_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state \
+  /policy_joint_command /rosout /dual_fr3_position_action_controller/policy_position_debug
+```
+
+T4:
+```bash
+ros2 launch fr3_husky_nn_policy fr3_command_response_probe.launch.py robot:=dual launch_controller:=false command_interface:=position \
+  dry_run:=false label:=dK80_hold200_R excite_arm:=right tests:="[sine]" joints:="[2, 4]" sine_frequencies_hz:="[1.0]" \
+  target_rate_hz:=200.0 "notes:=dual on Husky, plate EE 0.1324 kg, K 80 all joints, pose R0, tracker hold, 200 Hz targets"
+```
+
+T2:
+```bash
+ros2 param set /fr3_command_response_probe home_position_tolerance_rad 0.025
+ros2 service call /fr3_command_response_probe/start_probe std_srvs/srv/Trigger {}
+```
+- T1 goal 시작 로그가 `position tracker ... reference=hold`인지 본다.
+- j2·j4 소리를 4-3-6과 비교해 적는다.
+
+**왼팔**
+
+T3:
+```bash
+mkdir -p ~/jw_ws/bags/posK_dual && ros2 bag record -o ~/jw_ws/bags/posK_dual/dK80_hold200_L_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state \
+  /policy_joint_command /rosout /dual_fr3_position_action_controller/policy_position_debug
+```
+
+T4:
+```bash
+ros2 launch fr3_husky_nn_policy fr3_command_response_probe.launch.py robot:=dual launch_controller:=false command_interface:=position \
+  dry_run:=false label:=dK80_hold200_L excite_arm:=left tests:="[sine]" joints:="[2, 4]" sine_frequencies_hz:="[1.0]" \
+  target_rate_hz:=200.0 "notes:=dual on Husky, plate EE 0.1324 kg, K 80 all joints, pose R0, tracker hold, 200 Hz targets"
+```
+
+T2:
+```bash
+ros2 param set /fr3_command_response_probe home_position_tolerance_rad 0.025
+ros2 service call /fr3_command_response_probe/start_probe std_srvs/srv/Trigger {}
+```
+
+T2 (**보간 되돌리기, 꼭**):
+```bash
+ros2 param set /dual_fr3_position_action_controller policy_position_tracker.interpolate true
+ros2 param get /dual_fr3_position_action_controller policy_position_tracker.interpolate
+```
+→ `Boolean value is: True`
+
 
 ## 5. 끝
 
 ### 5-1. K 되돌리기
+
+T2 (먼저 보간이 켜져 있는지 확인):
+```bash
+ros2 param get /dual_fr3_position_action_controller policy_position_tracker.interpolate
+```
+→ `Boolean value is: True`. `False`면 `ros2 param set /dual_fr3_position_action_controller policy_position_tracker.interpolate true`.
 
 T2:
 ```bash
@@ -788,6 +938,12 @@ rsync -av --partial -e "$SSH" ~/jw_ws/bags/posK_dual/ $D:/home/dyros/bags/posK_d
 ```
 → 마지막 줄에서 옮기는 파일이 0개면 끝.
 
+T1 로그도 옮긴다. `q_d lag check`, `re-syncs`, limitRate 자름 횟수(추종기 B 판정에 필요)가 여기에만 있다:
+```bash
+find ~/.ros/log -maxdepth 1 -name "ros2_control_node_*.log" -newermt "<세션 시작 시각>" -print0 \
+  | xargs -0 -I{} rsync -av -e "$SSH" {} $D:<5070 받을 경로>/ros_logs/
+```
+
 ## 7. 기록 표
 
 세션: 날짜 ______, 시작 ______, Desk EE 왼 ______ / 오른 ______ kg, 미는 사람 ______
@@ -800,8 +956,10 @@ rsync -av --partial -e "$SSH" ~/jw_ws/bags/posK_dual/ $D:/home/dyros/bags/posK_d
 | 2-4 | dpos_step_small_L | 기본 | | | | |
 | 3 | dK3000_hold / push | 3000/2500/2000 | | | | |
 | 4-1 | dK1000_hold / push / step_R / step_L / sine_R / sine_L | 1000 | | | | |
+| 4-1-8 | dK1000_hold200_R / hold200_L | 1000 | | | | `reference=hold` 확인, 소리(사인 A 대비), limitRate 경고, 끝나고 `interpolate True` 확인 |
 | 4-2 | dK300_... | 300 | | | | |
 | 4-3 | dK80_... | 80 | | | | |
+| 4-3-8 | dK80_hold200_R / hold200_L | 80 | | | | `reference=hold` 확인, 소리(사인 A 대비), limitRate 경고, 끝나고 `interpolate True` 확인 |
 | 5 | dKback_step_small_R | 기본 | | | | |
 
 ## 문제 생길 때
@@ -816,6 +974,9 @@ rsync -av --partial -e "$SSH" ~/jw_ws/bags/posK_dual/ $D:/home/dyros/bags/posK_d
 | `q_d sync: N re-syncs`가 큼 | 위와 같다 |
 | 한 팔만 reflex로 멈춤 | 듀얼은 한 팔이 멈추면 goal 전체가 끝난다. 시각과 팔을 적고 T1을 다시 띄워 1-3 → 그 K 넣기 → 해당 시험부터 |
 | 밀기 중 `max_policy_target_delta_rad`로 멈춤 | 너무 세게 밀었다(0.20 rad). K가 낮을수록 살살 |
+| 추종기 B 시작 로그가 `reference=linear 50 ms` | `interpolate`가 안 꺼졌다. `ros2 param list /dual_fr3_position_action_controller \| grep interpolate`로 이름을 보고 다시 넣는다. 파라미터는 goal을 받을 때 읽으므로 probe만 다시 띄우면 된다 |
+| 추종기 B 중 reflex, 또는 T1 `limitRate (cutting commands)` 경고가 계속 | 멈추고 `interpolate true`로 되돌린 뒤 시각을 적는다. B는 거기서 그만한다 |
+| B 뒤 다른 시험 로그가 `reference=hold` | 되돌리기를 빠뜨렸다. `interpolate true`로 되돌리고, 그 사이 시험은 기록 표에 "보간 끔"으로 적는다 |
 
 reflex 종류 보기:
 ```bash
