@@ -208,6 +208,10 @@ ros2 param set /ppo_boxlift_policy_node goal_z_m 0.30
 
 - T1을 다시 띄우면(정책을 바꾸면) launch 값 0.20으로 돌아간다. 다음 정책의 1회차는 0.20이 맞다.
 
+### 10회차 뒤 (선택): OOD 5회
+
+같은 T1에서 이어서 한다. 절차는 [OOD 회차](#ood-회차-선택-박스만-학습-범위-밖)에 있다. 끝나면 T1을 끄고 다음 정책으로 간다(OOD 설정은 T1을 다시 띄우면 모두 기본값으로 돌아간다).
+
 ### 시작이 거부될 때
 
 응답 message에 이유가 나온다.
@@ -217,6 +221,7 @@ ros2 param set /ppo_boxlift_policy_node goal_z_m 0.30
 | `arms are ... rad from the hover pose` | 4-1 hover 이동을 다시 |
 | `box x=... outside the trained hover start range` | 박스를 옮긴다 |
 | `not resting on the floor` | 비전 z를 본다(오프셋 −3 cm가 들어갔는지) |
+| `goal xy ... is outside the trained goal range` | OOD 위치 회차에서 목표 offset을 안 넣었거나 박스가 표보다 더 바깥에 있다. [OOD 회차](#ood-회차-선택-박스만-학습-범위-밖) 표의 offset을 넣고, 박스를 표 위치 ±1 cm로 놓는다 |
 
 - 6 s(학습 에피소드) 이후에도 정책은 계속 돈다. 결과는 6 s 시점 박스 pose로 기록된다.
 - `fault: joint state is stale`이 나오면 로봇이 멈춘 것이다(reflex). 회차는 실패로 두고 Desk에서 에러를 푼다. 같은 회차를 한 번 더 할지 기록지에 적는다(집계에서는 둘 다 남긴다). T1을 다시 띄웠으면 2번 충돌 임계값도 다시 보낸다.
@@ -292,6 +297,67 @@ ros2 param set /ppo_boxlift_policy_node goal_z_m 0.30
 
 - hover 학습 범위는 x 0.40~0.50, y −0.10~0.10, yaw ±0.1 rad(±5.7°)다. P1~P5는 비전 흔들림(±1.7 cm)을 생각해 안쪽에 잡았다.
 - 박스는 helper가 보여 주는 `policy input x, y`가 목표 위치 ±1 cm 안에 오도록 놓는다.
+
+## OOD 회차 (선택, 박스만 학습 범위 밖)
+
+학습 범위를 조금 넘는 박스 위치·yaw에서도 드는지 본다. **hover 자세 검사는 그대로 둔다**(`hover_joint_margin_rad` 0.02는 건드리지 않는다). 박스 시작 검사만 넓힌다.
+
+**조건 (정책마다 같은 5회, 목표 z 0.20)**
+
+| 회차 | 박스 중심 (x, y) [m, base] | yaw | 학습 범위에서 벗어난 양 | 목표 xy offset `goal_xy_offset_m` | 목표 xy |
+|---|---|---|---|---|---|
+| O1 | (0.45, 0.00) | **+0.20 rad (+11.5°)** | yaw +0.10 | `[0.0, 0.0]` | 박스 위 (수직 들기) |
+| O2 | (0.45, 0.00) | **−0.20 rad (−11.5°)** | yaw −0.10 | `[0.0, 0.0]` | 박스 위 |
+| O3 | (**0.54**, 0.00) | 0 | x +4 cm (먼 쪽) | `[-0.05, 0.0]` | (0.49, 0.00) |
+| O4 | (0.45, **+0.14**) | 0 | y +4 cm | `[0.0, -0.05]` | (0.45, +0.09) |
+| O5 | (0.45, **−0.14**) | 0 | y −4 cm | `[0.0, 0.05]` | (0.45, −0.09) |
+
+- yaw는 박스 위에서 봐서 반시계가 +다(base z축). helper가 보여 주는 `yaw`로 맞춘다(±0.02 rad).
+- **O3~O5에 offset을 넣는 이유:** 목표 xy = 박스 시작 xy + offset이고, 이 목표가 학습 목표 범위(x 0.40~0.50, y −0.10~0.10) 안이어야 노드가 받는다. offset 없이 박스만 밖에 두면 `goal xy ... outside the trained goal range`로 거부된다. 그래서 들면서 5 cm만 안쪽으로 옮기게 한다(목표는 범위 경계에서 1 cm 안).
+  - `goal_xy_reference:=range_center`로 목표를 범위 중심에 두는 방법도 있지만, 옆으로 9~14 cm를 옮겨야 해서 과제가 더 달라진다. 이번에는 쓰지 않는다.
+  - O3~O5는 수직 들기(10회 조건)와 목표가 5 cm 다르다. 결과를 비교할 때 이 점을 같이 적는다.
+- x를 가까운 쪽(0.36)으로 벗어나는 회차는 넣지 않았다. 박스 앞 모서리가 Husky 쪽으로 15 cm 넘게 다가온다. 하려면 먼저 판·박스·Husky 사이 간격을 눈으로 확인한다(`[0.05, 0.0]` offset).
+- 4 cm·0.1 rad는 "학습 범위를 조금 넘는" 정도다. 비전 흔들림(±1.7 cm)보다 크고, 박스가 판 사이에서 벗어나지 않는 정도로 잡았다. 5개 모두 되면 다음에 6~8 cm로 늘린다.
+
+**설정 (10회차가 끝난 뒤 같은 T1에서, T3에서 한 번)**
+
+```bash
+ros2 param set /ppo_boxlift_policy_node start_position_margin_m 0.06
+ros2 param set /ppo_boxlift_policy_node start_yaw_margin_rad 0.15
+ros2 param set /ppo_boxlift_policy_node goal_z_m 0.20
+ros2 param set /ppo_boxlift_policy_node log_task_name dual_fr3_boxlift_torque_eval_ood
+```
+
+- margin은 x 0.34~0.56, y ±0.16, yaw ±0.25 rad까지 받는다. 표 위치 + 비전 흔들림이 들어가게 잡았다.
+- `log_task_name`을 바꾸면 OOD 회차가 `experi_result/dual_fr3_boxlift_torque_eval_ood/results.csv`와 `data/dual_fr3_boxlift_torque_eval_ood/`로 따로 쌓인다. 10회 조건 집계에 섞이지 않는다. margin·offset 값은 각 세션 `metadata.json`의 parameters에 남는다.
+
+**회차마다 (4-1 ~ 4-6과 같고, 4-2 앞에 offset만 넣는다)**
+
+```bash
+# T3: 그 회차의 offset (O1, O2는 [0.0, 0.0])
+ros2 param set /ppo_boxlift_policy_node goal_xy_offset_m "[-0.05, 0.0]"
+```
+
+- 4-2 helper에서 확인할 것:
+  - `hover ... inside` (margin 포함 범위 안)와 `start PASS now (hover)`
+  - `policy input x, y, yaw`가 표 위치 ±1 cm, ±0.02 rad
+  - 목표 줄(`goal ... (box_start + offset ...)`)이 표의 목표 xy
+- bag 이름은 `boxeval_<별칭>_O1` 식으로 한다.
+- 기록지에 10회와 같은 항목(미끄럼, 기울기, 박스 회전, reflex)과 함께, 판이 박스 어느 쪽에 먼저 닿았는지 적는다.
+
+**끝:** T1을 끄면 margin, offset, goal z, `log_task_name`이 모두 launch 값으로 돌아간다. T1을 그대로 두고 10회 조건을 다시 할 때는 위 네 값과 offset을 원래대로(0.0, 0.0, 0.20 또는 0.30, `dual_fr3_boxlift_torque_eval`, `[0.0, 0.0]`) 되돌린다.
+
+**순서와 시간**
+- 정책마다 10회 뒤 같은 T1에서 O1~O5(약 20분). 5개 정책 전부면 약 1시간 40분이 더 든다.
+- 시간이 모자라면 ①(기준)과 10회에서 가장 좋았던 정책만 한다. 그때도 O1~O5를 모두 한다.
+
+**집계**
+
+```bash
+python3 scripts/tools/summarize_boxlift_real.py experi_result/dual_fr3_boxlift_torque_eval_ood/results*.csv \
+  --data_root data/dual_fr3_boxlift_torque_eval_ood --trials --md experi_result/dual_fr3_boxlift_torque_eval_ood/summary.md
+```
+- 판정 기준은 10회와 같다(6 s, 3D 거리 < 10 cm, 기울기 < 15°). `--trials` 표의 세션 시각으로 O1~O5를 구분한다.
 
 ## 0. 준비 (한 번)
 
