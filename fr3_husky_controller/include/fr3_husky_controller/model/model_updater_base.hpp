@@ -88,7 +88,7 @@ class ModelUpdaterBase
         // Called on controller (re)activation: after a deactivate the hardware stopped its control
         // loop and the arm may have moved, so the last command is stale (a step in q_d ->
         // joint_motion_generator_acceleration_discontinuity reflex on the restarted position control).
-        void resetHalt() { halt_initialized_ = false; halt_from_measured_ = true; }
+        void resetHalt() { halt_initialized_ = false; halt_from_measured_ = true; halt_from_robot_q_d_ = false; }
         virtual bool getHandlesReady() const = 0;
 
         const bool HasPositionStateInterface()   { return has_position_state_interface_; }
@@ -139,6 +139,7 @@ class ModelUpdaterBase
         bool is_configured_{false};
         bool halt_initialized_{false};
         bool halt_from_measured_{false};  // next halt capture ignores the last command (set by resetHalt)
+        bool halt_from_robot_q_d_{false}; // next halt capture takes the robot's q_d (after a control restart)
         std::map<std::string, double> halt_position_; // [joint_name][initial pos], for manipulator
 
         std::vector<std::unique_ptr<franka_semantic_components::FrankaRobotModel>>* franka_robot_model_{nullptr};

@@ -275,11 +275,104 @@ bool FR3ModelUpdater::readPositionCommand(Eigen::VectorXd& out)
     return true;
 }
 
+bool FR3ModelUpdater::haltControlRestarted(size_t& arm, uint64_t& gap_ms)
+{
+    const size_t n = franka_robot_states_.size();
+    if (n == 0)
+    {
+        return false;  // MuJoCo / no robot_state interface
+    }
+    if (halt_robot_time_ms_.size() != n)
+    {
+        halt_robot_time_ms_.assign(n, 0);
+        halt_motion_error_seen_.assign(n, false);
+        halt_robot_time_valid_ = false;
+    }
+    bool restarted = false;
+    for (size_t r = 0; r < n; ++r)
+    {
+        const franka::RobotState* state = franka_robot_states_[r];
+        if (!state)
+        {
+            continue;
+        }
+        const uint64_t time_ms = state->time.toMSec();
+        const bool motion_error = static_cast<bool>(state->last_motion_errors);
+        if (halt_robot_time_valid_ && !restarted)
+        {
+            const bool jumped = time_ms > halt_robot_time_ms_[r] + kHaltRestartGapMs;
+            if (jumped || (motion_error && !halt_motion_error_seen_[r]))
+            {
+                restarted = true;
+                arm = r;
+                gap_ms = time_ms > halt_robot_time_ms_[r] ? time_ms - halt_robot_time_ms_[r] : 0;
+            }
+        }
+        halt_robot_time_ms_[r] = time_ms;
+        halt_motion_error_seen_[r] = motion_error;
+    }
+    halt_robot_time_valid_ = true;
+    return restarted;
+}
+
+bool FR3ModelUpdater::haltRobotQd(const std::string& jname, double& q_d) const
+{
+    // Command joints are "<robot>_fr3_joint<k>", robot in robot_names_ order (= robot states).
+    const size_t pos = jname.rfind("joint");
+    if (pos == std::string::npos || pos + 5 >= jname.size())
+    {
+        return false;
+    }
+    const int joint = jname[pos + 5] - '1';
+    if (joint < 0 || joint >= static_cast<int>(FR3_DOF))
+    {
+        return false;
+    }
+    for (size_t r = 0; r < robot_names_.size(); ++r)
+    {
+        if (jname.rfind(robot_names_[r] + "_", 0) != 0)
+        {
+            continue;
+        }
+        const franka::RobotState* state = getFrankaRobotState(r);
+        if (!state)
+        {
+            return false;
+        }
+        q_d = state->q_d[static_cast<size_t>(joint)];
+        return true;
+    }
+    return false;
+}
+
 void FR3ModelUpdater::haltCommands()
 {
     if (!getHandlesReady())
     {
         return;
+    }
+
+    if (has_position_command_interface_)
+    {
+        if (!halt_initialized_)
+        {
+            halt_robot_time_valid_ = false;  // not holding before this cycle: start tracking now
+        }
+        size_t arm = 0;
+        uint64_t gap_ms = 0;
+        if (haltControlRestarted(arm, gap_ms) && halt_initialized_)
+        {
+            // franka_hardware recovered from a reflex and restarted position control: the
+            // robot now stands at its q_d (franka_hardware holds it for a moment), and the
+            // pose held from before is a step from there.  Hold q_d instead.
+            halt_initialized_ = false;
+            halt_from_robot_q_d_ = true;
+            RCLCPP_WARN(node_->get_logger(),
+                        "[halt] %s: control restart (robot time +%lu ms or new motion errors); "
+                        "holding the robot's q_d from now on",
+                        arm < robot_names_.size() ? robot_names_[arm].c_str() : "?",
+                        static_cast<unsigned long>(gap_ms));
+        }
     }
 
     if (!halt_initialized_)
@@ -291,7 +384,14 @@ void FR3ModelUpdater::haltCommands()
             if(jname.find(arm_id_) != std::string::npos && jname.find("joint") != std::string::npos)
             {
                 double hold = robot_handle_.mani_joints[i].state[kPositionIndex].get().get_value();
-                if (has_position_command_interface_ && !halt_from_measured_)
+                double robot_q_d = 0.0;
+                if (has_position_command_interface_ && halt_from_robot_q_d_ && haltRobotQd(jname, robot_q_d) &&
+                    std::isfinite(robot_q_d) && std::abs(robot_q_d - hold) <= kCommandReadTolerance)
+                {
+                    // After a control restart: exactly what the restarted robot holds.
+                    hold = robot_q_d;
+                }
+                else if (has_position_command_interface_ && !halt_from_measured_)
                 {
                     // Position mode: keep the last commanded position.  Switching q_d to the
                     // measured position is a step in the command (velocity/acceleration
@@ -314,6 +414,7 @@ void FR3ModelUpdater::haltCommands()
         }
         halt_initialized_ = true;
         halt_from_measured_ = false;
+        halt_from_robot_q_d_ = false;
     }
 
     if (has_position_command_interface_)

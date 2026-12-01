@@ -150,6 +150,9 @@ K 넣기 → 밀기 → K 낮추기 → 추종기 B</title>
   span.math.display .katex-display { margin: 0; }
   .src-note { color: var(--ink-3); font-size: 0.85em; margin-bottom: 2em; }
   </style>
+  <!--[if lt IE 9]>
+    <script src="//cdnjs.cloudflare.com/ajax/libs/html5shiv/3.7.3/html5shiv-printshiv.min.js"></script>
+  <![endif]-->
 </head>
 <body>
 <main>
@@ -158,7 +161,8 @@ K 넣기 → 밀기 → K 낮추기 → 추종기 B</title>
 id="fr3-위치-모드-k-실험-양팔-husky-장착-듀얼-위치-모드-확인--k-넣기--밀기--k-낮추기--추종기-b">FR3
 위치 모드 K 실험, 양팔 (Husky 장착): 듀얼 위치 모드 확인 → K 넣기 → 밀기
 → K 낮추기 → 추종기 B</h1>
-<p>updated : 261201 (추종기 B 시험 추가)</p>
+<p>updated : 261201 (추종기 B 시험 추가; 12-01 통신 위반 → reflex 반복
+수정 빌드, 문제 생길 때 표)</p>
 <h2 id="한눈에-보기">한눈에 보기</h2>
 <p><a
 href="fr3_position_stiffness_K_experi_step.md">fr3_position_stiffness_K_experi_step.md</a>(오른팔
@@ -351,9 +355,10 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="
 <h2 id="0-준비-한-번-로봇-실험이-없을-때">0. 준비 (한 번, 로봇 실험이
 없을 때)</h2>
 <h3 id="0-1-빌드">0-1. 빌드</h3>
-<p><code>franka_hardware</code>(팔별 서비스)와
-<code>fr3_husky_controller</code>(11-30 hold 수정)가 새 빌드여야 한다.
-<strong>bag을 기록하는 동안에는 빌드하지 않는다.</strong></p>
+<p><code>franka_hardware</code>(팔별 서비스, 12-01 재시작 대기)와
+<code>fr3_husky_controller</code>(11-30 hold 수정, 12-01 재시작 뒤 q_d
+유지)가 새 빌드여야 한다. <strong>bag을 기록하는 동안에는 빌드하지
+않는다.</strong></p>
 <div class="sourceCode" id="cb3"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws <span class="kw">&amp;&amp;</span> <span class="ex">colcon</span> build <span class="at">--symlink-install</span> <span class="at">--packages-select</span> franka_hardware <span class="at">--allow-overriding</span> franka_hardware</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws <span class="kw">&amp;&amp;</span> <span class="ex">colcon</span> build <span class="at">--symlink-install</span> <span class="at">--packages-select</span> fr3_husky_controller</span>
@@ -505,7 +510,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb20-1"><a href=
 <h3 id="3-1-k-넣기">3-1. K 넣기</h3>
 <p>T2:</p>
 <div class="sourceCode" id="cb21"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/tools/set_joint_stiffness.py <span class="at">--arm</span> both <span class="at">--default</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> ~/jw_ws/src/fr3_husky/scripts/tools/set_joint_stiffness.py <span class="at">--arm</span> both <span class="at">--default</span></span></code></pre></div>
 <p>→ 마지막 줄 <strong><code>OK: K [...] on left, right</code></strong>
 (3000/2500/2000). <code>FAILED</code>면 멈추고 <a
 href="#문제-생길-때">문제 생길 때</a>.</p>
@@ -514,6 +519,8 @@ href="#문제-생길-때">문제 생길 때</a>.</p>
 <code>/left_service_server</code>, <code>/right_service_server</code>에
 K → 켜기 → <code>active</code> 확인. 꺼져 있던 시간도 출력한다.</li>
 <li>T1에 <code>acceleration_discontinuity</code>가 없어야 한다.</li>
+<li><strong>T1을 다시 띄웠으면 3-1부터 다시 한다</strong>(K가 남아
+있는지 확실하지 않다). 1-3 임계값도 다시.</li>
 </ul>
 <h3 id="3-2-유지-10-s">3-2. 유지 10 s</h3>
 <p>T3:</p>
@@ -590,7 +597,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb27-1"><a href=
 <h4 id="4-1-1-k-넣기">4-1-1. K 넣기</h4>
 <p>T2:</p>
 <div class="sourceCode" id="cb28"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/tools/set_joint_stiffness.py <span class="at">--arm</span> both <span class="at">--k</span> 1000</span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> ~/jw_ws/src/fr3_husky/scripts/tools/set_joint_stiffness.py <span class="at">--arm</span> both <span class="at">--k</span> 1000</span></code></pre></div>
 <p>→ 마지막 줄 <strong><code>OK: K [...] on left, right</code></strong>
 (1000 all joints). <code>FAILED</code>면 멈추고 <a
 href="#문제-생길-때">문제 생길 때</a>.</p>
@@ -754,7 +761,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb54-1"><a href=
 <h4 id="4-2-1-k-넣기">4-2-1. K 넣기</h4>
 <p>T2:</p>
 <div class="sourceCode" id="cb55"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/tools/set_joint_stiffness.py <span class="at">--arm</span> both <span class="at">--k</span> 300</span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> ~/jw_ws/src/fr3_husky/scripts/tools/set_joint_stiffness.py <span class="at">--arm</span> both <span class="at">--k</span> 300</span></code></pre></div>
 <p>→ 마지막 줄 <strong><code>OK: K [...] on left, right</code></strong>
 (300 all joints). <code>FAILED</code>면 멈추고 <a
 href="#문제-생길-때">문제 생길 때</a>.</p>
@@ -866,7 +873,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb73-1"><a href=
 <h4 id="4-3-1-k-넣기">4-3-1. K 넣기</h4>
 <p>T2:</p>
 <div class="sourceCode" id="cb74"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/tools/set_joint_stiffness.py <span class="at">--arm</span> both <span class="at">--k</span> 80</span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> ~/jw_ws/src/fr3_husky/scripts/tools/set_joint_stiffness.py <span class="at">--arm</span> both <span class="at">--k</span> 80</span></code></pre></div>
 <p>→ 마지막 줄 <strong><code>OK: K [...] on left, right</code></strong>
 (80 all joints). <code>FAILED</code>면 멈추고 <a
 href="#문제-생길-때">문제 생길 때</a>.</p>
@@ -1032,7 +1039,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb101-1"><a href
 <code>ros2 param set /dual_fr3_position_action_controller policy_position_tracker.interpolate true</code>.</p>
 <p>T2:</p>
 <div class="sourceCode" id="cb102"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb102-1"><a href="#cb102-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/tools/set_joint_stiffness.py <span class="at">--arm</span> both <span class="at">--default</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb102-1"><a href="#cb102-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> ~/jw_ws/src/fr3_husky/scripts/tools/set_joint_stiffness.py <span class="at">--arm</span> both <span class="at">--default</span></span></code></pre></div>
 <p>→ 마지막 줄 <strong><code>OK: K [...] on left, right</code></strong>
 (3000/2500/2000). <code>FAILED</code>면 멈추고 <a
 href="#문제-생길-때">문제 생길 때</a>.</p>
@@ -1230,39 +1237,66 @@ source 순서와 <code>ros2 pkg prefix franka_hardware</code>(jw_ws여야
 남긴다</td>
 </tr>
 <tr class="odd">
+<td>명령 없이도 <code>communication_constraints_violation</code> 뒤 T1에
+<code>acceleration_discontinuity</code>가 10~40 ms 간격으로 끝없이
+(12-01 16:43, 16:49)</td>
+<td>양팔 1 kHz 주기가 가끔 늦어 통신 위반이 나고(토크 모드에서도
+세션마다 1~16번), 자동 복구 뒤 position 재시작이 두 팔에서 서로 엇갈려
+반복된 것. <strong>12-01 수정 빌드 전이면</strong> 바로 Ctrl-C, 0-1 빌드
+후 1절부터. 수정 빌드에서는 아래처럼 한 번에 끝나야 한다</td>
+</tr>
+<tr class="even">
+<td>(수정 빌드)
+<code>joint position control restarted after recovery (#N): holding the robot's q_d for 200 cycles</code>
+→
+<code>[halt] &lt;팔&gt;: control restart ...; holding the robot's q_d</code>
+→
+<code>restart hold done ... (command - q_d: 0.0000xx rad ...)</code></td>
+<td>정상 복구다. 그 시각과 팔을 기록 표에 적는다. 시험 중이었다면 그
+goal은 끝났으니(<code>robot reflex or control restart</code>) 해당
+시험만 다시. <code>command - q_d</code>가 1e-4 rad보다 크면 메모</td>
+</tr>
+<tr class="odd">
+<td>수정 빌드에서도 <code>acceleration_discontinuity</code>가 계속
+반복</td>
+<td>바로 Ctrl-C. 수정이 안 듣는 경우다. 멈추고 T1
+로그(<code>~/.ros/log/ros2_control_node_*.log</code>)를 남긴다. 양팔
+position은 거기서 그만</td>
+</tr>
+<tr class="even">
 <td><code>q_d lag check</code>에서 A(c_{k-1})가 대부분, 또는
 <code>q_d followed c_{k-N} but command_lag_ticks=2</code> 경고</td>
 <td>듀얼 하드웨어 지연이 예상과 다르다. 멈추고 probe 문서의
 <code>command_lag_ticks</code> 줄대로 한다. K 단계로 넘어가지
 않는다</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>q_d sync: N re-syncs</code>가 큼</td>
 <td>위와 같다</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>한 팔만 reflex로 멈춤</td>
 <td>듀얼은 한 팔이 멈추면 goal 전체가 끝난다. 시각과 팔을 적고 T1을 다시
 띄워 1-3 → 그 K 넣기 → 해당 시험부터</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>밀기 중 <code>max_policy_target_delta_rad</code>로 멈춤</td>
 <td>너무 세게 밀었다(0.20 rad). K가 낮을수록 살살</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>추종기 B 시작 로그가 <code>reference=linear 50 ms</code></td>
 <td><code>interpolate</code>가 안 꺼졌다.
 <code>ros2 param list /dual_fr3_position_action_controller | grep interpolate</code>로
 이름을 보고 다시 넣는다. 파라미터는 goal을 받을 때 읽으므로 probe만 다시
 띄우면 된다</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>추종기 B 중 reflex, 또는 T1
 <code>limitRate (cutting commands)</code> 경고가 계속</td>
 <td>멈추고 <code>interpolate true</code>로 되돌린 뒤 시각을 적는다. B는
 거기서 그만한다</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>B 뒤 다른 시험 로그가 <code>reference=hold</code></td>
 <td>되돌리기를 빠뜨렸다. <code>interpolate true</code>로 되돌리고, 그
 사이 시험은 기록 표에 "보간 끔"으로 적는다</td>

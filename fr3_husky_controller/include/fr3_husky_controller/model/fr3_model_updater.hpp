@@ -113,6 +113,20 @@ class FR3ModelUpdater final : public ModelUpdaterBase
         std::map<std::string, Eigen::Matrix<double, 6, FR3_DOF>> J_;
         std::map<std::string, Eigen::Affine3d> x_desired_;
         std::map<std::string, Eigen::Vector6d> xdot_desired_;
+
+    private:
+        // Real robot, position interface, while holding: did franka_hardware's automatic
+        // error recovery restart the control (robot time jump, or a new last_motion_errors)?
+        // Updates the per-arm tracking; arm / gap_ms describe the first restarted arm.
+        bool haltControlRestarted(size_t& arm, uint64_t& gap_ms);
+        // The robot's q_d of the command joint jname (false: no robot state / not found).
+        bool haltRobotQd(const std::string& jname, double& q_d) const;
+        // A normal hold cycle advances robot time by 1 ms (a few after lost packets);
+        // the recovery + control restart takes tens of ms.
+        static constexpr uint64_t kHaltRestartGapMs = 20;
+        std::vector<uint64_t> halt_robot_time_ms_;
+        std::vector<bool> halt_motion_error_seen_;
+        bool halt_robot_time_valid_{false};
 };
 
 }  // namespace fr3_husky_controller

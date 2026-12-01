@@ -1,6 +1,6 @@
 # FR3 위치 모드 K 실험, 양팔 (Husky 장착): 듀얼 위치 모드 확인 → K 넣기 → 밀기 → K 낮추기 → 추종기 B
 
-updated : 261201 (추종기 B 시험 추가)
+updated : 261201 (추종기 B 시험 추가; 12-01 통신 위반 → reflex 반복 수정 빌드, 문제 생길 때 표)
 
 ## 한눈에 보기
 
@@ -80,7 +80,7 @@ ros2 service call /fr3_command_response_probe/stop_probe std_srvs/srv/Trigger {}
 
 ### 0-1. 빌드
 
-`franka_hardware`(팔별 서비스)와 `fr3_husky_controller`(11-30 hold 수정)가 새 빌드여야 한다. **bag을 기록하는 동안에는 빌드하지 않는다.**
+`franka_hardware`(팔별 서비스, 12-01 재시작 대기)와 `fr3_husky_controller`(11-30 hold 수정, 12-01 재시작 뒤 q_d 유지)가 새 빌드여야 한다. **bag을 기록하는 동안에는 빌드하지 않는다.**
 
 ```bash
 cd ~/jw_ws && colcon build --symlink-install --packages-select franka_hardware --allow-overriding franka_hardware
@@ -246,12 +246,13 @@ ros2 service call /fr3_command_response_probe/start_probe std_srvs/srv/Trigger {
 
 T2:
 ```bash
-python3 scripts/tools/set_joint_stiffness.py --arm both --default
+python3 ~/jw_ws/src/fr3_husky/scripts/tools/set_joint_stiffness.py --arm both --default
 ```
 → 마지막 줄 **`OK: K [...] on left, right`** (3000/2500/2000). `FAILED`면 멈추고 [문제 생길 때](#문제-생길-때).
 
 - 스크립트가 하는 일: 컨트롤러 끄기 → `/left_service_server`, `/right_service_server`에 K → 켜기 → `active` 확인. 꺼져 있던 시간도 출력한다.
 - T1에 `acceleration_discontinuity`가 없어야 한다.
+- **T1을 다시 띄웠으면 3-1부터 다시 한다**(K가 남아 있는지 확실하지 않다). 1-3 임계값도 다시.
 
 ### 3-2. 유지 10 s
 
@@ -319,7 +320,7 @@ K마다 n-1~n-7을 한다. K 1000과 K 80은 n-8(추종기 B)을 더 한다. T1�
 
 T2:
 ```bash
-python3 scripts/tools/set_joint_stiffness.py --arm both --k 1000
+python3 ~/jw_ws/src/fr3_husky/scripts/tools/set_joint_stiffness.py --arm both --k 1000
 ```
 → 마지막 줄 **`OK: K [...] on left, right`** (1000 all joints). `FAILED`면 멈추고 [문제 생길 때](#문제-생길-때).
 
@@ -528,7 +529,7 @@ ros2 param get /dual_fr3_position_action_controller policy_position_tracker.inte
 
 T2:
 ```bash
-python3 scripts/tools/set_joint_stiffness.py --arm both --k 300
+python3 ~/jw_ws/src/fr3_husky/scripts/tools/set_joint_stiffness.py --arm both --k 300
 ```
 → 마지막 줄 **`OK: K [...] on left, right`** (300 all joints). `FAILED`면 멈추고 [문제 생길 때](#문제-생길-때).
 
@@ -674,7 +675,7 @@ ros2 service call /fr3_command_response_probe/start_probe std_srvs/srv/Trigger {
 
 T2:
 ```bash
-python3 scripts/tools/set_joint_stiffness.py --arm both --k 80
+python3 ~/jw_ws/src/fr3_husky/scripts/tools/set_joint_stiffness.py --arm both --k 80
 ```
 → 마지막 줄 **`OK: K [...] on left, right`** (80 all joints). `FAILED`면 멈추고 [문제 생길 때](#문제-생길-때).
 
@@ -890,7 +891,7 @@ ros2 param get /dual_fr3_position_action_controller policy_position_tracker.inte
 
 T2:
 ```bash
-python3 scripts/tools/set_joint_stiffness.py --arm both --default
+python3 ~/jw_ws/src/fr3_husky/scripts/tools/set_joint_stiffness.py --arm both --default
 ```
 → 마지막 줄 **`OK: K [...] on left, right`** (3000/2500/2000). `FAILED`면 멈추고 [문제 생길 때](#문제-생길-때).
 
@@ -970,6 +971,9 @@ find ~/.ros/log -maxdepth 1 -name "ros2_control_node_*.log" -newermt "<세션 �
 | 스크립트 `ERROR: ... not available ...; controller left active, K unchanged` | 위와 같다. 컨트롤러는 건드리지 않았다 |
 | 스크립트 `FAILED`, 한 팔 `success=False` | 그 팔에서 libfranka가 거부했다. 컨트롤러는 다시 켜졌다(`activated`). T1 로그에서 `Command exception thrown during parameter setting`을 찾는다. 같은 명령을 한 번 더, 또 실패하면 멈춘다 |
 | 켠 직후 reflex (`joint_motion_generator_acceleration_discontinuity`) | 11-30 hold 수정 전 빌드다. `fr3_husky_controller`를 0-1대로 빌드했는지 본다. 고친 빌드에서도 나면 멈추고 T1 로그를 남긴다 |
+| 명령 없이도 `communication_constraints_violation` 뒤 T1에 `acceleration_discontinuity`가 10~40 ms 간격으로 끝없이 (12-01 16:43, 16:49) | 양팔 1 kHz 주기가 가끔 늦어 통신 위반이 나고(토크 모드에서도 세션마다 1~16번), 자동 복구 뒤 position 재시작이 두 팔에서 서로 엇갈려 반복된 것. **12-01 수정 빌드 전이면** 바로 Ctrl-C, 0-1 빌드 후 1절부터. 수정 빌드에서는 아래처럼 한 번에 끝나야 한다 |
+| (수정 빌드) `joint position control restarted after recovery (#N): holding the robot's q_d for 200 cycles` → `[halt] <팔>: control restart ...; holding the robot's q_d` → `restart hold done ... (command - q_d: 0.0000xx rad ...)` | 정상 복구다. 그 시각과 팔을 기록 표에 적는다. 시험 중이었다면 그 goal은 끝났으니(`robot reflex or control restart`) 해당 시험만 다시. `command - q_d`가 1e-4 rad보다 크면 메모 |
+| 수정 빌드에서도 `acceleration_discontinuity`가 계속 반복 | 바로 Ctrl-C. 수정이 안 듣는 경우다. 멈추고 T1 로그(`~/.ros/log/ros2_control_node_*.log`)를 남긴다. 양팔 position은 거기서 그만 |
 | `q_d lag check`에서 A(c_{k-1})가 대부분, 또는 `q_d followed c_{k-N} but command_lag_ticks=2` 경고 | 듀얼 하드웨어 지연이 예상과 다르다. 멈추고 probe 문서의 `command_lag_ticks` 줄대로 한다. K 단계로 넘어가지 않는다 |
 | `q_d sync: N re-syncs`가 큼 | 위와 같다 |
 | 한 팔만 reflex로 멈춤 | 듀얼은 한 팔이 멈추면 goal 전체가 끝난다. 시각과 팔을 적고 T1을 다시 띄워 1-3 → 그 K 넣기 → 해당 시험부터 |
