@@ -2,6 +2,8 @@
 
 updated : 261201 (추종기 B 시험 추가; 12-01 통신 위반 → reflex 반복 수정 빌드, 문제 생길 때 표)
 
+**결과(12-01):** [fr3_position_stiffness_K_dual_results.md](fr3_position_stiffness_K_dual_results.md)
+
 ## 한눈에 보기
 
 [fr3_position_stiffness_K_experi_step.md](fr3_position_stiffness_K_experi_step.md)(오른팔 한 팔, 11-30 완료)를 양팔로 한다.

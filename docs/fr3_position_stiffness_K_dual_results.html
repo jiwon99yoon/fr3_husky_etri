@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>FR3 위치 모드 K 실험 결과, 양팔 (2026-12-01 실험·분석)</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+  <style>
+  :root {
+    --bg: #f3f5f6; --surface: #ffffff; --surface-2: #eaeef1;
+    --ink: #14191d; --ink-2: #4a535b; --ink-3: #78818a;
+    --line: #dde2e6; --line-2: #c3cbd2; --accent: #2a78d6;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+      --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+    --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.7 var(--font-body); word-break: keep-all; overflow-wrap: break-word;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 16px 80px; }
+  h1 { font-size: 1.75rem; line-height: 1.3; margin: 0 0 0.6em; font-weight: 700; }
+  h2 {
+    font-size: 1.3rem; margin: 2.2em 0 0.6em; padding-top: 1em; border-top: 1px solid var(--line-2); font-weight: 600;
+  }
+  h3 { font-size: 1.1rem; margin: 1.6em 0 0.4em; font-weight: 600; }
+  p, ul, ol { margin: 0.6em 0; }
+  li { margin: 0.2em 0; }
+  strong { font-weight: 600; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+  a { color: var(--accent); }
+  code {
+    font-family: var(--font-mono); font-size: 0.86em; background: var(--surface-2);
+    padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere;
+  }
+  img { max-width: 100%; height: auto; }
+  pre { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  /* 표: 좁은 화면에서는 표만 가로로 스크롤 */
+  table {
+    display: block; width: fit-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1em 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font-size: 0.93em;
+  }
+  th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--surface-2); font-weight: 600; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td { font-variant-numeric: tabular-nums; }
+  td:first-child { min-width: 5.5em; }
+  /* 수식 */
+  .katex { font-size: 1.08em; }
+  span.math.display {
+    display: block; margin: 0.9em 0; padding: 12px 16px; background: var(--surface);
+    border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px;
+    overflow-x: auto; overflow-y: hidden;
+  }
+  span.math.display .katex-display { margin: 0; }
+  .src-note { color: var(--ink-3); font-size: 0.85em; margin-bottom: 2em; }
+  </style>
+  <script defer=""
+  src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", function () {
+ var mathElements = document.getElementsByClassName("math");
+ var macros = [];
+ for (var i = 0; i < mathElements.length; i++) {
+  var texText = mathElements[i].firstChild;
+  if (mathElements[i].tagName == "SPAN") {
+   katex.render(texText.data, mathElements[i], {
+    displayMode: mathElements[i].classList.contains('display'),
+    throwOnError: false,
+    macros: macros,
+    fleqn: false
+   });
+}}});
+  </script>
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+</head>
+<body>
+<main>
+<p class="src-note">원본: fr3_position_stiffness_K_dual_results.md (이 html은 scripts/tools/md_to_html.sh로 만든 것)</p>
+<h1 id="fr3-위치-모드-k-실험-결과-양팔-2026-12-01-실험분석">FR3 위치
+모드 K 실험 결과, 양팔 (2026-12-01 실험·분석)</h1>
+<h2 id="한눈에-보기">한눈에 보기</h2>
+<p>실험 절차는 <a
+href="fr3_position_stiffness_K_dual_experi_step.md">fr3_position_stiffness_K_dual_experi_step.md</a>에
+있다. 이 문서는 그 결과다.</p>
+<ul>
+<li>한 팔(11-30) 결과와 수식·해석은 dual_fr3_lab
+<code>docs/dual_fr3_joint_dynamics.md</code> 5.2·5.5·5.6절에 있다.</li>
+<li>분석 스크립트는 dual_fr3_lab
+<code>scripts/tools/fr3_response/</code>(README)다.</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>결론</th>
+<th>근거</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td><strong>듀얼 위치 모드가 실물에서 돈다.</strong> 넣은 <span
+class="math inline">K</span>가 양팔에 들어간다.</td>
+<td>밀기 기울기 ÷ 넣은 <span class="math inline">K</span>: 3000 단계
+0.82–0.89(직렬 탄성으로 예상 0.85–0.90), 1000은 0.89–0.98 (1절)</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td><strong>중력 보상은 된다.</strong></td>
+<td>j4가 20.3 Nm를 받치는데 정지 오차 0.2 mrad 이하 (1절)</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td><strong>왼팔도 오른팔과 같은 식으로 맞는다.</strong> 11-30 한 팔
+식(관성 feed-forward, 지연 1–2 ms, <span
+class="math inline">\zeta</span> ≈ 0.8–1)이 그대로 맞는다.</td>
+<td>j1–j4 fit 오차 0.41–0.77 mrad. 관성 feed-forward를 빼면 5.4–7.2 mrad
+(2절)</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td><strong>j2·j4 떨림의 원인은 추종기의 50 ms 꺾임이다.</strong></td>
+<td>추종기 B(보간 끔 + 200 Hz 목표)에서 <span
+class="math inline">\tau_J</span> 12–100 Hz가 A의 ×0.08–0.16 (3절)</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td><strong>B가 소리를 줄이지는 않았다.</strong> 귀로는 B가 더 이상한
+진동 소리였다. B는 5 ms 목표 간격 때문에 200 Hz 줄을 만들고, 모터 쪽
+150–250 Hz는 오히려 4–16 % 크다. 소리는 <span
+class="math inline">\tau_J</span>로 판단하면 안 된다.</td>
+<td>4절</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>같은 1 Hz 사인에서 토크 모드(80/4)는 모터 쪽 20–40 Hz가 위치 A의
+1/2–1/4다.</td>
+<td>5절</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>A의 20 Hz 떨림이 마찰을 줄이는 dither로 작용한다. A로 맞춘 동마찰이
+B보다 9–24 % 작다(<span class="math inline">K</span>80).</td>
+<td>2절</td>
+</tr>
+</tbody>
+</table>
+<p><strong>다음:</strong> 추종기 출력 필터(post 50 또는 comb)를
+C++·sim에 같이 넣고 재학습한다. 그다음 실물에서 <span
+class="math inline">\tau_J</span> 12–100 Hz, 모터 쪽 가속도 150–500 Hz,
+지연을 같이 본다(7절).</p>
+<hr />
+<h2 id="0-데이터와-방법">0. 데이터와 방법</h2>
+<table>
+<thead>
+<tr class="header">
+<th>항목</th>
+<th>값</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>데이터</td>
+<td><code>data/robot_261201/posK_dual_probe_runs/</code> (probe CSV,
+bag), <code>data/robot_261201/ros_logs/</code></td>
+</tr>
+<tr class="even">
+<td>자세·EE</td>
+<td>11-26 R0, 판 EE(Desk 0.1324 kg), Husky 장착</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">K</span></td>
+<td>기본(3000/3000/3000/2500/2500/2000/2000), 1000, 300, 80</td>
+</tr>
+<tr class="even">
+<td>시험</td>
+<td>유지 10 s, 손으로 밀기 30 s, 계단 ±0.02/0.05 rad, 사인 ±0.05 rad
+0.5/1/2 Hz(팔마다 7관절), 추종기 B 1 Hz(j2·j4, <span
+class="math inline">K</span>1000·80)</td>
+</tr>
+<tr class="odd">
+<td>분석에 쓴 시험</td>
+<td>같은 이름이 여러 번이면 마지막 것. 16:41–16:49 첫 시도는 통신 위반
+뒤 재시작 반복으로 멈췄고, 수정 빌드로 17:14부터 끝까지 다시 했다(절차
+문서 "문제 생길 때")</td>
+</tr>
+<tr class="even">
+<td>세션 상태</td>
+<td>시험 34개 모두 completed. 시험 구간의 로봇 시간 끊김·debug 손실 0,
+<span class="math inline">q_d</span>에 2 tick 전 명령이 보인 비율
+99.6–100 %. 통신 위반 reflex 3번(17:20, 17:43, 17:52)은 시험 기록이 끝난
+뒤였고 재시작 복구는 정상이었다</td>
+</tr>
+</tbody>
+</table>
+<p>스크립트(dual_fr3_lab <code>scripts/tools/fr3_response/</code>):</p>
+<ol type="1">
+<li><code>extract_dual_k.py</code>: bag → npz</li>
+<li><code>hold_push_dual_k.py</code>: 1절</li>
+<li><code>fit_dual_k.py</code>, <code>b_resid_dual_k.py</code>: 2절</li>
+<li><code>ab_tracker.py</code>, <code>sound_ab.py</code>,
+<code>torque_vs_position_sound.py</code>: 3–5절</li>
+<li><code>tracking_dual_k.py</code>: 6절</li>
+</ol>
+<h2 id="1-유지와-밀기">1. 유지와 밀기</h2>
+<p><strong>유지</strong> (12–100 Hz 바닥은 가만히 있을 때의 <span
+class="math inline">\tau_J</span>, 사인 떨림과 비교용)</p>
+<table>
+<thead>
+<tr class="header">
+<th><span class="math inline">K</span></th>
+<th>팔</th>
+<th><span class="math inline">\tau_J</span> j2 / j4 [Nm]</th>
+<th>정지 오차 <span class="math inline">q_d - q</span> j2 / j4
+[mrad]</th>
+<th><span class="math inline">\tau_J</span> 12–100 Hz 바닥 j1–j4
+[Nm]</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>기본</td>
+<td>왼 / 오른</td>
+<td>−2.43 / +20.33, −2.16 / +20.23</td>
+<td>−0.08 / +0.04, −0.04 / +0.05</td>
+<td>0.011–0.017</td>
+</tr>
+<tr class="even">
+<td>1000</td>
+<td>왼 / 오른</td>
+<td>−2.52 / +20.39, −2.18 / +20.28</td>
+<td>−0.42 / +0.10, −0.08 / +0.15</td>
+<td>0.011–0.018</td>
+</tr>
+<tr class="odd">
+<td>300</td>
+<td>왼 / 오른</td>
+<td>−2.60 / +20.44, −2.13 / +20.20</td>
+<td>−0.27 / +0.04, −0.01 / +0.19</td>
+<td>0.010–0.017</td>
+</tr>
+<tr class="even">
+<td>80</td>
+<td>왼 / 오른</td>
+<td>−1.62 / +20.31, −2.29 / +20.23</td>
+<td>−0.01 / 0.00, 0.00 / 0.00</td>
+<td>0.010–0.015</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>j4는 20.2–20.4 Nm를 받친다. 보상이 없으면 <span
+class="math inline">K</span>80에서 0.25 rad 처질 토크인데, 정지 오차는
+0.2 mrad 이하다. Franka 중력 보상이 된다.</li>
+<li>가만히 있을 때 <span class="math inline">\tau_J</span> 12–100 Hz는
+0.01–0.02 Nm다. 사인 A의 떨림(1.3–2.1 Nm, 3절)은 이보다 100배 크다.</li>
+</ul>
+<p><strong>밀기</strong> (정지 구간에서 외력 토크 <span
+class="math inline">\tau_{\text{ext}}</span> 대 <span
+class="math inline">q_d - q</span>의 기울기 ÷ 넣은 <span
+class="math inline">K</span>)</p>
+<table>
+<thead>
+<tr class="header">
+<th><span class="math inline">K</span></th>
+<th>왼팔 j1–j4</th>
+<th>오른팔 j1–j4</th>
+<th>예상 (<span class="math inline">K_{\text{eff}}/K</span>, 직렬
+탄성)</th>
+<th><span class="math inline">R^2</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>기본</td>
+<td>0.84 / 0.86 / 0.84 / 0.89</td>
+<td>0.84 / 0.86 / 0.83 / 0.86</td>
+<td>0.88 / 0.88 / 0.88 / 0.90</td>
+<td>0.99</td>
+</tr>
+<tr class="even">
+<td>1000</td>
+<td>0.91 / 0.96 / 0.93 / 0.98</td>
+<td>0.91 / 0.94 / 0.92 / 0.92</td>
+<td>0.96</td>
+<td>0.94–0.99</td>
+</tr>
+<tr class="odd">
+<td>300</td>
+<td>0.98 / 0.90 / 0.99 / 0.94</td>
+<td>0.87 / 0.85 / 0.92 / 0.89</td>
+<td>0.99</td>
+<td>0.92–0.96</td>
+</tr>
+<tr class="even">
+<td>80</td>
+<td>0.76 / 0.50 / 0.81 / 0.66</td>
+<td>0.68 / 0.62 / 0.66 / 0.64</td>
+<td>1.00</td>
+<td>0.66–0.89</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>예상은 넣은 <span class="math inline">K</span>와 관절 쪽 탄성 <span
+class="math inline">k_s</span>(j1–j4 22,600 Nm/rad)의 직렬 <span
+class="math inline">K k_s/(K + k_s)</span>를 <span
+class="math inline">K</span>로 나눈 것이다(11-30 한 팔 결과).</li>
+<li>기본·1000은 예상과 6 % 안이다. 양팔이 같다.</li>
+<li>300은 오른팔이 7–14 % 작다. 80은 마찰 때문에 흩어진다(<span
+class="math inline">R^2</span> 0.66–0.89). 11-30 한 팔도 같았다.</li>
+</ul>
+<h2 id="2-한-관절-식-fit-양팔">2. 한 관절 식 fit (양팔)</h2>
+<p>11-30 한 팔과 같은 식이다(dual_fr3_lab
+<code>docs/dual_fr3_joint_dynamics.md</code> 5.2절).</p>
+<p><span class="math display">
+I\ddot q = K_{\text{eff}}\big(q_d(t - L) - q\big) - D\dot q + \alpha\,
+I\,\ddot q_d - \text{마찰} + b,\qquad D = 2\zeta\sqrt{K_{\text{eff}} I}
+</span></p>
+<ul>
+<li>맞춘 창: 계단(±0.02, ±0.05)과 사인 0.5/1/2 Hz(<span
+class="math inline">K</span>1000·300·80), 작은 계단(j4, 기본 <span
+class="math inline">K</span>)</li>
+<li>추종기 B 창은 맞추는 데 쓰지 않고 검증에만 썼다.</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>관절</th>
+<th><span class="math inline">L</span></th>
+<th><span class="math inline">\alpha</span></th>
+<th><span class="math inline">F_d</span> [Nm]</th>
+<th><span class="math inline">b</span> [Nm]</th>
+<th><span class="math inline">\zeta</span></th>
+<th>오차 [mrad]</th>
+<th><span class="math inline">\alpha</span> = 0이면</th>
+<th>11-30 한 팔 (오른)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>왼 j1</td>
+<td>2 ms</td>
+<td>1.01</td>
+<td>0.79</td>
+<td>−0.02</td>
+<td>0.78</td>
+<td>0.64</td>
+<td>5.36</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>왼 j2</td>
+<td>1 ms</td>
+<td>0.95</td>
+<td>0.79</td>
+<td>+0.46</td>
+<td>0.88</td>
+<td>0.61</td>
+<td>7.18</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>왼 j3</td>
+<td>2 ms</td>
+<td>0.94</td>
+<td>0.80</td>
+<td>+0.14</td>
+<td>0.98</td>
+<td>0.69</td>
+<td>5.43</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>왼 j4</td>
+<td>1 ms</td>
+<td>0.95</td>
+<td>1.00</td>
+<td>−0.41</td>
+<td>0.81</td>
+<td>0.45</td>
+<td>5.63</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>오른 j1</td>
+<td>2 ms</td>
+<td>1.01</td>
+<td>0.74</td>
+<td>−0.05</td>
+<td>0.76</td>
+<td>0.59</td>
+<td>5.58</td>
+<td>0.53</td>
+</tr>
+<tr class="even">
+<td>오른 j2</td>
+<td>1 ms</td>
+<td>0.95</td>
+<td>0.72</td>
+<td>+0.11</td>
+<td>1.01</td>
+<td>0.69</td>
+<td>7.07</td>
+<td>0.72</td>
+</tr>
+<tr class="odd">
+<td>오른 j3</td>
+<td>2 ms</td>
+<td>0.95</td>
+<td>0.90</td>
+<td>−0.04</td>
+<td>0.89</td>
+<td>0.77</td>
+<td>5.52</td>
+<td>1.06</td>
+</tr>
+<tr class="even">
+<td>오른 j4</td>
+<td>2 ms</td>
+<td>0.97</td>
+<td>0.78</td>
+<td>−0.31</td>
+<td>0.86</td>
+<td>0.41</td>
+<td>5.70</td>
+<td>0.45</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><span class="math inline">\alpha</span>(관성 feed-forward 비율)가
+0.94–1.01이다. Franka가 명령 가속도 <span class="math inline">\ddot
+q_d</span>를 거의 그대로 토크로 낸다. 빼면 오차가 7–14배다. 3절의 떨림이
+<span class="math inline">K</span>와 무관한 이유가 이것이다.</li>
+<li>왼팔과 오른팔의 차이는 하중 잔차 <span
+class="math inline">b</span>(j2 +0.46 대 +0.11 Nm)와 j4 동마찰(1.00 대
+0.78 Nm) 정도다.</li>
+<li>정지마찰 <span class="math inline">F_s</span>는 이 데이터로 정해지지
+않는다. 같은 fit을 다시 돌리면 0.9–2.3 Nm로 바뀌고 오차는 같다.</li>
+</ul>
+<p><strong>추종기 B 창으로 검증</strong> (맞추는 데 안 쓴 창)</p>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th><span class="math inline">K</span>1000</th>
+<th><span class="math inline">K</span>80</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>A 창 오차 (1 Hz 사인)</td>
+<td>0.11–0.18 mrad</td>
+<td>0.71–1.14 mrad</td>
+</tr>
+<tr class="even">
+<td>B 창 오차</td>
+<td>0.13–0.25 mrad</td>
+<td>1.80–2.95 mrad</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><span class="math inline">K</span>1000에서는 B도 맞는다. <span
+class="math inline">K</span>80에서는 B 오차가 A의 2–3배다.</li>
+<li>같은 창에서 마찰만 다시 맞추면(나머지 고정) <span
+class="math inline">K</span>80 동마찰이 A 0.86–1.10 Nm, B 1.01–1.21
+Nm다. A로 맞춘 동마찰이 9–24 % 작다.</li>
+<li>A에는 20 Hz 떨림이 있고 B에는 없다. A의 떨림이 마찰을 깎는 dither로
+작용한 것으로 본다. 실측 추종 오차도 <span
+class="math inline">K</span>80에서 B가 A보다 10–29 % 크다(3절 표).</li>
+<li>그래서 지금 식의 마찰은 A(떨리는 추종기) 기준이다. 추종기를 매끄럽게
+바꾸면 <span class="math inline">K</span>80의 마찰 오차가 커진다.</li>
+</ul>
+<h2 id="3-추종기-ab-떨림">3. 추종기 A/B: 떨림</h2>
+<ul>
+<li>A = 지금 추종기(20 Hz 목표 + 50 ms 직선 + 속도 feed-forward).</li>
+<li>B = <code>interpolate</code> false + 목표 200 Hz. 꺾임이 5 ms
+간격으로 잘게 나뉘어 20 Hz 펄스가 없다. 원인 확인용이고 정책용이
+아니다.</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>1 Hz 사인 ±0.05 rad</th>
+<th><span class="math inline">\tau_J</span> 12–100 Hz A → B [Nm]</th>
+<th>측정 가속도 12–100 Hz [rad/s²]</th>
+<th>명령 <span class="math inline">\ddot q_d</span> 12–100 Hz</th>
+<th>지연 (목표 → <span class="math inline">q</span>)</th>
+<th>추종 오차 RMS [mrad]</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">K</span>1000 오른 j2</td>
+<td>1.44 → 0.23 (×0.16)</td>
+<td>3.15 → 0.38</td>
+<td>1.47 → 0.03</td>
+<td>36 → 60 ms</td>
+<td>1.13 → 1.28</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">K</span>1000 오른 j4</td>
+<td>1.31 → 0.18 (×0.14)</td>
+<td>1.58 → 0.44</td>
+<td>1.46 → 0.03</td>
+<td>38 → 60 ms</td>
+<td>1.33 → 1.36</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">K</span>1000 왼 j2</td>
+<td>1.43 → 0.20 (×0.14)</td>
+<td>3.17 → 0.46</td>
+<td>1.46 → 0.11</td>
+<td>38 → 61 ms</td>
+<td>1.34 → 1.50</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">K</span>1000 왼 j4</td>
+<td>1.37 → 0.20 (×0.14)</td>
+<td>1.41 → 0.41</td>
+<td>1.46 → 0.10</td>
+<td>37 → 61 ms</td>
+<td>1.57 → 1.57</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">K</span>80 오른 j2</td>
+<td>2.05 → 0.19 (×0.09)</td>
+<td>4.38 → 0.41</td>
+<td>1.46 → 0.02</td>
+<td>37 → 59 ms</td>
+<td>5.63 → 7.27</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">K</span>80 오른 j4</td>
+<td>1.97 → 0.16 (×0.08)</td>
+<td>2.09 → 0.30</td>
+<td>1.46 → 0.01</td>
+<td>53 → 80 ms</td>
+<td>8.73 → 9.94</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">K</span>80 왼 j2</td>
+<td>2.04 → 0.18 (×0.09)</td>
+<td>4.39 → 0.38</td>
+<td>1.47 → 0.02</td>
+<td>38 → 61 ms</td>
+<td>9.09 → 10.27</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">K</span>80 왼 j4</td>
+<td>1.95 → 0.16 (×0.08)</td>
+<td>1.87 → 0.27</td>
+<td>1.46 → 0.02</td>
+<td>58 → 82 ms</td>
+<td>10.83 → 11.92</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>판정 기준(절차 문서: B가 A의 1/3 아래)을 넘어 1/6–1/12다. <strong>50
+ms 꺾임이 원인이다.</strong></li>
+<li>11-30 한 팔 데이터로 한 예상(A 1.78 → B 0.2 Nm, <span
+class="math inline">K</span>80)과 맞는다.</li>
+<li>B의 지연이 22–27 ms 더 길다. B에는 기준선과 속도 feed-forward가
+없어서 비례 이득(<span class="math inline">w_p</span> 20/s)만으로
+따라가고, 그 지연이 <span class="math inline">1/w_p</span> = 50 ms이기
+때문이다.</li>
+<li>B의 목표 간격은 5 ms였다(800개 중 796개).</li>
+</ul>
+<p><img src="figures/fr3_posk_tracker_anatomy.png"
+alt="A와 B: 목표·추종기 기준·로봇 q_d·측정 q, q_d 속도·가속도, τ_J (K1000 오른팔 j2, 0.3 s)" /></p>
+<p><img src="figures/fr3_posk_ab_tracker.png"
+alt="A 대 B: τ_J 12–100 Hz 대역 RMS (팔·관절·K), τ_J 스펙트럼, 고역 τ_J와 ddq_d" /></p>
+<h2 id="4-추종기-ab-소리-모터-쪽">4. 추종기 A/B: 소리 (모터 쪽)</h2>
+<p><span class="math inline">K</span>1000 오른팔 j2, 1 Hz 사인 정상
+구간, 대역 RMS, A → B:</p>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>15–30 Hz</th>
+<th>30–150 Hz</th>
+<th>150–250 Hz</th>
+<th>250–495 Hz</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>명령 <span class="math inline">\ddot q_d</span> [rad/s²]</td>
+<td>1.16 → 0.02</td>
+<td>0.89 → 0.04</td>
+<td><strong>0.27 → 0.44</strong></td>
+<td>0.18 → 0.27</td>
+</tr>
+<tr class="even">
+<td>모터 쪽 가속도 <span class="math inline">d\dot\theta/dt</span>
+[rad/s²]</td>
+<td>2.34 → 0.29</td>
+<td>7.16 → 2.29</td>
+<td><strong>5.10 → 5.93</strong></td>
+<td>4.67 → 4.54</td>
+</tr>
+<tr class="odd">
+<td>링크 가속도 [rad/s²]</td>
+<td>1.79 → 0.23</td>
+<td>2.53 → 0.37</td>
+<td>0.39 → 0.40</td>
+<td>0.32 → 0.35</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\tau_J</span> [Nm]</td>
+<td>1.28 → 0.21</td>
+<td>0.55 → 0.06</td>
+<td>0.032 → 0.041</td>
+<td>0.022 → 0.023</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>다른 관절도 같다. 모터 쪽 150–250 Hz는 왼 j2 5.42 → 5.84, 오른 j4
+4.58 → 4.91, 왼 j4 4.94 → 5.13이다. 250–495 Hz는 왼 j2 5.07 → 6.23, 왼
+j4 4.38 → 5.73으로 커진다.</li>
+<li>150 Hz 위는 링크 쪽(<span class="math inline">\tau_J</span>, 링크
+가속도)으로는 거의 안 보인다. 감속기가 모터 쪽 진동을 링크로 잘 넘기지
+않기 때문으로 본다.</li>
+<li>귀로 들은 것(12-01): B가 A보다 더 이상한 진동 소리였다. 위 표의 모터
+쪽 150 Hz 위 성분, 그리고 5절의 200 Hz 줄과 맞는다.</li>
+<li>소리는 모터 쪽에서 난다. <strong>다음 실물 시험에서 소리를
+비교하려면 모터 쪽 가속도(<span class="math inline">\theta</span>의 2차
+미분) 150–500 Hz를 같이 본다.</strong> <span
+class="math inline">\tau_J</span> 12–100 Hz만 보면 B가 훨씬 좋아
+보인다.</li>
+</ul>
+<p><img src="figures/fr3_posk_sound_ab.png"
+alt="A 대 B 스펙트럼: q_d 가속도, 모터 쪽 가속도, τ_J (K1000 오른팔 j2)" /></p>
+<h2 id="5-토크-모드와-비교">5. 토크 모드와 비교</h2>
+<p>11-26 토크 모드 <code>r0_P</code>(Kp 80 / Kd 4, 같은 R0 자세)의 같은
+1 Hz 사인. 토크 모드는 20 Hz 계단 목표를 그대로 1 kHz PD에 넣는다.
+오른팔 j2의 20 / 40 / 100 / 200 Hz 줄 크기다.</p>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>토크 80/4</th>
+<th>위치 <span class="math inline">K</span>1000 A</th>
+<th>위치 <span class="math inline">K</span>1000 B</th>
+<th>위치 <span class="math inline">K</span>80 A</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>모터 쪽 가속도 [rad/s²]</td>
+<td>1.16 / 0.97 / 0.89 / 0.90</td>
+<td>2.35 / 3.46 / 2.34 / 1.25</td>
+<td>0.16 / 0.26 / 0.63 / <strong>3.60</strong></td>
+<td>3.24 / 4.68 / 2.24 / 1.06</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\tau_J</span> [Nm]</td>
+<td>0.41 / 0.11 / 0.02 / 0.006</td>
+<td>1.26 / 0.38 / 0.08 / 0.012</td>
+<td>0.16 / 0.02 / 0.016 / 0.037</td>
+<td>1.85 / 0.54 / 0.06 / 0.007</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>토크 모드도 20 Hz 계단이지만 모터 쪽 20–40 Hz가 위치 A의
+1/2–1/4이고, <span class="math inline">\tau_J</span> 20 Hz는 1/3이다.
+약한 PD와 팔 관성이 저역통과 필터 역할을 한다.</li>
+<li>B는 20–100 Hz가 토크 모드보다도 작지만, 200 Hz 줄은 토크 모드의
+4배다.</li>
+</ul>
+<h2 id="6-위치-모드-k-대-토크-모드-추종">6. 위치 모드 <span
+class="math inline">K</span> 대 토크 모드: 추종</h2>
+<p>같은 R0 자세·같은 probe 목표, 양팔 중앙값. 사인 지연은 이상적인 사인
+대비다(20 Hz 유지 25 ms 포함).</p>
+<table>
+<thead>
+<tr class="header">
+<th>j2</th>
+<th>0.05 rad 계단 <span class="math inline">t_{90}</span></th>
+<th>overshoot</th>
+<th>끝 오차</th>
+<th>0.5 Hz 사인 이득 / 지연</th>
+<th>1 Hz</th>
+<th>2 Hz</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>토크 80/4 (11-26)</td>
+<td>281 ms</td>
+<td>25 %</td>
+<td>−3.5 mrad</td>
+<td>1.15 / 165 ms</td>
+<td>1.66 / 246 ms</td>
+<td>0.32 / 223 ms</td>
+</tr>
+<tr class="even">
+<td>위치 <span class="math inline">K</span>80</td>
+<td>178 ms</td>
+<td>−8 % (못 미침)</td>
+<td>4.3 mrad</td>
+<td>0.85 / 101 ms</td>
+<td>0.85 / 59 ms</td>
+<td>0.99 / 60 ms</td>
+</tr>
+<tr class="odd">
+<td>위치 <span class="math inline">K</span>300</td>
+<td>177 ms</td>
+<td>−0.7 %</td>
+<td>0.5 mrad</td>
+<td>0.98 / 69 ms</td>
+<td>0.98 / 62 ms</td>
+<td>1.04 / 65 ms</td>
+</tr>
+<tr class="even">
+<td>위치 <span class="math inline">K</span>1000</td>
+<td>157 ms</td>
+<td>0.3 %</td>
+<td>0.2 mrad</td>
+<td>1.00 / 59 ms</td>
+<td>1.01 / 57 ms</td>
+<td>1.10 / 63 ms</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>위치 모드는 주파수가 바뀌어도 이득·지연이 거의 일정하다. 토크 모드는
+1 Hz 근처에서 1.66배로 커지고 2 Hz는 못 따라간다.</li>
+<li><span class="math inline">K</span>80의 약점은 지연이 아니라
+마찰이다. 계단의 9 %를 못 가고, 0.5 Hz 사인 이득이 0.85다.</li>
+</ul>
+<p><img src="figures/fr3_posk_tracking_summary.png"
+alt="위치 모드 K 80/300/1000 대 토크 모드 80/4: 계단 t50·t90, 끝 오차, 사인 이득·지연 (j1–j4, 양팔)" /></p>
+<h2 id="7-다음-실물-시험에서-볼-것">7. 다음 실물 시험에서 볼 것</h2>
+<p>후보는 추종기 출력 필터다(dual_fr3_lab
+<code>docs/dual_fr3_joint_dynamics.md</code> 5.6절, 예측만 했고 켜 본 적
+없음).</p>
+<table>
+<thead>
+<tr class="header">
+<th>후보</th>
+<th>예측 <span class="math inline">\tau_J</span> 떨림 (지금 대비)</th>
+<th>지연</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>post 50 (출력 50 ms 이동평균)</td>
+<td>사인 −96 %, 실물 박스 목표 −77 %</td>
+<td>+24 ms</td>
+</tr>
+<tr class="even">
+<td>comb 0/25 + 0/13 (<span class="math inline">\tfrac14</span>(지금 +
+13 / 25 / 38 ms 전))</td>
+<td>사인 −91 %, 박스 −72 %</td>
+<td>+19 ms</td>
+</tr>
+</tbody>
+</table>
+<p><strong>순서</strong></p>
+<ol type="1">
+<li>C++ 추종기에 출력 필터를 넣는다. 시작과 다시 맞추기 때 필터 버퍼를
+지금 궤적(<span class="math inline">q_d</span>)으로 채워야 한다. 안
+채우면 처음 수십 ms에 가속도 한계를 넘는다(comb 모사에서 10.9
+rad/s²).</li>
+<li>sim에서 같은 필터를 켜고(<code>position_smoothing</code>) 위치
+정책을 다시 학습한다. 학습된 정책에 켜기만 하면 지연 때문에 성공률이
+떨어진다(lab <code>docs/box_delay_ablation_results.md</code> §4.9: 93 →
+81 %).</li>
+<li>실물에서 이 문서의 시험(1 Hz 사인, j2·j4, <span
+class="math inline">K</span> 2개)을 A, 필터로 반복한다.</li>
+</ol>
+<p><strong>볼 지표</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>지표</th>
+<th>무엇을 보나</th>
+<th>이번 값 (A, <span class="math inline">K</span>1000 오른 j2)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\tau_J</span> 12–100 Hz RMS</td>
+<td>떨림</td>
+<td>1.44 Nm</td>
+</tr>
+<tr class="even">
+<td>모터 쪽 가속도 150–250, 250–495 Hz RMS</td>
+<td>소리</td>
+<td>5.10, 4.67 rad/s²</td>
+</tr>
+<tr class="odd">
+<td>지연 (목표 → <span class="math inline">q</span>)</td>
+<td>정책이 느끼는 지연</td>
+<td>36 ms</td>
+</tr>
+<tr class="even">
+<td>추종 오차 RMS (<span class="math inline">K</span>80)</td>
+<td>마찰 (dither가 없어지면 커짐)</td>
+<td>5.63 mrad</td>
+</tr>
+<tr class="odd">
+<td>T1 로그 limitRate 경고, reflex</td>
+<td>명령 한계</td>
+<td>(T1 로그로 확인)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>귀로 듣는 비교도 기록 표 "소리" 칸에 같이 적는다. 이번에는 말로만
+남았다(B가 더 이상한 진동 소리).</li>
+</ul>
+</main>
+</body>
+</html>
