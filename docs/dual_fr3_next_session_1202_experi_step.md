@@ -1,9 +1,10 @@
-# 다음 실물 세션 (12-02 작성): 위치 모드 출력 필터 첫 시험, 토크 정책 비교 채우기, base 수평
+# 다음 실물 세션 (12-02 작성): 위치 모드 출력 필터 첫 시험, 토크 정책 비교 채우기, base 수평, 토크 PD 게인 probe
 
 12-02에 바뀐 것:
 - **C++ 추종기 출력 필터** (`joint_command_tracker.hpp`): 파라미터 `policy_position_tracker.output_filter`. 값은 `off`, `post50`, `comb25_13`이고 기본은 `off`다. 기본값이면 지금과 똑같이 움직인다.
 - **새 토크 모드 정책 SysID3 s43** (`models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid3_s43_model5999.npz`).
 - **K 300/100 확인 (2-3, 12-02 논의로 추가):** 4090이 재학습한 위치 정책이 sim에서 판을 세게 눌렀다(post50, 판 88 N, j6가 12 Nm 한계에 붙음). 그래서 K를 낮춘 재학습도 같이 한다(4절). 손목 K 100은 실물에서 처음 쓰는 조합이라, 정책 전에 probe로 먼저 본다.
+- **토크 PD 게인 파라미터 (5절, 12-02 두 번째 커밋):** `policy_torque_pd.kp` / `kd`. 기본은 80 / 4로 지금과 똑같다. 게인 probe(5절)에서만 바꾼다. 오늘 못 하면 다음 세션에 한다.
 
 필터를 넣은 이유는 dual_fr3_lab `docs/dual_fr3_joint_dynamics.md` 5.5·5.6절과 이 저장소 `docs/fr3_position_stiffness_K_dual_results.md`에 있다. 짧게 말하면 이렇다.
 - 위치 모드 떨림은 추종기의 50 ms 꺾임이 만든다. 이 꺾임이 q_d에 20 Hz 성분으로 들어가고, Franka 관성 feed-forward가 그것을 그대로 관절 토크로 보낸다.
@@ -19,6 +20,7 @@
 | 2-3 | K 300/100: 유지·밀기·계단, 필터 `off` / `post50` 사인 | 위치 | 30분 |
 | 3 | 토크 정책 비교 채우기: SysID3 s43 10회 + 모자란 회차 | 토크 | 1.5–2시간 |
 | 4 | (4090 재학습 뒤) 위치 모드 정책 ①②③ 중 고른 것 + `post50` | 위치 | 나중 |
+| 5 | (다음 세션) 토크 PD 게인 probe: Kp 80 / 150 / 300 × Kd (지금과 같은 감쇠, ζ 0.7), 오른팔 j1–4 | 토크 | 35분 |
 
 2번은 정책 없이 probe만 쓴다. 그래서 재학습을 기다리지 않고 실물 떨림이 예측만큼 줄어드는지 먼저 본다.
 
@@ -331,11 +333,137 @@ ros2 launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py \
 2. K가 낮은 정책부터 한다. 잘못 부딪혀도 힘이 작다.
 3. 그날 처음 띄우는 정책은 `shadow_mode:=true`로 한 번 해 본다. 그다음 박스로 10회를 한다. 판정은 토크 비교와 같다.
 
+## 5. (다음 세션) 토크 PD 게인 probe (약 35분)
+
+토크 모드의 관절 PD는 Kp 80 / Kd 4다(τ = Kp(q_t − q) − Kd q̇, 87 / 12 Nm 제한, 1 Nm/tick). 이 게인에서 관절 응답은 f_n 약 1.1 Hz인 2차 저역통과다. 그래서 추종이 늦다(0.5 Hz 사인 지연 약 139 ms).
+
+Kp를 올리면 추종이 빨라진다. dual_fr3_lab sim sweep(`docs/dual_fr3_joint_dynamics.md` 4.1절)은 11-17 실물 probe 명령을 Isaac에 다시 넣어 예측을 냈다. 이 예측이 실물에서도 맞는지, 정책을 다시 학습하기 전에 probe로 먼저 본다.
+- **정책은 이 절에서 돌리지 않는다.** 모든 토크 정책은 80 / 4로 학습했다.
+- 같은 날 80 / 4를 기준으로 먼저 잰다. 11-17과 자세가 달라서(지금은 R0), 판정은 80 / 4 대비 비율로 한다.
+
+**게인 세트** (dual_fr3_lab `scripts/tools/fr3_response/gain_sets.json`):
+- "같은 감쇠": Kd ∝ √Kp. 지금(80 / 4)과 ζ가 같다(j2 약 0.17).
+- "ζ 0.7": 관절마다 관성에 맞춰 ζ 0.7로 맞춘 Kd다.
+- 감쇠가 큰 ζ 0.7을 같은 Kp에서 먼저 한다.
+
+| 순서 | label `<L>` | Kp | Kd (j1 … j7) |
+|---|---|---|---|
+| 1 | `dTkp80_R` | 80 | `[4.0]` (지금 그대로) |
+| 2 | `dTkp150z07_R` | 150 | `[13.2, 21.84, 16.75, 16.91, 5.84, 6.23, 4.27]` |
+| 3 | `dTkp150s_R` | 150 | `[5.48]` |
+| 4 | `dTkp300z07_R` | 300 | `[19.18, 31.26, 24.22, 24.39, 8.26, 8.81, 6.05]` |
+| 5 | `dTkp300s_R` | 300 | `[7.75]` |
+
+### 5-1. T1과 자세
+
+듀얼 K 문서(`fr3_position_stiffness_K_dual_experi_step.md`) 1-1을 그대로 한다. 토크 모드 T1, 양팔 임계값, R0 순서다. **다만 R0에 간 뒤 T1을 끄지 않는다.** 이 절은 토크 모드 T1 그대로 쓴다.
+
+컨트롤러 이름을 확인한다(T2).
+```bash
+ros2 node list | grep action_controller
+```
+→ `/dual_fr3_action_controller`. 아래에서 `C`로 쓴다.
+
+### 5-2. 세트마다 (5번, 세트마다 약 4분)
+
+**① 게인 넣기** (T2): Kp와 Kd를 위 표에서 가져온다. 예는 2번 세트다.
+```bash
+C=/dual_fr3_action_controller
+ros2 param set $C policy_torque_pd.kp "[150.0]"
+ros2 param set $C policy_torque_pd.kd "[13.2, 21.84, 16.75, 16.91, 5.84, 6.23, 4.27]"
+ros2 param get $C policy_torque_pd.kp
+ros2 param get $C policy_torque_pd.kd
+```
+- 값은 1개(일곱 관절 모두) 또는 7개(j1 … j7)다. 양팔에 같은 값이 들어간다.
+- **소수점을 꼭 쓴다.** `[150]`처럼 정수로 주면 타입이 달라 `Set parameter failed`가 난다.
+- 범위는 Kp (0, 600], Kd [0, 60]이다. 밖이면 goal이 거부된다.
+- 파라미터는 goal을 받을 때마다 읽는다. probe를 시작하기 전에만 바꾸면 된다.
+
+**② T3 bag**
+```bash
+mkdir -p ~/jw_ws/bags/torqueKp_dual && ros2 bag record -o ~/jw_ws/bags/torqueKp_dual/<L>_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state \
+  /policy_joint_command /rosout
+```
+
+**③ T4 probe**: `<L>`과 notes의 게인만 바꾼다.
+```bash
+ros2 launch fr3_husky_nn_policy fr3_command_response_probe.launch.py robot:=dual launch_controller:=false command_interface:=effort \
+  dry_run:=false label:=<L> excite_arm:=right tests:="[step, sine]" joints:="[1, 2, 3, 4]" \
+  "notes:=dual on Husky, plate EE 0.1324 kg, pose R0, torque PD kp 150 kd z07"
+```
+- 계단 ±0.02 / 0.05 / 0.10 rad, 사인 0.5 / 1 / 2 / 3 Hz(진폭 0.05 rad)는 probe 기본값이다. 11-17 probe(sim sweep의 입력)와 같다.
+- j1–4만 한다. sim 예측도 j1–4 평균이고, 손목은 Kp 150부터 12 Nm 한계에 붙는다.
+
+**④ T2 시작**
+```bash
+ros2 service call /fr3_command_response_probe/start_probe std_srvs/srv/Trigger {}
+```
+- T1의 goal 시작 로그에서 게인을 확인한다.
+  - 80 / 4: `torque PD kp=[80, 80, …] kd=[4, 4, …] (default, = policy training)`
+  - 그 밖: WARN `torque PD kp=[…] kd=[…] differs from the policy training gains 80 / 4: gain probe only`
+  - ①에서 넣은 값과 다르면 T2에서 정지하고 ①부터 다시 한다. 정지 명령은 `ros2 service call /fr3_command_response_probe/stop_probe std_srvs/srv/Trigger {}`이다.
+- home에서 오래 멈춰 있으면(`home` timeout) `ros2 param set /fr3_command_response_probe home_position_tolerance_rad 0.025`를 넣고 다시 시작한다.
+- 계단 뒤 흔들림과 소리를 본다.
+  - "같은 감쇠" 세트는 sim에서도 0.1 rad 계단에 overshoot 24–27 %가 난다. 그 정도는 예상한 것이다.
+  - 계단 뒤 두 번 넘게 흔들리거나, 윙 소리(Kd가 큰 ζ 0.7 세트에서 속도 잡음)가 나면 그 세트를 멈춘다. 더 높은 Kp로는 가지 않는다.
+- T4에 `all trials done; q0 is stable`이 나오면 T4 Ctrl+C, T3 Ctrl+C.
+
+**(선택)** 시간이 남으면 고른 세트 하나만 더 한다.
+- 왼팔: `excite_arm:=left`, label `_R` → `_L`
+- 손목: `joints:="[5, 6, 7]"`, label `…_wrist_R`
+
+### 5-3. 되돌리기 (꼭, 정책 전에)
+
+```bash
+ros2 param set $C policy_torque_pd.kp "[80.0]"
+ros2 param set $C policy_torque_pd.kd "[4.0]"
+```
+- 또는 T1을 다시 띄운다(yaml 기본값 80 / 4).
+- 그 뒤 첫 정책의 goal 시작 로그에 `(default, = policy training)`이 있는지 본다. WARN `gain probe only`가 보이면 정책을 바로 멈춘다.
+
+### 5-4. 기록 표와 판정
+
+| 순서 | label | 시각 | 계단 뒤 흔들림·소리 | reflex | 메모 |
+|---|---|---|---|---|---|
+| 1 | `dTkp80_R` | | 기준 | | |
+| 2 | `dTkp150z07_R` | | | | |
+| 3 | `dTkp150s_R` | | | | |
+| 4 | `dTkp300z07_R` | | | | |
+| 5 | `dTkp300s_R` | | | | |
+
+sim 예측(sweep 1 kHz, 식별 plant, j1–4 평균). 괄호는 80 / 4 대비 비율이다.
+
+| 세트 | 추종 RMS [mrad] | 0.5 Hz 사인 지연 [ms] | 0.1 rad 계단 overshoot [%] | 1 Hz 사인 진폭비 |
+|---|---|---|---|---|
+| 80 / 4 | 21.7 | 138 | 19 | 1.26 |
+| 150 ζ 0.7 | 18.2 (0.84) | 157 (1.14) | 1 | 0.87 |
+| 150 같은 감쇠 | 16.6 (0.76) | 81 (0.59) | 24 | 1.32 |
+| 300 ζ 0.7 | 14.8 (0.68) | 104 (0.75) | 3 | 0.96 |
+| 300 같은 감쇠 | 14.1 (0.65) | 48 (0.34) | 27 | 1.15 |
+
+- 11-17 실물 80 / 4는 22.0 mrad, 139 ms, 20 %, 1.30이었다. sim 80 / 4와 맞는다.
+- **sim이 맞으면:** 실물 비율이 위 괄호와 ±0.1 안이다. 그러면 Kp를 올린 정책 재학습의 sim 예측을 믿고 4090에 넘긴다.
+- ζ 0.7은 overshoot가 없어지는 대신 0.5 Hz 지연이 80 / 4보다 크거나 비슷하다. 사인 지연이 오히려 늘었으니, 추종 RMS가 준 것은 주로 계단 overshoot가 없어진 몫이다.
+- 판단에 쓸 것: 같은 감쇠 세트의 흔들림·소리가 견딜 만한지, ζ 0.7의 큰 Kd가 소리를 내는지.
+
+### 5-5. 5070으로 옮기기
+
+2-5의 로봇 PC 명령에 두 줄을 더한다.
+```bash
+$SSH $D mkdir -p $E/torqueKp_dual_probe_runs
+rsync -av --partial --progress -e "$SSH" ~/jw_ws/bags/torqueKp_dual/ $D:/home/dyros/bags/robot_<YYMMDD>/torqueKp_dual/
+rsync -av -e "$SSH" ~/jw_ws/src/fr3_husky/data/command_response/real/<YYMMDD>_*_dual_dTkp* $D:$E/torqueKp_dual_probe_runs/
+```
+- 분석 스크립트는 아직 없다. 데이터가 오면 5070이 만든다. `analyze_gain_sweep.py`의 계단·사인 지표(t90, overshoot, final, 사인 지연·진폭비, 추종 RMS)를 probe run 폴더에 그대로 적용한다.
+
 ## 문제 생길 때
 
 - **`output_filter must be off, post<W> or comb<T1>_<T2>...`로 goal이 거부됨:** 값이 틀렸거나 `off`가 bool로 들어간 것이다. 2-2 ①처럼 `"'off'"`로 다시 넣는다.
 - **필터를 켠 뒤 시작이나 끝에서 튐:** 시작 때와 q_d로 다시 맞출 때 버퍼를 지금 궤적으로 채우게 해 두었다(5070 오프라인 확인: 움직이는 중 다시 맞춰도 명령 가속도 ≤ 8 rad/s²). 튀면 T1 로그와 bag을 남기고 `off`로 되돌린다.
 - **멈출 때 `position brake timeout`:** 필터가 있으면 멈춤 판정이 필터 지연(≤ 50 ms)만큼 늦다. 5070 오프라인에서는 약 0.26 s에 멈췄다(제한 1 s).
+- **`torque PD parameter error` 또는 `policy_torque_pd ...`로 goal이 거부됨 (5절):** 값을 정수로 줬거나, 개수가 1·7이 아니거나, 범위 밖이다. 5-2 ①처럼 소수점을 붙여 다시 넣는다.
+- **정책 시작 로그에 WARN `gain probe only`:** 5절 게인이 남아 있는 것이다. 정책을 멈추고 5-3으로 되돌린다.
 
 ## 변경 (2026-12-02)
 
@@ -359,3 +487,8 @@ ros2 launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py \
   - 2-3을 (선택) K 1000 비교에서 K 300/100 확인(유지·밀기·계단·`off`/`post50` 사인)으로 바꿨다. 2-5 rsync는 `dK*` probe 폴더를 모두 옮긴다.
   - 3절에 조이는 힘 기록을 넣었다(bag에 이미 있음).
   - 4절을 위치 정책 ①②③(K 기본/300·100 × 벌점)으로 다시 썼다. K는 정책마다 맞춘다. 올리지 않는 정책도 적었다.
+- 토크 PD 게인 probe (5절, 두 번째 커밋):
+  - `policy_control_action_server`: double 배열 파라미터 `policy_torque_pd.kp` / `kd`를 추가했다. 1개 또는 7개 값을 받고 양팔에 같게 넣는다. 범위는 Kp (0, 600], Kd [0, 60]이다. effort 경로의 goal을 받을 때 읽는다.
+  - 시작 로그에 게인을 찍는다. 80 / 4가 아니면 WARN `gain probe only`를 낸다.
+  - `config/fr3_ros_controllers.yaml`: 토크 모드 세 곳(`left/right/dual_fr3_action_controller`)에 기본값 80 / 4를 넣었다.
+  - 기본값에서는 전과 똑같이 움직인다. 서버 cpp는 문법 검사(`-fsyntax-only`, jazzy 헤더)만 했다.

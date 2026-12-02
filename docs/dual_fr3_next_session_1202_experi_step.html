@@ -5,7 +5,7 @@
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <title>다음 실물 세션 (12-02 작성): 위치 모드 출력 필터 첫 시험, 토크
-정책 비교 채우기, base 수평</title>
+정책 비교 채우기, base 수평, 토크 PD 게인 probe</title>
   <style>
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
@@ -155,9 +155,9 @@
 <main>
 <p class="src-note">원본: dual_fr3_next_session_1202_experi_step.md (이 html은 scripts/tools/md_to_html.sh로 만든 것)</p>
 <h1
-id="다음-실물-세션-12-02-작성-위치-모드-출력-필터-첫-시험-토크-정책-비교-채우기-base-수평">다음
+id="다음-실물-세션-12-02-작성-위치-모드-출력-필터-첫-시험-토크-정책-비교-채우기-base-수평-토크-pd-게인-probe">다음
 실물 세션 (12-02 작성): 위치 모드 출력 필터 첫 시험, 토크 정책 비교
-채우기, base 수평</h1>
+채우기, base 수평, 토크 PD 게인 probe</h1>
 <p>12-02에 바뀐 것:</p>
 <ul>
 <li><strong>C++ 추종기 출력 필터</strong>
@@ -171,6 +171,10 @@ id="다음-실물-세션-12-02-작성-위치-모드-출력-필터-첫-시험-토
 재학습한 위치 정책이 sim에서 판을 세게 눌렀다(post50, 판 88 N, j6가 12
 Nm 한계에 붙음). 그래서 K를 낮춘 재학습도 같이 한다(4절). 손목 K 100은
 실물에서 처음 쓰는 조합이라, 정책 전에 probe로 먼저 본다.</li>
+<li><strong>토크 PD 게인 파라미터 (5절, 12-02 두 번째 커밋):</strong>
+<code>policy_torque_pd.kp</code> / <code>kd</code>. 기본은 80 / 4로
+지금과 똑같다. 게인 probe(5절)에서만 바꾼다. 오늘 못 하면 다음 세션에
+한다.</li>
 </ul>
 <p>필터를 넣은 이유는 dual_fr3_lab
 <code>docs/dual_fr3_joint_dynamics.md</code> 5.5·5.6절과 이 저장소
@@ -233,6 +237,13 @@ ms 늦어진다.</li>
 <code>post50</code></td>
 <td>위치</td>
 <td>나중</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>(다음 세션) 토크 PD 게인 probe: Kp 80 / 150 / 300 × Kd (지금과 같은
+감쇠, ζ 0.7), 오른팔 j1–4</td>
+<td>토크</td>
+<td>35분</td>
 </tr>
 </tbody>
 </table>
@@ -914,6 +925,287 @@ post 50을 재학습 없이 켜면 성공률이 93 %에서 81 %로 떨어졌다.
 <li>그날 처음 띄우는 정책은 <code>shadow_mode:=true</code>로 한 번 해
 본다. 그다음 박스로 10회를 한다. 판정은 토크 비교와 같다.</li>
 </ol>
+<h2 id="5-다음-세션-토크-pd-게인-probe-약-35분">5. (다음 세션) 토크 PD
+게인 probe (약 35분)</h2>
+<p>토크 모드의 관절 PD는 Kp 80 / Kd 4다(τ = Kp(q_t − q) − Kd q̇, 87 / 12
+Nm 제한, 1 Nm/tick). 이 게인에서 관절 응답은 f_n 약 1.1 Hz인 2차
+저역통과다. 그래서 추종이 늦다(0.5 Hz 사인 지연 약 139 ms).</p>
+<p>Kp를 올리면 추종이 빨라진다. dual_fr3_lab sim
+sweep(<code>docs/dual_fr3_joint_dynamics.md</code> 4.1절)은 11-17 실물
+probe 명령을 Isaac에 다시 넣어 예측을 냈다. 이 예측이 실물에서도 맞는지,
+정책을 다시 학습하기 전에 probe로 먼저 본다.</p>
+<ul>
+<li><strong>정책은 이 절에서 돌리지 않는다.</strong> 모든 토크 정책은 80
+/ 4로 학습했다.</li>
+<li>같은 날 80 / 4를 기준으로 먼저 잰다. 11-17과 자세가 달라서(지금은
+R0), 판정은 80 / 4 대비 비율로 한다.</li>
+</ul>
+<p><strong>게인 세트</strong> (dual_fr3_lab
+<code>scripts/tools/fr3_response/gain_sets.json</code>):</p>
+<ul>
+<li>"같은 감쇠": Kd ∝ √Kp. 지금(80 / 4)과 ζ가 같다(j2 약 0.17).</li>
+<li>"ζ 0.7": 관절마다 관성에 맞춰 ζ 0.7로 맞춘 Kd다.</li>
+<li>감쇠가 큰 ζ 0.7을 같은 Kp에서 먼저 한다.</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>순서</th>
+<th>label <code>&lt;L&gt;</code></th>
+<th>Kp</th>
+<th>Kd (j1 … j7)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td><code>dTkp80_R</code></td>
+<td>80</td>
+<td><code>[4.0]</code> (지금 그대로)</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td><code>dTkp150z07_R</code></td>
+<td>150</td>
+<td><code>[13.2, 21.84, 16.75, 16.91, 5.84, 6.23, 4.27]</code></td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td><code>dTkp150s_R</code></td>
+<td>150</td>
+<td><code>[5.48]</code></td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td><code>dTkp300z07_R</code></td>
+<td>300</td>
+<td><code>[19.18, 31.26, 24.22, 24.39, 8.26, 8.81, 6.05]</code></td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td><code>dTkp300s_R</code></td>
+<td>300</td>
+<td><code>[7.75]</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="5-1-t1과-자세">5-1. T1과 자세</h3>
+<p>듀얼 K
+문서(<code>fr3_position_stiffness_K_dual_experi_step.md</code>) 1-1을
+그대로 한다. 토크 모드 T1, 양팔 임계값, R0 순서다. <strong>다만 R0에 간
+뒤 T1을 끄지 않는다.</strong> 이 절은 토크 모드 T1 그대로 쓴다.</p>
+<p>컨트롤러 이름을 확인한다(T2).</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> node list <span class="kw">|</span> <span class="fu">grep</span> action_controller</span></code></pre></div>
+<p>→ <code>/dual_fr3_action_controller</code>. 아래에서 <code>C</code>로
+쓴다.</p>
+<h3 id="5-2-세트마다-5번-세트마다-약-4분">5-2. 세트마다 (5번, 세트마다
+약 4분)</h3>
+<p><strong>① 게인 넣기</strong> (T2): Kp와 Kd를 위 표에서 가져온다. 예는
+2번 세트다.</p>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="va">C</span><span class="op">=</span>/dual_fr3_action_controller</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set <span class="va">$C</span> policy_torque_pd.kp <span class="st">&quot;[150.0]&quot;</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set <span class="va">$C</span> policy_torque_pd.kd <span class="st">&quot;[13.2, 21.84, 16.75, 16.91, 5.84, 6.23, 4.27]&quot;</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param get <span class="va">$C</span> policy_torque_pd.kp</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param get <span class="va">$C</span> policy_torque_pd.kd</span></code></pre></div>
+<ul>
+<li>값은 1개(일곱 관절 모두) 또는 7개(j1 … j7)다. 양팔에 같은 값이
+들어간다.</li>
+<li><strong>소수점을 꼭 쓴다.</strong> <code>[150]</code>처럼 정수로
+주면 타입이 달라 <code>Set parameter failed</code>가 난다.</li>
+<li>범위는 Kp (0, 600], Kd [0, 60]이다. 밖이면 goal이 거부된다.</li>
+<li>파라미터는 goal을 받을 때마다 읽는다. probe를 시작하기 전에만 바꾸면
+된다.</li>
+</ul>
+<p><strong>② T3 bag</strong></p>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/jw_ws/bags/torqueKp_dual <span class="kw">&amp;&amp;</span> <span class="ex">ros2</span> bag record <span class="at">-o</span> ~/jw_ws/bags/torqueKp_dual/<span class="op">&lt;</span>L<span class="op">&gt;</span>_<span class="va">$(</span><span class="fu">date</span> +%m%d_%H%M%S<span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  /dual_fr3/joint_states /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state <span class="dt">\</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  /policy_joint_command /rosout</span></code></pre></div>
+<p><strong>③ T4 probe</strong>: <code>&lt;L&gt;</code>과 notes의 게인만
+바꾼다.</p>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy fr3_command_response_probe.launch.py robot:=dual launch_controller:=false command_interface:=effort <span class="dt">\</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  dry_run:=false label:=<span class="op">&lt;</span>L<span class="op">&gt;</span> excite_arm:=right tests:=<span class="st">&quot;[step, sine]&quot;</span> joints:=<span class="st">&quot;[1, 2, 3, 4]&quot;</span> <span class="dt">\</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;notes:=dual on Husky, plate EE 0.1324 kg, pose R0, torque PD kp 150 kd z07&quot;</span></span></code></pre></div>
+<ul>
+<li>계단 ±0.02 / 0.05 / 0.10 rad, 사인 0.5 / 1 / 2 / 3 Hz(진폭 0.05
+rad)는 probe 기본값이다. 11-17 probe(sim sweep의 입력)와 같다.</li>
+<li>j1–4만 한다. sim 예측도 j1–4 평균이고, 손목은 Kp 150부터 12 Nm
+한계에 붙는다.</li>
+</ul>
+<p><strong>④ T2 시작</strong></p>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /fr3_command_response_probe/start_probe std_srvs/srv/Trigger {}</span></code></pre></div>
+<ul>
+<li>T1의 goal 시작 로그에서 게인을 확인한다.
+<ul>
+<li>80 / 4:
+<code>torque PD kp=[80, 80, …] kd=[4, 4, …] (default, = policy training)</code></li>
+<li>그 밖: WARN
+<code>torque PD kp=[…] kd=[…] differs from the policy training gains 80 / 4: gain probe only</code></li>
+<li>①에서 넣은 값과 다르면 T2에서 정지하고 ①부터 다시 한다. 정지 명령은
+<code>ros2 service call /fr3_command_response_probe/stop_probe std_srvs/srv/Trigger {}</code>이다.</li>
+</ul></li>
+<li>home에서 오래 멈춰 있으면(<code>home</code> timeout)
+<code>ros2 param set /fr3_command_response_probe home_position_tolerance_rad 0.025</code>를
+넣고 다시 시작한다.</li>
+<li>계단 뒤 흔들림과 소리를 본다.
+<ul>
+<li>"같은 감쇠" 세트는 sim에서도 0.1 rad 계단에 overshoot 24–27 %가
+난다. 그 정도는 예상한 것이다.</li>
+<li>계단 뒤 두 번 넘게 흔들리거나, 윙 소리(Kd가 큰 ζ 0.7 세트에서 속도
+잡음)가 나면 그 세트를 멈춘다. 더 높은 Kp로는 가지 않는다.</li>
+</ul></li>
+<li>T4에 <code>all trials done; q0 is stable</code>이 나오면 T4 Ctrl+C,
+T3 Ctrl+C.</li>
+</ul>
+<p><strong>(선택)</strong> 시간이 남으면 고른 세트 하나만 더 한다.</p>
+<ul>
+<li>왼팔: <code>excite_arm:=left</code>, label <code>_R</code> →
+<code>_L</code></li>
+<li>손목: <code>joints:="[5, 6, 7]"</code>, label
+<code>…_wrist_R</code></li>
+</ul>
+<h3 id="5-3-되돌리기-꼭-정책-전에">5-3. 되돌리기 (꼭, 정책 전에)</h3>
+<div class="sourceCode" id="cb21"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set <span class="va">$C</span> policy_torque_pd.kp <span class="st">&quot;[80.0]&quot;</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set <span class="va">$C</span> policy_torque_pd.kd <span class="st">&quot;[4.0]&quot;</span></span></code></pre></div>
+<ul>
+<li>또는 T1을 다시 띄운다(yaml 기본값 80 / 4).</li>
+<li>그 뒤 첫 정책의 goal 시작 로그에
+<code>(default, = policy training)</code>이 있는지 본다. WARN
+<code>gain probe only</code>가 보이면 정책을 바로 멈춘다.</li>
+</ul>
+<h3 id="5-4-기록-표와-판정">5-4. 기록 표와 판정</h3>
+<table>
+<thead>
+<tr class="header">
+<th>순서</th>
+<th>label</th>
+<th>시각</th>
+<th>계단 뒤 흔들림·소리</th>
+<th>reflex</th>
+<th>메모</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td><code>dTkp80_R</code></td>
+<td></td>
+<td>기준</td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td><code>dTkp150z07_R</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td><code>dTkp150s_R</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td><code>dTkp300z07_R</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td><code>dTkp300s_R</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>sim 예측(sweep 1 kHz, 식별 plant, j1–4 평균). 괄호는 80 / 4 대비
+비율이다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>세트</th>
+<th>추종 RMS [mrad]</th>
+<th>0.5 Hz 사인 지연 [ms]</th>
+<th>0.1 rad 계단 overshoot [%]</th>
+<th>1 Hz 사인 진폭비</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>80 / 4</td>
+<td>21.7</td>
+<td>138</td>
+<td>19</td>
+<td>1.26</td>
+</tr>
+<tr class="even">
+<td>150 ζ 0.7</td>
+<td>18.2 (0.84)</td>
+<td>157 (1.14)</td>
+<td>1</td>
+<td>0.87</td>
+</tr>
+<tr class="odd">
+<td>150 같은 감쇠</td>
+<td>16.6 (0.76)</td>
+<td>81 (0.59)</td>
+<td>24</td>
+<td>1.32</td>
+</tr>
+<tr class="even">
+<td>300 ζ 0.7</td>
+<td>14.8 (0.68)</td>
+<td>104 (0.75)</td>
+<td>3</td>
+<td>0.96</td>
+</tr>
+<tr class="odd">
+<td>300 같은 감쇠</td>
+<td>14.1 (0.65)</td>
+<td>48 (0.34)</td>
+<td>27</td>
+<td>1.15</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>11-17 실물 80 / 4는 22.0 mrad, 139 ms, 20 %, 1.30이었다. sim 80 /
+4와 맞는다.</li>
+<li><strong>sim이 맞으면:</strong> 실물 비율이 위 괄호와 ±0.1 안이다.
+그러면 Kp를 올린 정책 재학습의 sim 예측을 믿고 4090에 넘긴다.</li>
+<li>ζ 0.7은 overshoot가 없어지는 대신 0.5 Hz 지연이 80 / 4보다 크거나
+비슷하다. 사인 지연이 오히려 늘었으니, 추종 RMS가 준 것은 주로 계단
+overshoot가 없어진 몫이다.</li>
+<li>판단에 쓸 것: 같은 감쇠 세트의 흔들림·소리가 견딜 만한지, ζ 0.7의 큰
+Kd가 소리를 내는지.</li>
+</ul>
+<h3 id="5-5-5070으로-옮기기">5-5. 5070으로 옮기기</h3>
+<p>2-5의 로봇 PC 명령에 두 줄을 더한다.</p>
+<div class="sourceCode" id="cb22"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="va">$SSH</span> <span class="va">$D</span> mkdir <span class="at">-p</span> <span class="va">$E</span>/torqueKp_dual_probe_runs</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-av</span> <span class="at">--partial</span> <span class="at">--progress</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$SSH</span><span class="st">&quot;</span> ~/jw_ws/bags/torqueKp_dual/ <span class="va">$D</span>:/home/dyros/bags/robot_<span class="op">&lt;</span>YYMMDD<span class="op">&gt;</span>/torqueKp_dual/</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-av</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$SSH</span><span class="st">&quot;</span> ~/jw_ws/src/fr3_husky/data/command_response/real/<span class="op">&lt;</span>YYMMDD<span class="op">&gt;</span>_<span class="pp">*</span>_dual_dTkp<span class="pp">*</span> <span class="va">$D</span>:<span class="va">$E</span>/torqueKp_dual_probe_runs/</span></code></pre></div>
+<ul>
+<li>분석 스크립트는 아직 없다. 데이터가 오면 5070이 만든다.
+<code>analyze_gain_sweep.py</code>의 계단·사인 지표(t90, overshoot,
+final, 사인 지연·진폭비, 추종 RMS)를 probe run 폴더에 그대로
+적용한다.</li>
+</ul>
 <h2 id="문제-생길-때">문제 생길 때</h2>
 <ul>
 <li><strong><code>output_filter must be off, post&lt;W&gt; or comb&lt;T1&gt;_&lt;T2&gt;...</code>로
@@ -926,6 +1218,12 @@ goal이 거부됨:</strong> 값이 틀렸거나 <code>off</code>가 bool로 들�
 <li><strong>멈출 때 <code>position brake timeout</code>:</strong> 필터가
 있으면 멈춤 판정이 필터 지연(≤ 50 ms)만큼 늦다. 5070 오프라인에서는 약
 0.26 s에 멈췄다(제한 1 s).</li>
+<li><strong><code>torque PD parameter error</code> 또는
+<code>policy_torque_pd ...</code>로 goal이 거부됨 (5절):</strong> 값을
+정수로 줬거나, 개수가 1·7이 아니거나, 범위 밖이다. 5-2 ①처럼 소수점을
+붙여 다시 넣는다.</li>
+<li><strong>정책 시작 로그에 WARN <code>gain probe only</code>:</strong>
+5절 게인이 남아 있는 것이다. 정책을 멈추고 5-3으로 되돌린다.</li>
 </ul>
 <h2 id="변경-2026-12-02">변경 (2026-12-02)</h2>
 <ul>
@@ -980,6 +1278,20 @@ probe는 선택이 됐다.</li>
 <li>3절에 조이는 힘 기록을 넣었다(bag에 이미 있음).</li>
 <li>4절을 위치 정책 ①②③(K 기본/300·100 × 벌점)으로 다시 썼다. K는
 정책마다 맞춘다. 올리지 않는 정책도 적었다.</li>
+</ul></li>
+<li>토크 PD 게인 probe (5절, 두 번째 커밋):
+<ul>
+<li><code>policy_control_action_server</code>: double 배열 파라미터
+<code>policy_torque_pd.kp</code> / <code>kd</code>를 추가했다. 1개 또는
+7개 값을 받고 양팔에 같게 넣는다. 범위는 Kp (0, 600], Kd [0, 60]이다.
+effort 경로의 goal을 받을 때 읽는다.</li>
+<li>시작 로그에 게인을 찍는다. 80 / 4가 아니면 WARN
+<code>gain probe only</code>를 낸다.</li>
+<li><code>config/fr3_ros_controllers.yaml</code>: 토크 모드 세
+곳(<code>left/right/dual_fr3_action_controller</code>)에 기본값 80 / 4를
+넣었다.</li>
+<li>기본값에서는 전과 똑같이 움직인다. 서버 cpp는 문법
+검사(<code>-fsyntax-only</code>, jazzy 헤더)만 했다.</li>
 </ul></li>
 </ul>
 </main>

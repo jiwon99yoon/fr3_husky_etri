@@ -80,6 +80,12 @@
         - effort
       manipulator_command_interface:
         effort
+      # PolicyControl (isaac_relative_control) effort path: Isaac PD gains j1..j7 (both arms).
+      # 80 / 4 = the training gains of every torque policy.  Other values only for PD gain
+      # probes (12-02, docs/dual_fr3_next_session_1202_experi_step.md 5).  1 or 7 floats.
+      policy_torque_pd:
+        kp: [80.0, 80.0, 80.0, 80.0, 80.0, 80.0, 80.0]
+        kd: [4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0]
       dyros_robot_controller:
         manipulator_joint_gains:
           kp: [600.0, 600.0, 600.0, 600.0, 250.0, 150.0, 50.0]
@@ -125,6 +131,12 @@
         - effort
       manipulator_command_interface:
         effort
+      # PolicyControl (isaac_relative_control) effort path: Isaac PD gains j1..j7 (both arms).
+      # 80 / 4 = the training gains of every torque policy.  Other values only for PD gain
+      # probes (12-02, docs/dual_fr3_next_session_1202_experi_step.md 5).  1 or 7 floats.
+      policy_torque_pd:
+        kp: [80.0, 80.0, 80.0, 80.0, 80.0, 80.0, 80.0]
+        kd: [4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0]
       dyros_robot_controller:
         manipulator_joint_gains:
           kp: [600.0, 600.0, 600.0, 600.0, 250.0, 150.0, 50.0]
@@ -177,6 +189,12 @@
         - effort
       manipulator_command_interface: 
         effort
+      # PolicyControl (isaac_relative_control) effort path: Isaac PD gains j1..j7 (both arms).
+      # 80 / 4 = the training gains of every torque policy.  Other values only for PD gain
+      # probes (12-02, docs/dual_fr3_next_session_1202_experi_step.md 5).  1 or 7 floats.
+      policy_torque_pd:
+        kp: [80.0, 80.0, 80.0, 80.0, 80.0, 80.0, 80.0]
+        kd: [4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0]
       dyros_robot_controller:
         manipulator_joint_gains:
           kp: [600.0, 600.0, 600.0, 600.0, 250.0, 150.0, 50.0,

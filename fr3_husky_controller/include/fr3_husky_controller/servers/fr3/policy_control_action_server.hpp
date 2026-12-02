@@ -58,6 +58,12 @@ public:
     // Must match the position_output_filter the policy was trained with (dual_fr3_lab
     // -PositionMode-RealDrop-Meas-Post50 = "post50", -Meas-Comb = "comb25_13").
     static constexpr const char* kTrackerOutputFilterParam = "policy_position_tracker.output_filter";
+    // Effort interface (Isaac PD, read at goal acceptance): joint PD gains, double arrays of
+    // 1 value (all joints) or 7 values (j1..j7, the same for both arms of a dual controller).
+    // Default Kp 80 / Kd 4 = the training gains of every torque-mode policy.  Other values are
+    // for PD gain probes only (12-02): a policy must run with the gains it was trained with.
+    static constexpr const char* kTorquePdKpParam = "policy_torque_pd.kp";
+    static constexpr const char* kTorquePdKdParam = "policy_torque_pd.kd";
     bool allowPreemption() const override { return false; }
 
 private:
@@ -88,6 +94,8 @@ private:
     void refreshIsaacRelativeTarget();
     void writeDesiredCommand(const Eigen::VectorXd& q_desired, const Eigen::VectorXd& qdot_desired);
     void writeIsaacEffortCommand(double period_s);
+    // Effort interface: policy_torque_pd.kp / kd -> torque_pd_kp_ / torque_pd_kd_.
+    bool readTorquePdParams(std::string& error);
     // Position command interface: held policy target -> 1 kHz tracker -> joint position command.
     bool readPositionTrackerParams(std::string& error);
     // One 1 kHz cycle: sync to the robot's q_d (if available), step along the reference, write.
@@ -136,6 +144,9 @@ private:
     // Matches dual_fr3_lab TorqueRateLimitedPDActuator.  The state is reset
     // at policy start and is used only by the Isaac-relative effort path.
     Eigen::VectorXd previous_applied_effort_;
+    // Isaac PD gains per joint (j1..j7), set in acceptGoal from policy_torque_pd.kp / kd.
+    std::array<double, FR3_DOF> torque_pd_kp_{kIsaacStiffness};
+    std::array<double, FR3_DOF> torque_pd_kd_{kIsaacDamping};
 
     // Isaac-relative control on a position command interface (else effort).
     bool position_mode_{false};
@@ -203,7 +214,7 @@ private:
     // fr3_husky_moveit_config/config/dual/dual_fr3_joint_limits.yaml
     static constexpr std::array<double, FR3_DOF> kMaxJointAccelerations{
         3.75, 1.875, 2.5, 3.125, 3.75, 5.0, 5.0};
-    // dual_fr3_lab DUAL_FR3_PLATE_EE_CFG implicit actuator parameters.
+    // dual_fr3_lab DUAL_FR3_PLATE_EE_CFG implicit actuator parameters (default PD gains).
     static constexpr std::array<double, FR3_DOF> kIsaacStiffness{
         80.0, 80.0, 80.0, 80.0, 80.0, 80.0, 80.0};
     static constexpr std::array<double, FR3_DOF> kIsaacDamping{
@@ -211,6 +222,9 @@ private:
     static constexpr std::array<double, FR3_DOF> kIsaacEffortLimits{
         87.0, 87.0, 87.0, 87.0, 12.0, 12.0, 12.0};
     static constexpr double kIsaacTorqueRateLimit = 1000.0;  // Nm/s
+    // policy_torque_pd ranges.  Franka's joint impedance example uses up to 600 / 50.
+    static constexpr double kTorquePdMaxKp = 600.0;  // Nm/rad
+    static constexpr double kTorquePdMaxKd = 60.0;   // Nm s/rad
     static constexpr double kJointLimitMargin = 0.02;
     static constexpr double kPositionTolerance = 1.0e-6;
     static constexpr double kNominalControlPeriodS = 0.001;

@@ -3,8 +3,10 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <limits>
 #include <stdexcept>
+#include <vector>
 
 namespace fr3_husky_controller::servers::fr3
 {
@@ -34,6 +36,19 @@ const char* robotModeName(franka::RobotMode mode)
         case franka::RobotMode::kAutomaticErrorRecovery: return "AutomaticErrorRecovery";
     }
     return "unknown";
+}
+
+template <size_t N>
+std::string formatJointValues(const std::array<double, N>& values)
+{
+    std::string out = "[";
+    char buffer[32];
+    for (size_t i = 0; i < N; ++i)
+    {
+        std::snprintf(buffer, sizeof(buffer), "%s%g", i ? ", " : "", values[i]);
+        out += buffer;
+    }
+    return out + "]";
 }
 }  // namespace
 
@@ -160,6 +175,12 @@ bool PolicyControl::acceptGoal(const ActionT::Goal& goal)
         if (model_updater_.HasEffortCommandInterface())
         {
             // Isaac PD torque path (TorqueRateLimitedPDActuator).
+            std::string error;
+            if (!readTorquePdParams(error))
+            {
+                RCLCPP_WARN(node_->get_logger(), "[%s] %s", name_.c_str(), error.c_str());
+                return false;
+            }
         }
         else if (model_updater_.HasPositionCommandInterface())
         {
@@ -179,6 +200,68 @@ bool PolicyControl::acceptGoal(const ActionT::Goal& goal)
             return false;
         }
     }
+    return true;
+}
+
+bool PolicyControl::readTorquePdParams(std::string& error)
+{
+    const auto read = [this](const char* name, const std::array<double, FR3_DOF>& default_value) {
+        if (!node_->has_parameter(name))
+        {
+            node_->declare_parameter(name, std::vector<double>(default_value.begin(), default_value.end()));
+        }
+        return node_->get_parameter(name).get_value<std::vector<double>>();
+    };
+    std::vector<double> kp;
+    std::vector<double> kd;
+    try
+    {
+        kp = read(kTorquePdKpParam, kIsaacStiffness);
+        kd = read(kTorquePdKdParam, kIsaacDamping);
+    }
+    catch (const std::exception& e)
+    {
+        error = std::string("torque PD parameter error (policy_torque_pd.kp / kd must be float arrays, "
+                            "e.g. \"[150.0]\"): ") + e.what();
+        return false;
+    }
+    const auto expand = [](const std::vector<double>& values, std::array<double, FR3_DOF>& out) {
+        if (values.size() == 1)
+        {
+            out.fill(values[0]);
+            return true;
+        }
+        if (values.size() == FR3_DOF)
+        {
+            std::copy(values.begin(), values.end(), out.begin());
+            return true;
+        }
+        return false;
+    };
+    std::array<double, FR3_DOF> kp_joint{};
+    std::array<double, FR3_DOF> kd_joint{};
+    if (!expand(kp, kp_joint) || !expand(kd, kd_joint))
+    {
+        error = "policy_torque_pd.kp / kd need 1 or 7 values (got " + std::to_string(kp.size()) + " / " +
+                std::to_string(kd.size()) + ")";
+        return false;
+    }
+    for (size_t j = 0; j < FR3_DOF; ++j)
+    {
+        if (!std::isfinite(kp_joint[j]) || kp_joint[j] <= 0.0 || kp_joint[j] > kTorquePdMaxKp ||
+            !std::isfinite(kd_joint[j]) || kd_joint[j] < 0.0 || kd_joint[j] > kTorquePdMaxKd)
+        {
+            char buffer[160];
+            std::snprintf(
+                buffer, sizeof(buffer),
+                "policy_torque_pd: kp must be in (0, %g] and kd in [0, %g] (joint %zu: kp %g, kd %g)",
+                kTorquePdMaxKp, kTorquePdMaxKd, j + 1, kp_joint[j], kd_joint[j]);
+            error = buffer;
+            return false;
+        }
+    }
+    torque_pd_kp_ = kp_joint;
+    torque_pd_kd_ = kd_joint;
     return true;
 }
 
@@ -417,6 +500,26 @@ void PolicyControl::onStart()
             !position_sync_ ? "off" : robot_state_available_ ? "on" : "unavailable (sim)",
             position_command_lag_, position_debug_ ? "on" : "off");
     }
+    else if (isaac_relative_control_)
+    {
+        const std::string kp = formatJointValues(torque_pd_kp_);
+        const std::string kd = formatJointValues(torque_pd_kd_);
+        const bool trained_gains = torque_pd_kp_ == kIsaacStiffness && torque_pd_kd_ == kIsaacDamping;
+        if (trained_gains)
+        {
+            RCLCPP_INFO(
+                node_->get_logger(), "[%s] torque PD kp=%s kd=%s (default, = policy training)",
+                name_.c_str(), kp.c_str(), kd.c_str());
+        }
+        else
+        {
+            RCLCPP_WARN(
+                node_->get_logger(),
+                "[%s] torque PD kp=%s kd=%s differs from the policy training gains 80 / 4: gain probe only. "
+                "Set policy_torque_pd.kp \"[80.0]\" and kd \"[4.0]\" before running a policy",
+                name_.c_str(), kp.c_str(), kd.c_str());
+        }
+    }
     RCLCPP_INFO(
         node_->get_logger(),
         "[%s] robot state monitor (reflex / control restart / stalled robot time stops the policy): %s",
@@ -606,9 +709,9 @@ void PolicyControl::writeIsaacEffortCommand(double period_s)
         const Eigen::Index index = offset + static_cast<Eigen::Index>(i);
         const size_t joint_index = i % FR3_DOF;
         const double effort =
-            kIsaacStiffness[joint_index] *
+            torque_pd_kp_[joint_index] *
                 (q_desired_(index) - fr3_model_updater_.q_total_(index)) +
-            kIsaacDamping[joint_index] *
+            torque_pd_kd_[joint_index] *
                 (qdot_desired_(index) - fr3_model_updater_.qdot_total_(index));
         const double magnitude_limited_effort = std::clamp(
             effort,
