@@ -54,6 +54,10 @@ public:
     static constexpr const char* kTrackerCommandLagParam = "policy_position_tracker.command_lag_ticks";
     // bool: publish the 1 kHz position diagnostics on ~/policy_position_debug.
     static constexpr const char* kTrackerDebugParam = "policy_position_tracker.debug_topic";
+    // string: tracker output filter "off" | "post<W>" | "comb<T1>_<T2>..." (12-02, default off).
+    // Must match the position_output_filter the policy was trained with (dual_fr3_lab
+    // -PositionMode-RealDrop-Meas-Post50 = "post50", -Meas-Comb = "comb25_13").
+    static constexpr const char* kTrackerOutputFilterParam = "policy_position_tracker.output_filter";
     bool allowPreemption() const override { return false; }
 
 private:
@@ -136,6 +140,7 @@ private:
     // Isaac-relative control on a position command interface (else effort).
     bool position_mode_{false};
     utils::JointCommandTrackerParams position_tracker_params_{};
+    std::string position_output_filter_{"off"};
     utils::JointCommandTracker position_tracker_;
     bool position_stopping_{false};
     bool position_sync_{true};

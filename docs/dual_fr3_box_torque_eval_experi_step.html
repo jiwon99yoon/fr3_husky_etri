@@ -199,6 +199,9 @@ href="#정책-5개-11-30">정책 5개</a>).
 명령은 그대로다.</li>
 <li>11-23의 정책 7개 계획은 <a href="#정책-7개-11-23-계획">정책 7개
 (11-23 계획)</a>에 남겨 둔다.</li>
+<li><strong>12-02:</strong> 여섯 번째 정책 SysID3 s43과 모자란 회차
+채우기는 <code>dual_fr3_next_session_1202_experi_step.md</code> 3절에
+있다(launch 명령, 정책별 남은 회차).</li>
 </ul>
 <h1 id="빠른-실행-11-30-정책-5개">빠른 실행 (11-30: 정책 5개)</h1>
 <p>터미널마다 하는 일:</p>
@@ -448,6 +451,11 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href=
 <li>T1을 다시 띄우면(정책을 바꾸면) launch 값 0.20으로 돌아간다. 다음
 정책의 1회차는 0.20이 맞다.</li>
 </ul>
+<h3 id="10회차-뒤-선택-ood-5회">10회차 뒤 (선택): OOD 5회</h3>
+<p>같은 T1에서 이어서 한다. 절차는 <a
+href="#ood-회차-선택-박스만-학습-범위-밖">OOD 회차</a>에 있다. 끝나면
+T1을 끄고 다음 정책으로 간다(OOD 설정은 T1을 다시 띄우면 모두 기본값으로
+돌아간다).</p>
 <h3 id="시작이-거부될-때">시작이 거부될 때</h3>
 <p>응답 message에 이유가 나온다.</p>
 <table>
@@ -469,6 +477,12 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href=
 <tr class="odd">
 <td><code>not resting on the floor</code></td>
 <td>비전 z를 본다(오프셋 −3 cm가 들어갔는지)</td>
+</tr>
+<tr class="even">
+<td><code>goal xy ... is outside the trained goal range</code></td>
+<td>OOD 위치 회차에서 목표 offset을 안 넣었거나 박스가 표보다 더 바깥에
+있다. <a href="#ood-회차-선택-박스만-학습-범위-밖">OOD 회차</a> 표의
+offset을 넣고, 박스를 표 위치 ±1 cm로 놓는다</td>
 </tr>
 </tbody>
 </table>
@@ -710,14 +724,150 @@ P1~P5는 비전 흔들림(±1.7 cm)을 생각해 안쪽에 잡았다.</li>
 <li>박스는 helper가 보여 주는 <code>policy input x, y</code>가 목표 위치
 ±1 cm 안에 오도록 놓는다.</li>
 </ul>
+<h2 id="ood-회차-선택-박스만-학습-범위-밖">OOD 회차 (선택, 박스만 학습
+범위 밖)</h2>
+<p>학습 범위를 조금 넘는 박스 위치·yaw에서도 드는지 본다. <strong>hover
+자세 검사는 그대로 둔다</strong>(<code>hover_joint_margin_rad</code>
+0.02는 건드리지 않는다). 박스 시작 검사만 넓힌다.</p>
+<p><strong>조건 (정책마다 같은 5회, 목표 z 0.20)</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>회차</th>
+<th>박스 중심 (x, y) [m, base]</th>
+<th>yaw</th>
+<th>학습 범위에서 벗어난 양</th>
+<th>목표 xy offset <code>goal_xy_offset_m</code></th>
+<th>목표 xy</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>O1</td>
+<td>(0.45, 0.00)</td>
+<td><strong>+0.20 rad (+11.5°)</strong></td>
+<td>yaw +0.10</td>
+<td><code>[0.0, 0.0]</code></td>
+<td>박스 위 (수직 들기)</td>
+</tr>
+<tr class="even">
+<td>O2</td>
+<td>(0.45, 0.00)</td>
+<td><strong>−0.20 rad (−11.5°)</strong></td>
+<td>yaw −0.10</td>
+<td><code>[0.0, 0.0]</code></td>
+<td>박스 위</td>
+</tr>
+<tr class="odd">
+<td>O3</td>
+<td>(<strong>0.54</strong>, 0.00)</td>
+<td>0</td>
+<td>x +4 cm (먼 쪽)</td>
+<td><code>[-0.05, 0.0]</code></td>
+<td>(0.49, 0.00)</td>
+</tr>
+<tr class="even">
+<td>O4</td>
+<td>(0.45, <strong>+0.14</strong>)</td>
+<td>0</td>
+<td>y +4 cm</td>
+<td><code>[0.0, -0.05]</code></td>
+<td>(0.45, +0.09)</td>
+</tr>
+<tr class="odd">
+<td>O5</td>
+<td>(0.45, <strong>−0.14</strong>)</td>
+<td>0</td>
+<td>y −4 cm</td>
+<td><code>[0.0, 0.05]</code></td>
+<td>(0.45, −0.09)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>yaw는 박스 위에서 봐서 반시계가 +다(base z축). helper가 보여 주는
+<code>yaw</code>로 맞춘다(±0.02 rad).</li>
+<li><strong>O3~O5에 offset을 넣는 이유:</strong> 목표 xy = 박스 시작 xy
++ offset이고, 이 목표가 학습 목표 범위(x 0.40~0.50, y −0.10~0.10)
+안이어야 노드가 받는다. offset 없이 박스만 밖에 두면
+<code>goal xy ... outside the trained goal range</code>로 거부된다.
+그래서 들면서 5 cm만 안쪽으로 옮기게 한다(목표는 범위 경계에서 1 cm 안).
+<ul>
+<li><code>goal_xy_reference:=range_center</code>로 목표를 범위 중심에
+두는 방법도 있지만, 옆으로 9~14 cm를 옮겨야 해서 과제가 더 달라진다.
+이번에는 쓰지 않는다.</li>
+<li>O3~O5는 수직 들기(10회 조건)와 목표가 5 cm 다르다. 결과를 비교할 때
+이 점을 같이 적는다.</li>
+</ul></li>
+<li>x를 가까운 쪽(0.36)으로 벗어나는 회차는 넣지 않았다. 박스 앞
+모서리가 Husky 쪽으로 15 cm 넘게 다가온다. 하려면 먼저 판·박스·Husky
+사이 간격을 눈으로 확인한다(<code>[0.05, 0.0]</code> offset).</li>
+<li>4 cm·0.1 rad는 "학습 범위를 조금 넘는" 정도다. 비전 흔들림(±1.7
+cm)보다 크고, 박스가 판 사이에서 벗어나지 않는 정도로 잡았다. 5개 모두
+되면 다음에 6~8 cm로 늘린다.</li>
+</ul>
+<p><strong>설정 (10회차가 끝난 뒤 같은 T1에서, T3에서 한
+번)</strong></p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set /ppo_boxlift_policy_node start_position_margin_m 0.06</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set /ppo_boxlift_policy_node start_yaw_margin_rad 0.15</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set /ppo_boxlift_policy_node goal_z_m 0.20</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set /ppo_boxlift_policy_node log_task_name dual_fr3_boxlift_torque_eval_ood</span></code></pre></div>
+<ul>
+<li>margin은 x 0.34~0.56, y ±0.16, yaw ±0.25 rad까지 받는다. 표 위치 +
+비전 흔들림이 들어가게 잡았다.</li>
+<li><code>log_task_name</code>을 바꾸면 OOD 회차가
+<code>experi_result/dual_fr3_boxlift_torque_eval_ood/results.csv</code>와
+<code>data/dual_fr3_boxlift_torque_eval_ood/</code>로 따로 쌓인다. 10회
+조건 집계에 섞이지 않는다. margin·offset 값은 각 세션
+<code>metadata.json</code>의 parameters에 남는다.</li>
+</ul>
+<p><strong>회차마다 (4-1 ~ 4-6과 같고, 4-2 앞에 offset만
+넣는다)</strong></p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># T3: 그 회차의 offset (O1, O2는 [0.0, 0.0])</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set /ppo_boxlift_policy_node goal_xy_offset_m <span class="st">&quot;[-0.05, 0.0]&quot;</span></span></code></pre></div>
+<ul>
+<li>4-2 helper에서 확인할 것:
+<ul>
+<li><code>hover ... inside</code> (margin 포함 범위 안)와
+<code>start PASS now (hover)</code></li>
+<li><code>policy input x, y, yaw</code>가 표 위치 ±1 cm, ±0.02 rad</li>
+<li>목표 줄(<code>goal ... (box_start + offset ...)</code>)이 표의 목표
+xy</li>
+</ul></li>
+<li>bag 이름은 <code>boxeval_&lt;별칭&gt;_O1</code> 식으로 한다.</li>
+<li>기록지에 10회와 같은 항목(미끄럼, 기울기, 박스 회전, reflex)과 함께,
+판이 박스 어느 쪽에 먼저 닿았는지 적는다.</li>
+</ul>
+<p><strong>끝:</strong> T1을 끄면 margin, offset, goal z,
+<code>log_task_name</code>이 모두 launch 값으로 돌아간다. T1을 그대로
+두고 10회 조건을 다시 할 때는 위 네 값과 offset을 원래대로(0.0, 0.0,
+0.20 또는 0.30, <code>dual_fr3_boxlift_torque_eval</code>,
+<code>[0.0, 0.0]</code>) 되돌린다.</p>
+<p><strong>순서와 시간</strong></p>
+<ul>
+<li>정책마다 10회 뒤 같은 T1에서 O1~O5(약 20분). 5개 정책 전부면 약
+1시간 40분이 더 든다.</li>
+<li>시간이 모자라면 ①(기준)과 10회에서 가장 좋았던 정책만 한다. 그때도
+O1~O5를 모두 한다.</li>
+</ul>
+<p><strong>집계</strong></p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/tools/summarize_boxlift_real.py experi_result/dual_fr3_boxlift_torque_eval_ood/results<span class="pp">*</span>.csv <span class="dt">\</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--data_root</span> data/dual_fr3_boxlift_torque_eval_ood <span class="at">--trials</span> <span class="at">--md</span> experi_result/dual_fr3_boxlift_torque_eval_ood/summary.md</span></code></pre></div>
+<ul>
+<li>판정 기준은 10회와 같다(6 s, 3D 거리 &lt; 10 cm, 기울기 &lt; 15°).
+<code>--trials</code> 표의 세션 시각으로 O1~O5를 구분한다.</li>
+</ul>
 <h2 id="0-준비-한-번">0. 준비 (한 번)</h2>
 <p>코드와 모델을 받고 빌드한다.</p>
-<div class="sourceCode" id="cb14"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ~/jw_ws/install/setup.bash</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky <span class="kw">&amp;&amp;</span> <span class="fu">git</span> pull</span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span> fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_<span class="dt">{realdrop_sysid</span><span class="op">,</span><span class="dt">realdrop_sysid_1khz_s43</span><span class="op">,</span><span class="dt">realdrop_sysid_1khz_delay</span><span class="op">,</span><span class="dt">realdrop</span><span class="op">,</span><span class="dt">realdrop_sysid2_s43}</span>_model5999.npz   <span class="co"># 11-30 정책 5개, 모두 있어야 한다</span></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws <span class="kw">&amp;&amp;</span> <span class="ex">colcon</span> build <span class="at">--symlink-install</span> <span class="at">--packages-select</span> fr3_husky_nn_policy <span class="kw">&amp;&amp;</span> <span class="bu">source</span> install/setup.bash</span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span></code></pre></div>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ~/jw_ws/install/setup.bash</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky <span class="kw">&amp;&amp;</span> <span class="fu">git</span> pull</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span> fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_<span class="dt">{realdrop_sysid</span><span class="op">,</span><span class="dt">realdrop_sysid_1khz_s43</span><span class="op">,</span><span class="dt">realdrop_sysid_1khz_delay</span><span class="op">,</span><span class="dt">realdrop</span><span class="op">,</span><span class="dt">realdrop_sysid2_s43}</span>_model5999.npz   <span class="co"># 11-30 정책 5개, 모두 있어야 한다</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws <span class="kw">&amp;&amp;</span> <span class="ex">colcon</span> build <span class="at">--symlink-install</span> <span class="at">--packages-select</span> fr3_husky_nn_policy <span class="kw">&amp;&amp;</span> <span class="bu">source</span> install/setup.bash</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span></code></pre></div>
 <ul>
 <li>②·③·⑤ 파일은 11-30에 5070에서 etri 저장소에 넣었다.
 <code>ls</code>에서 없다고 나오면 5070에서 commit·push가 됐는지
@@ -755,9 +905,9 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href=
 <p><strong>집계:</strong>
 <code>scripts/tools/summarize_boxlift_real.py</code>(dual_fr3_lab과 같은
 파일, 표준 라이브러리만 씀). 저장소 루트에서 실행한다.</p>
-<div class="sourceCode" id="cb15"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/tools/summarize_boxlift_real.py experi_result/dual_fr3_boxlift_torque_eval/results<span class="pp">*</span>.csv <span class="dt">\</span></span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--data_root</span> data/dual_fr3_boxlift_torque_eval <span class="at">--trials</span> <span class="at">--md</span> experi_result/dual_fr3_boxlift_torque_eval/summary.md</span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/tools/summarize_boxlift_real.py experi_result/dual_fr3_boxlift_torque_eval/results<span class="pp">*</span>.csv <span class="dt">\</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--data_root</span> data/dual_fr3_boxlift_torque_eval <span class="at">--trials</span> <span class="at">--md</span> experi_result/dual_fr3_boxlift_torque_eval/summary.md</span></code></pre></div>
 <ul>
 <li>정책별 성공률(10 cm, 5 cm), 3D 오차·기울기 중앙값, 들었다 놓친
 횟수(박스가 5 cm 넘게 올랐다가 6 s에 5 cm 아래), fault 수를 낸다.</li>
@@ -773,18 +923,18 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href=
 <p>같은 노드·hover 시작을 MuJoCo에서 본다. 박스 위치는
 <code>mujoco_hover_box:="[x, y, yaw_deg]"</code>다. MuJoCo는 컨트롤러와
 노드를 한 launch로 띄운다(터미널 하나).</p>
-<div class="sourceCode" id="cb16"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 터미널 1</span></span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">ROS_DOMAIN_ID</span><span class="op">=</span>87</span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_v2_model5999.npz <span class="dt">\</span></span>
-<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> <span class="dt">\</span></span>
-<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  start_pose:=hover mujoco_hover_box:=<span class="st">&quot;[0.45, 0.0, 0.0]&quot;</span> goal_z_m:=0.20 <span class="dt">\</span></span>
-<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>  use_mujoco:=true shadow_mode:=false launch_rviz:=false mujoco_box_friction:=1.2</span>
-<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="co"># 터미널 2 (export ROS_DOMAIN_ID=87 먼저): 시작, 몇 초 본 뒤 정지는 따로</span></span>
-<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /ppo_boxlift_policy_node/start_policy std_srvs/srv/Trigger {}</span>
-<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /ppo_boxlift_policy_node/stop_policy std_srvs/srv/Trigger {}</span></code></pre></div>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 터미널 1</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">ROS_DOMAIN_ID</span><span class="op">=</span>87</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_v2_model5999.npz <span class="dt">\</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> <span class="dt">\</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>  start_pose:=hover mujoco_hover_box:=<span class="st">&quot;[0.45, 0.0, 0.0]&quot;</span> goal_z_m:=0.20 <span class="dt">\</span></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>  use_mujoco:=true shadow_mode:=false launch_rviz:=false mujoco_box_friction:=1.2</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a><span class="co"># 터미널 2 (export ROS_DOMAIN_ID=87 먼저): 시작, 몇 초 본 뒤 정지는 따로</span></span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /ppo_boxlift_policy_node/start_policy std_srvs/srv/Trigger {}</span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /ppo_boxlift_policy_node/stop_policy std_srvs/srv/Trigger {}</span></code></pre></div>
 <ul>
 <li>realdrop은 <code>_v2_</code>를 <code>_realdrop_</code>로 바꾼다.
 다시 하려면 터미널 1을 끄고 다시 띄운다(reset 없음).</li>

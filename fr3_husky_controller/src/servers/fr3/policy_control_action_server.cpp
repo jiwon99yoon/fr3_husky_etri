@@ -206,6 +206,14 @@ bool PolicyControl::readPositionTrackerParams(std::string& error)
         }
         return node_->get_parameter(name).get_value<int64_t>();
     };
+    const auto read_string = [this](const char* name, const std::string& default_value) {
+        if (!node_->has_parameter(name))
+        {
+            node_->declare_parameter(name, default_value);
+        }
+        return node_->get_parameter(name).get_value<std::string>();
+    };
+    std::string output_filter = "off";
     bool sync = true;
     bool debug = true;
     // Default when the yaml has no value: the franka_hardware pipeline of this repo's
@@ -221,12 +229,35 @@ bool PolicyControl::readPositionTrackerParams(std::string& error)
         sync = read_bool(kTrackerSyncParam, sync);
         debug = read_bool(kTrackerDebugParam, debug);
         command_lag = read_int(kTrackerCommandLagParam, command_lag);
+        output_filter = read_string(kTrackerOutputFilterParam, output_filter);
     }
     catch (const std::exception& e)
     {
         error = std::string("position tracker parameter error (floats for numbers, an integer for "
-                            "command_lag_ticks, true/false for flags): ") + e.what();
+                            "command_lag_ticks, true/false for flags, a string for output_filter): ") + e.what();
         return false;
+    }
+    if (!utils::parseTrackerOutputFilter(output_filter, params.output_ma_ticks, params.output_comb_ticks))
+    {
+        error = "policy_position_tracker.output_filter must be off, post<W> or comb<T1>_<T2>... (got '" +
+                output_filter + "')";
+        return false;
+    }
+    {
+        // The filter delays the command by about half its length; keep it within one policy step x 4.
+        int length = std::max(1, params.output_ma_ticks);
+        for (const int t : params.output_comb_ticks)
+        {
+            length += t;
+        }
+        if (params.output_ma_ticks == 1 || params.output_ma_ticks > 200 || length > 200 ||
+            std::any_of(params.output_comb_ticks.begin(), params.output_comb_ticks.end(),
+                        [](int t) { return t < 1; }))
+        {
+            error = "policy_position_tracker.output_filter: post W needs W in [2, 200], comb ticks >= 1, "
+                    "filter length <= 200 ticks";
+            return false;
+        }
     }
     if (command_lag < 1 || command_lag > utils::CommandLagMonitor::kMaxLag)
     {
@@ -256,6 +287,7 @@ bool PolicyControl::readPositionTrackerParams(std::string& error)
         return false;
     }
     position_tracker_params_ = params;
+    position_output_filter_ = output_filter;
     position_sync_ = sync;
     position_debug_ = debug;
     position_command_lag_ = static_cast<int>(command_lag);
@@ -376,10 +408,12 @@ void PolicyControl::onStart()
         RCLCPP_INFO(
             node_->get_logger(),
             "[%s] position tracker wp=%.1f/s limit_fraction=%.2f brake_fraction=%.2f "
-            "reference=%s sync_to_robot_q_d=%s command_lag_ticks=%d debug_topic=%s",
+            "reference=%s output_filter=%s (mean delay %.1f ms) sync_to_robot_q_d=%s command_lag_ticks=%d "
+            "debug_topic=%s",
             name_.c_str(), position_tracker_params_.wp,
             position_tracker_params_.limit_fraction, position_tracker_params_.brake_fraction,
-            reference.c_str(),
+            reference.c_str(), position_output_filter_.c_str(),
+            1000.0 * position_tracker_.filterDelayTicks() * position_tracker_params_.dt,
             !position_sync_ ? "off" : robot_state_available_ ? "on" : "unavailable (sim)",
             position_command_lag_, position_debug_ ? "on" : "off");
     }

@@ -25,14 +25,28 @@
 //     resumes.  The caller decides when: q_d is compared with the command written
 //     command_lag_ticks cycles earlier (command_lag_monitor.hpp), because the
 //     dual-arm hardware shows a command one cycle later than the single-arm one.
+//   * output filter (12-02, default off): an equal-weight causal FIR on the
+//     follower output, ``post W`` (W-tick moving average) and/or ``comb`` stages
+//     (x[n] + x[n - T]) / 2 (dual_fr3_lab docs/dual_fr3_joint_dynamics.md 5.6:
+//     the 50 ms segment kinks put 20 Hz lines into q_d that Franka's inertia
+//     feed-forward passes to the joints; post 50 / comb 0/25 + 0/13 remove them for
+//     +24 / +19 ms).  An average of limited trajectories keeps the v/a/jerk limits.
+//     position() / velocity() return the filtered command (what is written to the
+//     robot and what q_d shows); followerPosition() is the unfiltered state.
+//     reset() and rebase() fill the filter with a constant-velocity history whose
+//     filtered value is the given state, so the command stays continuous.
 //
 // Reference implementation (must stay identical):
 //   dual_fr3_lab/scripts/tools/analyze_position_tracker.py  (tracker_update, LinearTargetPath)
+//   dual_fr3_lab .../reach/mdp/fr3_position_tracker.py         (FR3JointCommandTracker, incl. the output filter)
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdlib>
+#include <string>
+#include <vector>
 
 #include <Eigen/Core>
 
@@ -47,7 +61,54 @@ struct JointCommandTrackerParams
     double dt{0.001};                   // command period [s] (the robot differentiates with 1 ms)
     bool interpolate{true};             // linear segment to each new target (else hold the target)
     double interpolation_period{0.05};  // segment duration [s] = policy step
+    int output_ma_ticks{0};             // output moving average [ticks] (0 or 1 = off; 50 = post 50)
+    std::vector<int> output_comb_ticks; // comb stages (x[n] + x[n-T]) / 2 after the average ({} = off; {25, 13})
 };
+
+// "off" | "post<W>" | "comb<T1>_<T2>..." (the names of dual_fr3_lab parse_position_output_filter).
+// Returns false on anything else.
+inline bool parseTrackerOutputFilter(const std::string& name, int& ma_ticks, std::vector<int>& comb_ticks)
+{
+    const auto parse_int = [](const std::string& text, int& value) {
+        if (text.empty() || text.size() > 4 || text.find_first_not_of("0123456789") != std::string::npos)
+        {
+            return false;
+        }
+        value = std::atoi(text.c_str());
+        return true;
+    };
+    ma_ticks = 0;
+    comb_ticks.clear();
+    if (name == "off")
+    {
+        return true;
+    }
+    if (name.rfind("post", 0) == 0)
+    {
+        return parse_int(name.substr(4), ma_ticks);
+    }
+    if (name.rfind("comb", 0) == 0)
+    {
+        std::size_t start = 4;
+        while (true)
+        {
+            const std::size_t end = name.find('_', start);
+            int t = 0;
+            if (!parse_int(name.substr(start, end == std::string::npos ? std::string::npos : end - start), t))
+            {
+                comb_ticks.clear();
+                return false;
+            }
+            comb_ticks.push_back(t);
+            if (end == std::string::npos)
+            {
+                return true;
+            }
+            start = end + 1;
+        }
+    }
+    return false;
+}
 
 class JointCommandTracker
 {
@@ -69,10 +130,18 @@ public:
         -2.7437, -1.7837, -2.9007, -3.0421, -2.8065, 0.5445, -3.0159};
 
     JointCommandTracker() = default;
-    explicit JointCommandTracker(const JointCommandTrackerParams& params) : params_(params) {}
+    explicit JointCommandTracker(const JointCommandTrackerParams& params) : params_(params) { buildFilterTaps(); }
 
-    void setParams(const JointCommandTrackerParams& params) { params_ = params; }
+    void setParams(const JointCommandTrackerParams& params)
+    {
+        params_ = params;
+        buildFilterTaps();
+    }
     const JointCommandTrackerParams& params() const { return params_; }
+
+    // Output filter taps (all delays, with repeats; empty = off) and their mean delay [ticks].
+    const std::vector<int>& filterTaps() const { return taps_; }
+    double filterDelayTicks() const { return tap_mean_; }
 
     // Start at q with zero velocity and acceleration (the robot is at rest); the
     // reference holds q until the first target.
@@ -81,6 +150,7 @@ public:
         q_ = q;
         v_ = Eigen::VectorXd::Zero(q.size());
         a_ = Eigen::VectorXd::Zero(q.size());
+        fillFilter(q, v_);
         reference_ = q;
         feedforward_ = Eigen::VectorXd::Zero(q.size());
         segment_start_ = q;
@@ -115,11 +185,15 @@ public:
 
     // Re-base the follower on the robot's last executed command (libfranka q_d,
     // dq_d, ddq_d); the reference segment is unchanged.  Sizes must match.
+    // With an output filter, q_d is a filtered command: the follower is put the
+    // filter delay ahead along dq_d and the filter is filled with that constant-
+    // velocity history, so the next command continues from q_d at dq_d.
     void rebase(const Eigen::VectorXd& q_d, const Eigen::VectorXd& dq_d, const Eigen::VectorXd& ddq_d)
     {
-        q_ = q_d;
+        q_ = q_d + (tap_mean_ * params_.dt) * dq_d;
         v_ = dq_d;
         a_ = ddq_d;
+        fillFilter(q_, v_);
     }
 
     // rebase() when q_d differs from the tracker's last command by more than
@@ -130,7 +204,7 @@ public:
         const Eigen::VectorXd& q_d, const Eigen::VectorXd& dq_d, const Eigen::VectorXd& ddq_d,
         double position_tol)
     {
-        if (q_d.size() != q_.size() || (q_ - q_d).cwiseAbs().maxCoeff() <= position_tol)
+        if (q_d.size() != out_q_.size() || (out_q_ - q_d).cwiseAbs().maxCoeff() <= position_tol)
         {
             return false;
         }
@@ -174,10 +248,15 @@ public:
             acceleration_clamped_ = acceleration_clamped_ || (a_cl != a_star);
         }
         ++segment_ticks_;
+        pushFilter();
     }
 
-    const Eigen::VectorXd& position() const { return q_; }
-    const Eigen::VectorXd& velocity() const { return v_; }
+    // Command to write (filtered when an output filter is set).
+    const Eigen::VectorXd& position() const { return out_q_; }
+    const Eigen::VectorXd& velocity() const { return out_v_; }
+    // Unfiltered follower state.
+    const Eigen::VectorXd& followerPosition() const { return q_; }
+    const Eigen::VectorXd& followerVelocity() const { return v_; }
     const Eigen::VectorXd& acceleration() const { return a_; }
     // Reference point and feed-forward velocity used by the last step().
     const Eigen::VectorXd& reference() const { return reference_; }
@@ -197,9 +276,13 @@ public:
         return target;
     }
 
+    // The follower is at rest and the filtered command has caught up with it (the
+    // filter lags a follower creeping at velocity_tol by up to its mean delay).
     bool isAtRest(double velocity_tol = 1.0e-4, double acceleration_tol = 1.0e-2) const
     {
-        return v_.cwiseAbs().maxCoeff() <= velocity_tol && a_.cwiseAbs().maxCoeff() <= acceleration_tol;
+        return v_.cwiseAbs().maxCoeff() <= velocity_tol && a_.cwiseAbs().maxCoeff() <= acceleration_tol &&
+               out_v_.cwiseAbs().maxCoeff() <= velocity_tol &&
+               (out_q_ - q_).cwiseAbs().maxCoeff() <= velocity_tol * params_.dt * (tap_mean_ + 1.0);
     }
 
     // Linear (kp e) near zero, sqrt(2 a |e|) braking curve further out; C0-continuous.
@@ -214,6 +297,89 @@ public:
     }
 
 private:
+    // Output filter = moving average of output_ma_ticks, then each comb stage: one
+    // equal-weight FIR whose taps are every sum m + c (m < W, c a subset sum of the
+    // comb delays), with repeats.  Same arithmetic as the sim tracker up to rounding.
+    void buildFilterTaps()
+    {
+        std::vector<int> taps;
+        const int w = std::max(1, params_.output_ma_ticks);
+        for (int m = 0; m < w; ++m)
+        {
+            taps.push_back(m);
+        }
+        for (const int t : params_.output_comb_ticks)
+        {
+            const std::size_t count = taps.size();
+            for (std::size_t k = 0; k < count; ++k)
+            {
+                taps.push_back(taps[k] + t);
+            }
+        }
+        if (taps.size() <= 1)
+        {
+            taps.clear();
+        }
+        taps_ = taps;
+        filter_length_ = taps_.empty() ? 0 : *std::max_element(taps_.begin(), taps_.end()) + 1;
+        tap_mean_ = 0.0;
+        for (const int t : taps_)
+        {
+            tap_mean_ += static_cast<double>(t) / static_cast<double>(taps_.size());
+        }
+    }
+
+    // History x[n - k] = q - k dt v (k ticks ago) for the latest sample q, so the
+    // filtered position is q - tap_mean dt v and the filtered velocity v.
+    void fillFilter(const Eigen::VectorXd& q, const Eigen::VectorXd& v)
+    {
+        if (filter_length_ == 0)
+        {
+            out_q_ = q;
+            out_v_ = v;
+            return;
+        }
+        buf_q_.resize(q.size(), filter_length_);
+        buf_v_.resize(q.size(), filter_length_);
+        head_ = filter_length_ - 1;  // column of the latest sample
+        for (int k = 0; k < filter_length_; ++k)
+        {
+            const int col = head_ - k;
+            buf_q_.col(col) = q - (static_cast<double>(k) * params_.dt) * v;
+            buf_v_.col(col) = v;
+        }
+        evalFilter();
+    }
+
+    void pushFilter()
+    {
+        if (filter_length_ == 0)
+        {
+            out_q_ = q_;
+            out_v_ = v_;
+            return;
+        }
+        head_ = (head_ + 1) % filter_length_;
+        buf_q_.col(head_) = q_;
+        buf_v_.col(head_) = v_;
+        evalFilter();
+    }
+
+    void evalFilter()
+    {
+        out_q_.setZero(buf_q_.rows());
+        out_v_.setZero(buf_v_.rows());
+        for (const int t : taps_)
+        {
+            const int col = (head_ - t + filter_length_) % filter_length_;
+            out_q_ += buf_q_.col(col);
+            out_v_ += buf_v_.col(col);
+        }
+        const double inv = 1.0 / static_cast<double>(taps_.size());
+        out_q_ *= inv;
+        out_v_ *= inv;
+    }
+
     // Point of the current segment at segment_ticks_ (the end once traversed).
     Eigen::VectorXd segmentPoint() const
     {
@@ -254,6 +420,14 @@ private:
     }
 
     JointCommandTrackerParams params_{};
+    std::vector<int> taps_;
+    int filter_length_{0};
+    double tap_mean_{0.0};
+    Eigen::MatrixXd buf_q_;
+    Eigen::MatrixXd buf_v_;
+    int head_{0};
+    Eigen::VectorXd out_q_;
+    Eigen::VectorXd out_v_;
     Eigen::VectorXd q_;
     Eigen::VectorXd v_;
     Eigen::VectorXd a_;

@@ -11,6 +11,7 @@ updated : 261130
 - 위치 모드는 이번 실험에서 하지 않는다(토크 모드 `command_interface:=effort`, launch 기본값). models 폴더의 `position_realdrop`은 위치 모드 전용이라 이번에 쓰지 않는다.
 - 다섯 정책 모두 hover 관절 자세가 같다. 정책을 바꿔도 4-1(hover 이동) 명령은 그대로다.
 - 11-23의 정책 7개 계획은 [정책 7개 (11-23 계획)](#정책-7개-11-23-계획)에 남겨 둔다.
+- **12-02:** 여섯 번째 정책 SysID3 s43과 모자란 회차 채우기는 `dual_fr3_next_session_1202_experi_step.md` 3절에 있다(launch 명령, 정책별 남은 회차).
 
 # 빠른 실행 (11-30: 정책 5개)
 
