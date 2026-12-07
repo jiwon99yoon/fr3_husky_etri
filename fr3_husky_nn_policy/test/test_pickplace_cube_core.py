@@ -3,7 +3,13 @@ import math
 
 import numpy as np
 
-from fr3_husky_nn_policy.liftcube_logger import FIELDNAMES, LiftCubeRunLogger
+from fr3_husky_nn_policy.liftcube_logger import (
+    FIELDNAMES,
+    GRIPPER_FIELDS,
+    STATE_AGE_FIELDS,
+    TIMING_FIELDS,
+    LiftCubeRunLogger,
+)
 from fr3_husky_nn_policy.pickplace_cube_core import (
     CUBE_REST_Z,
     OBS_DIM,
@@ -123,3 +129,15 @@ def test_logger_observation_width(tmp_path):
     run_dir = logger.finalize("test")
     rows = list(csv.reader((run_dir / "trace.csv").open()))
     assert "obs_36" in rows[0] and len(rows[1]) == len(rows[0])
+    # arm / finger state ages come after the fixed columns; a node that does not report them writes NaN
+    assert rows[0][-4:] == list(STATE_AGE_FIELDS) and rows[1][-4:] == ["nan"] * 4
+
+
+def test_logger_state_age_columns(tmp_path):
+    logger = LiftCubeRunLogger(tmp_path, "pick_place", {}, obs_dim=OBS_DIM)
+    timing = {name: 0.0 for name in TIMING_FIELDS}
+    timing.update(arm_state_age_ms=1.5, arm_state_stamp_age_ms=2.0, finger_state_age_ms=80.0, finger_state_stamp_age_ms=95.0)
+    gripper = {name: 0.0 for name in GRIPPER_FIELDS}
+    logger.append(timing, gripper, np.zeros(OBS_DIM), np.zeros(8), np.zeros(7), [0.0, 0.0, 0.0, 1.0])
+    row = next(csv.DictReader((logger.finalize("test") / "trace.csv").open()))
+    assert float(row["arm_state_age_ms"]) == 1.5 and float(row["finger_state_stamp_age_ms"]) == 95.0

@@ -5,7 +5,7 @@ One directory per start_policy session::
     <log_root>/<task_name>/<YYYYmmdd_HHMMSS_ffffff_TZ>/
         metadata.json        model, node parameters, target, start/end time, end reason, step count
         trace.csv            one row per policy tick (timing, full observation (lift 36-D, pick-place 37-D), action,
-                             joint target, gripper)
+                             joint target, gripper, arm / finger joint-state age)
         gripper_events.csv   every gripper goal the node sends and the server's answers (accepted, result)
 
 The observation columns are exactly the actor input, so a run can be replayed offline through the
@@ -48,6 +48,14 @@ GRIPPER_FIELDS = (
     "finger_width_m",       # measured right finger_joint1 + finger_joint2
     "gripper_cmd_age_s",    # time since the last gripper goal was sent (NaN before the first one)
 )
+# Per-subsystem joint-state age, written after the fixed columns (optional: NaN when the node does not report them).
+# joint_state_age_ms above is the oldest of arm + fingers, so it mostly shows the ~11 Hz gripper topic.
+STATE_AGE_FIELDS = (
+    "arm_state_age_ms",           # now - oldest receive time of the 14 arm joints (/dual_fr3/joint_states, 1 kHz)
+    "arm_state_stamp_age_ms",     # now - oldest header stamp of those samples (controller stamp -> this tick)
+    "finger_state_age_ms",        # now - oldest receive time of the 2 right finger joints (gripper topic)
+    "finger_state_stamp_age_ms",  # now - oldest header stamp of those samples (gripper node stamp -> this tick)
+)
 
 
 def fieldnames(obs_dim: int = OBS_DIM) -> tuple[str, ...]:
@@ -58,6 +66,7 @@ def fieldnames(obs_dim: int = OBS_DIM) -> tuple[str, ...]:
         *(f"action_{i}" for i in range(ACTION_DIM)),
         *(f"q_target_{i}" for i in range(ARM_DOF)),
         *(f"object_quat_raw_{axis}" for axis in "xyzw"),  # base-frame cube orientation as received
+        *STATE_AGE_FIELDS,
     )
 
 
@@ -116,6 +125,7 @@ class LiftCubeRunLogger:
         row = [timing[name] for name in TIMING_FIELDS] + [gripper[name] for name in GRIPPER_FIELDS]
         for array, _, _ in arrays:
             row.extend(f"{value:.9g}" for value in array)
+        row.extend(timing.get(name, float("nan")) for name in STATE_AGE_FIELDS)
         self._writer.writerow(row)
         self.row_count += 1
         # A crash or e-stop should still leave the trace up to the last tick on disk.

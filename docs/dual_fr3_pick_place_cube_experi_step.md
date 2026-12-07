@@ -229,15 +229,53 @@ ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow
 - **낮게 쥐기**: 두 모델 모두 책상 가까이 내려가 쥔다(4749 손가락 끝 중앙이 책상 위 3.9 cm, 학습 목표 5 cm, 하한 3 cm). sim에서도 손가락이 책상에 닿는 env가 있었다(최대 60 N대). 처음 몇 번은 손가락과 책상 사이를 지켜본다.
 - 목표 바꾸기: 세션이 끝난 IDLE에서 `ros2 param set ... goal_xy_m`. 다음 start부터 적용된다.
 
+### 5-1. 터미널 5: 시도마다 rosbag (명령 모드)
+
+20 Hz `trace.csv`로는 팔 명령 → 움직임 지연(1 kHz)과 손가락이 책상을 누른 힘을 볼 수 없다. 그래서 명령 모드의 **시도마다** bag을 따로 남긴다(11-09 세션은 bag이 없다).
+
+처음 한 번: 토픽이 다 있는지 본다.
+
+```bash
+source ~/jw_ws/install/setup.bash
+ros2 topic list --include-hidden-topics | grep -E '^/(dual_fr3/joint_states|right_franka_robot_state_broadcaster/robot_state|right_franka_gripper/(joint_states|grasp/_action/status|move/_action/status)|policy_joint_command|cube_tf|rosout)$'
+ros2 topic hz /right_franka_robot_state_broadcaster/robot_state    # 약 1000 Hz면 Ctrl+C
+```
+
+7줄이 나와야 한다. 빠진 것이 있으면 그 노드(제어기, 그리퍼, 비전)를 확인한다.
+
+시도마다: 3번(ready, 그리퍼 열기, 큐브 세우기)이 끝나면 **start_policy 전에** 아래를 켠다.
+
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube && ros2 bag record --include-hidden-topics -o ~/jw_ws/bags/pickplace_cube/cube_pp_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+
+- 터미널 1에 `Session result appended to ...`가 나오면(세션 끝) 터미널 5에서 **Ctrl+C**로 끈다. 다음 시도는 다시 위 명령으로 새 bag을 연다.
+- bag 이름의 시각과 `data/dual_fr3_pick_place_cube/<세션>/`의 시각으로 시도를 짝짓는다. trace의 `ros_time_ns`와 bag 시각은 같은 시계다.
+- 담기는 것
+  - 팔 명령 → 움직임: `/policy_joint_command`(노드가 보낸 목표) ↔ `/dual_fr3/joint_states`(1 kHz)
+  - 손가락-책상 힘: `robot_state`의 `o_f_ext_hat_k`(base 기준 외력), `tau_ext_hat_filtered`
+  - 그리퍼: 손가락 폭(`/right_franka_gripper/joint_states`), goal 상태 변화(`grasp|move/_action/status`), 그리퍼 서버 로그(`/rosout`의 `Received Grasping request`·`Gripper Grasping succeeded`, ns 시각)
+  - 비전: `/cube_tf`(header stamp = 카메라 시각)
+- 크기: 시도 하나(약 20 s)에 수십 MB. 세션이 끝나면 5070으로 옮기고 지운다(아래 "데이터 옮기기").
+
 ## 로그
 
-세션마다 `fr3_husky_nn_policy/data/dual_fr3_pick_place_cube/<시각>/`에 남는다(`log_root`로 바꿀 수 있다).
+세션마다 `data/dual_fr3_pick_place_cube/<시각>/`(저장소 루트 기준)에 남는다(`log_root`로 바꿀 수 있다).
 
 | 파일 | 내용 |
 |---|---|
 | `metadata.json` | 모델, 파라미터, 큐브 시작 pose, 목표, `right_link0_mount_base`, 끝난 이유, `final_cube_vs_goal` |
-| `trace.csv` | 20 Hz 한 줄씩: tick 주기, 관절·큐브 pose 나이, 관측 37, 행동 8, 오른팔 목표 7, 그리퍼 명령과 손가락 폭 |
+| `trace.csv` | 20 Hz 한 줄씩: tick 주기, 관절·큐브 pose 나이, 관측 37, 행동 8, 오른팔 목표 7, 그리퍼 명령과 손가락 폭, 팔·손가락 관절 상태 나이(맨 뒤 4열) |
 | `gripper_events.csv` | 그리퍼 goal마다 `send`, `accepted`, `result` (shadow는 `would_send`) |
+
+관절 상태 나이 열 (12-07 추가, 11-09 세션에는 없다)
+- `joint_state_age_ms`는 팔 14개와 손가락 2개 중 **가장 오래된** 값이다. 그래서 거의 늘 손가락 토픽(약 11 Hz)의 나이다. 팔만의 나이는 아래 열을 본다.
+- `arm_state_age_ms` / `finger_state_age_ms`: 이 tick에서, 노드가 팔 관절(`/dual_fr3/joint_states`) / 손가락 관절(`/right_franka_gripper/joint_states`)을 마지막으로 받은 뒤 지난 시간(관절 중 가장 오래된 것).
+- `arm_state_stamp_age_ms` / `finger_state_stamp_age_ms`: 같은 샘플의 header stamp부터 지난 시간. 받은 시각과의 차이가 전달 지연이다(제어기 / 그리퍼 노드 → 정책 노드).
+- 큐브 lift 노드는 같은 로거를 쓰지만 이 4열을 NaN으로 쓴다.
 
 결과는 `experi_result/dual_fr3_pick_place_cube/results.csv`에 세션당 한 줄 남는다(`result_root`로 바꿀 수 있다).
 - 열: `session`, `model`, `mode`, `end_reason`, `duration_s`, 시작·목표·최종 xyz, `error_x/y/z`, `error_xy_norm`, `tilt_deg`, `cube_yaw_deg`, `hand_clear_m`, `released`, `success`, `success_with_tilt`, `first_success_s`, `finger_width_m`, `cube_pose_age_ms`, `cube_pose_rejected`, `clamped_steps`, `log_dir`
@@ -247,6 +285,37 @@ ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow
 `ros2 run fr3_husky_nn_policy liftcube_log_summary <run_dir>`도 돌아간다. 다만 믿을 수 있는 줄은 일부뿐이다.
 - 맞는 줄: `tick`, `cube age`, `width`, 그리퍼 표(send → accepted → motion → result)
 - 틀린 줄: `cube z`, `cube noise`, `lift start`. 큐브 lift의 관측 번호(큐브 z = obs_20)를 읽는데, pick-place에서 obs_20은 큐브 quat z다. 큐브 위치는 `results.csv`나 `trace.csv`의 `obs_15~17`을 본다.
+
+## 데이터 옮기기 (세션 끝, 로봇 PC → 5070)
+
+ssh 연결을 하나 열어 둔다(비밀번호 한 번, 30분 유지).
+
+```bash
+ssh -p 50020 -o ControlMaster=auto -o ControlPath=$HOME/.ssh/cm-%r@%h:%p -o ControlPersist=30m dyros@147.46.148.135 echo ok
+```
+
+오늘 날짜의 세션 로그, launch 로그, bag을 보낸다.
+
+```bash
+DAY=$(date +%Y%m%d); RD=$(date +%Y-%m-%d); D=dyros@147.46.148.135
+S="ssh -p 50020 -o ControlPath=$HOME/.ssh/cm-%r@%h:%p"
+E=/home/dyros/etri_ws/src/fr3_husky_etri/data
+cd ~/jw_ws/src/fr3_husky
+$S $D "mkdir -p $E/dual_fr3_pick_place_cube $E/ros_logs/pickplace_cube_${DAY} /home/dyros/bags/pickplace_cube_${DAY}"
+rsync -av -e "$S" data/dual_fr3_pick_place_cube/${DAY}_* $D:$E/dual_fr3_pick_place_cube/
+rsync -av -e "$S" experi_result/dual_fr3_pick_place_cube/results.csv $D:$E/dual_fr3_pick_place_cube/results_${DAY}.csv
+rsync -av -e "$S" ~/.ros/log/${RD}-* $D:$E/ros_logs/pickplace_cube_${DAY}/
+rsync -av -e "$S" ~/jw_ws/bags/pickplace_cube/ $D:/home/dyros/bags/pickplace_cube_${DAY}/
+```
+
+확인: 양쪽의 파일 목록·크기 해시가 같으면 다 간 것이다.
+
+```bash
+(cd ~/jw_ws/bags/pickplace_cube && find . -type f -printf "%P %s\n" | sort | md5sum)
+$S $D "cd /home/dyros/bags/pickplace_cube_${DAY} && find . -type f -printf '%P %s\n' | sort | md5sum"
+```
+
+같으면 로봇 PC의 bag을 지운다(세션 로그 `data/`는 저장소에 둔다): `rm -rf ~/jw_ws/bags/pickplace_cube`
 
 ## 결과 기록
 

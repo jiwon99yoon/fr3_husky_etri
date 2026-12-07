@@ -167,6 +167,7 @@ class PPOPickPlaceCubePolicyNode(Node):
         self.joint_position = np.full(n, np.nan, dtype=np.float64)
         self.joint_velocity = np.full(n, np.nan, dtype=np.float64)
         self.joint_update_ns = np.zeros(n, dtype=np.int64)
+        self.joint_stamp_ns = np.zeros(n, dtype=np.int64)  # header stamp of the sample (0: unstamped)
         self.object_position = np.full(3, np.nan, dtype=np.float64)
         self.object_quat = np.asarray([0.0, 0.0, 0.0, 1.0], dtype=np.float64)
         self.object_update_ns = 0
@@ -269,6 +270,7 @@ class PPOPickPlaceCubePolicyNode(Node):
 
     def _joint_state_callback(self, msg: JointState) -> None:
         now_ns = self._now_ns()
+        stamp_ns = msg.header.stamp.sec * 1_000_000_000 + msg.header.stamp.nanosec
         index = {name: i for i, name in enumerate(msg.name)}
         for out, name in enumerate(JOINT_NAMES):
             i = index.get(name)
@@ -278,6 +280,16 @@ class PPOPickPlaceCubePolicyNode(Node):
             if i < len(msg.velocity) and np.isfinite(msg.velocity[i]):
                 self.joint_velocity[out] = float(msg.velocity[i])
             self.joint_update_ns[out] = now_ns
+            self.joint_stamp_ns[out] = stamp_ns
+
+    def _state_ages_ms(self, now_ns: int) -> dict[str, float]:
+        """Receive / header-stamp age of the arm (1 kHz) and finger (~11 Hz) samples, kept apart in the trace."""
+        ages = {}
+        for prefix, part in (("arm", slice(0, 14)), ("finger", slice(14, 16))):
+            received, stamped = self.joint_update_ns[part], self.joint_stamp_ns[part]
+            ages[f"{prefix}_state_age_ms"] = (now_ns - int(received.min())) * 1e-6 if received.min() > 0 else float("nan")
+            ages[f"{prefix}_state_stamp_age_ms"] = (now_ns - int(stamped.min())) * 1e-6 if stamped.min() > 0 else float("nan")
+        return ages
 
     def _object_pose_callback(self, msg: PoseStamped) -> None:
         p, o = msg.pose.position, msg.pose.orientation
@@ -765,6 +777,7 @@ class PPOPickPlaceCubePolicyNode(Node):
                         "max_abs_delta_rad": float(np.max(np.abs(target - q[RIGHT_ARM]))),
                         "feedback_max_joint_error_rad": self.feedback_max_joint_error,
                         "feedback_command_age_s": self.feedback_command_age,
+                        **self._state_ages_ms(now_ns),
                     },
                     {
                         "gripper_raw_action": float(action[7]),
