@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>dual FR3 큐브 pick-and-place 실로봇 실험 순서
+(2026-11-09)</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+  <style>
+  :root {
+    --bg: #f3f5f6; --surface: #ffffff; --surface-2: #eaeef1;
+    --ink: #14191d; --ink-2: #4a535b; --ink-3: #78818a;
+    --line: #dde2e6; --line-2: #c3cbd2; --accent: #2a78d6;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+      --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+    --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.7 var(--font-body); word-break: keep-all; overflow-wrap: break-word;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 16px 80px; }
+  h1 { font-size: 1.75rem; line-height: 1.3; margin: 0 0 0.6em; font-weight: 700; }
+  h2 {
+    font-size: 1.3rem; margin: 2.2em 0 0.6em; padding-top: 1em; border-top: 1px solid var(--line-2); font-weight: 600;
+  }
+  h3 { font-size: 1.1rem; margin: 1.6em 0 0.4em; font-weight: 600; }
+  p, ul, ol { margin: 0.6em 0; }
+  li { margin: 0.2em 0; }
+  strong { font-weight: 600; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+  a { color: var(--accent); }
+  code {
+    font-family: var(--font-mono); font-size: 0.86em; background: var(--surface-2);
+    padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere;
+  }
+  img { max-width: 100%; height: auto; }
+  pre { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  /* 표: 좁은 화면에서는 표만 가로로 스크롤 */
+  table {
+    display: block; width: fit-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1em 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font-size: 0.93em;
+  }
+  th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--surface-2); font-weight: 600; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td { font-variant-numeric: tabular-nums; }
+  td:first-child { min-width: 5.5em; }
+  /* 수식 */
+  .katex { font-size: 1.08em; }
+  span.math.display {
+    display: block; margin: 0.9em 0; padding: 12px 16px; background: var(--surface);
+    border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px;
+    overflow-x: auto; overflow-y: hidden;
+  }
+  span.math.display .katex-display { margin: 0; }
+  .src-note { color: var(--ink-3); font-size: 0.85em; margin-bottom: 2em; }
+  </style>
+</head>
+<body>
+<main>
+<p class="src-note">원본: dual_fr3_pick_place_cube_experi_step.md (이 html은 scripts/tools/md_to_html.sh로 만든 것)</p>
+<h1 id="dual-fr3-큐브-pick-and-place-실로봇-실험-순서-2026-11-09">dual
+FR3 큐브 pick-and-place 실로봇 실험 순서 (2026-11-09)</h1>
+<p>오른손(Franka hand + UMI 팁)으로 책상 위에 세워 둔 큐브를 위에서
+집는다. 목표 위치에 세워 놓고, 손을 뗀 뒤 위로 올린다. 왼팔은 ready
+자세로 서 있다(정책이 움직이지 않음).</p>
+<p>노드 계약과 export는 <a
+href="../fr3_husky_nn_policy/README.md">../fr3_husky_nn_policy/README.md</a>의
+"PickPlaceCube" 절에 있다. 학습 기록은 dual_fr3_lab
+<code>docs/dual_fr3_pick_place_cube.md</code>에 있다.</p>
+<p><img src="figures/pick_place_cube_layout.png"
+alt="시험 쌍 배치" /></p>
+<p><img src="figures/pick_place_cube_area.png"
+alt="학습 영역 (책상 앞 모서리·가운데 선 기준 mm)" /></p>
+<p>그림 다시 그리기 (dual_fr3_lab):</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> scripts/tools/draw_pick_place_layout.py <span class="at">--out</span> ~/etri_ws/src/fr3_husky_etri/docs/figures/pick_place_cube_layout.png</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> scripts/tools/draw_pick_place_area.py <span class="at">--out</span> ~/etri_ws/src/fr3_husky_etri/docs/figures/pick_place_cube_area.png</span></code></pre></div>
+<h2 id="정책-fr3_husky_nn_policymodels">정책
+(<code>fr3_husky_nn_policy/models/</code>)</h2>
+<table>
+<thead>
+<tr class="header">
+<th>파일</th>
+<th>학습</th>
+<th>sim 결과 (결정적, DR 켬, 256 env)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>dual_fr3_pick_place_cube_gripper_busy_model4000.npz</code>
+(<strong>기본</strong>)</td>
+<td>5070 <code>release_goalfix_5070</code> model_4000</td>
+<td>234~235/256 (약 92 %), 첫 성공 중앙 2.9 s. 손가락-책상 접촉 &gt; 1
+N은 139/256 env, 최대 62 N</td>
+</tr>
+<tr class="even">
+<td><code>dual_fr3_pick_place_cube_critic_plus_model4749.npz</code></td>
+<td>4090 <code>release_goalfix_critic_plus_4090</code> model_4749</td>
+<td>188/256 (73 %), 첫 성공 중앙 2.7 s. 손가락-책상 접촉 53/256 env,
+최대 67 N. 쥘 때 손가락 끝 중앙이 책상 위 3.9 cm (목표 5 cm)</td>
+</tr>
+<tr class="odd">
+<td><code>dual_fr3_pick_place_cube_inflight_tight15_ft42_model7998.npz</code>
+(12-08, <strong>38D</strong>)</td>
+<td>5070 <code>settledr_tight15_ft42_5070</code> model_7998</td>
+<td>실물 배치 범위만, 실측 그리퍼·비전 지연에서 125/128 (98 %). 느린
+시작 지연 0.9~1.5 s 126/128. 실행은 6절</td>
+</tr>
+<tr class="even">
+<td><code>dual_fr3_pick_place_cube_inflight_fastonset_model9997.npz</code>
+(12-08, <strong>38D</strong>, 예비)</td>
+<td>5070 <code>fastonset_ft42_5070</code> model_9997 (7998에서 시작 지연
+DR 0.1~0.9 s로 2000 iter)</td>
+<td>실측 128/128, 시작 지연 0~0.2 s 119/128 (7998은 47). 대신 쥘 때 큐브
+기울기 10~16° (7998 3°), 손가락-책상 접촉 최대 97 N. 실물 시작 지연이
+0.3 s 밑일 때만</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>두 모델은 actor가 같다(관측 37 → 행동 8, tanh). CriticPlus는 critic
+입력만 더 받는다. 그래서 같은 노드에서 <code>model_path</code>만 바꿔
+돌린다.</li>
+<li>각 npz 옆의 같은 이름 <code>.yaml</code>에 출처 체크포인트의 sha256,
+관측·행동 계약, 학습 범위, DR, sim 결과가 있다.</li>
+<li><strong>model_4000부터 시험한다.</strong> 성공률이 훨씬 높다. 4749는
+책상에 닿는 횟수는 적지만, 닿을 때 최대 힘은 비슷하다.</li>
+<li>sim과 대조했다(model_4000, 32 env × 279 step). 노드 코드로 만든
+관측과 sim 관측의 차이는 최대 2e-6이다(FK TCP 포함). npz와 torch 정책의
+행동 차이는 최대 5e-5다.</li>
+</ul>
+<h3 id="관측과-행동">관측과 행동</h3>
+<table>
+<thead>
+<tr class="header">
+<th>번호</th>
+<th>관측</th>
+<th>실로봇 출처</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0~6</td>
+<td>오른팔 q − ready</td>
+<td><code>/dual_fr3/joint_states</code></td>
+</tr>
+<tr class="even">
+<td>7</td>
+<td><code>right_fr3_finger_joint1</code> (절대값, sim은 0.25~0.38 s마다
+갱신)</td>
+<td><code>/right_franka_gripper/joint_states</code></td>
+</tr>
+<tr class="odd">
+<td>8~14</td>
+<td>오른팔 qdot</td>
+<td><code>/dual_fr3/joint_states</code></td>
+</tr>
+<tr class="even">
+<td>15~17</td>
+<td>큐브 중심 (base)</td>
+<td>비전 <code>/cube_tf</code> (+
+<code>object_position_offset_m</code>)</td>
+</tr>
+<tr class="odd">
+<td>18~21</td>
+<td>큐브 quat xyzw. z축 90° 대칭을 접어 yaw ±45°, w ≥ 0</td>
+<td>비전</td>
+</tr>
+<tr class="even">
+<td>22~24</td>
+<td>큐브 − TCP (base)</td>
+<td>비전 − FK TCP (link7 + 0.2844 m)</td>
+</tr>
+<tr class="odd">
+<td>25~27</td>
+<td>목표 큐브 중심 (z 0.395 고정)</td>
+<td><code>goal_xy_m</code></td>
+</tr>
+<tr class="even">
+<td>28~35</td>
+<td>이전 행동 8</td>
+<td>노드</td>
+</tr>
+<tr class="odd">
+<td>36</td>
+<td>그리퍼 진행 중 (goal을 보낸 뒤 result까지 1)</td>
+<td>노드</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>팔: q_target = q + clip(0.1·a, ±0.1 rad)을 학습 관절 한계로 자른다.
+20 Hz, Isaac PD(<code>isaac_relative_control</code>).</li>
+<li>그리퍼: a[7] &lt; 0이면 닫기(grasp, 30 N, 0.1 m/s), 0 이상이면
+열기(Move 0.08 m)다. 히스테리시스는 없다.
+<ul>
+<li>한 번에 하나만 보낸다. 진행 중에 바뀐 요청은 result 뒤에 마지막 것만
+보낸다.</li>
+<li>sim 그리퍼도 같게 학습했다: 명령 지연 0.45~0.9 s, 0.1 m/s, 끝 확인
+0.3~0.4 s(11-08 실측 반영).</li>
+</ul></li>
+<li>큐브 마커가 손에 가려 끊겨도 세션은 계속하고 마지막 pose를
+쓴다(sim도 0~3 step 지연과 끊김 유지로 학습). 작업 영역 밖 pose는
+버린다.</li>
+</ul>
+<h3 id="큐브-liftsim2real-100hz와-같은-것-다른-것">큐브
+lift(Sim2Real-100Hz)와 같은 것, 다른 것</h3>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>큐브 lift</th>
+<th>pick-and-place</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>손끝</td>
+<td>기본 Franka 팁</td>
+<td><strong>UMI 팁</strong> (TCP가 link7에서 0.2844 m)</td>
+</tr>
+<tr class="even">
+<td>큐브·비전</td>
+<td>50×50×100 mm, <code>/cube_tf</code></td>
+<td>같음</td>
+</tr>
+<tr class="odd">
+<td>큐브 방향</td>
+<td>관측 안 함, yaw 0만</td>
+<td><strong>quat 관측</strong>, yaw ±45° 학습 (90° 대칭이라 아무
+방향이나 됨)</td>
+</tr>
+<tr class="even">
+<td>목표</td>
+<td>공중 xyz</td>
+<td>책상 위 xy (z는 선 큐브 높이 0.395)</td>
+</tr>
+<tr class="odd">
+<td>그리퍼</td>
+<td>히스테리시스 0.1</td>
+<td>0, 진행 중 비트 관측</td>
+</tr>
+<tr class="even">
+<td>끝</td>
+<td>8 s</td>
+<td>성공이 0.5 s 유지되면 정지, 아니면 14 s</td>
+</tr>
+<tr class="odd">
+<td>비전 끊김</td>
+<td>0.2 s 넘으면 세션 정지</td>
+<td>마지막 pose 유지</td>
+</tr>
+</tbody>
+</table>
+<h2 id="배치">배치</h2>
+<p>캐비닛 75 cm 책상을 쓰고, 수납장은 치운다.</p>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>값 (base = 두 link0 가운데의 팔 장착면, m)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>책상 윗면</td>
+<td><strong>base z 0.345</strong> (실물 바닥에서 약 0.725 m, <a
+href="dual_fr3_cabinet_book_layout_75cm.md">dual_fr3_cabinet_book_layout_75cm.md</a>)</td>
+</tr>
+<tr class="even">
+<td>책상 (600 × 1000 mm)</td>
+<td><strong>앞 모서리 x 0.40</strong>, x 0.40~1.00, y −0.50~+0.50
+(가운데 y 0)</td>
+</tr>
+<tr class="odd">
+<td>오른팔 link0</td>
+<td>(0, −0.215, 0), yaw −30°</td>
+</tr>
+<tr class="even">
+<td>큐브 시작·목표 영역</td>
+<td>x 0.45~0.65, y −0.45~+0.05, 오른팔 link0 축에서 0.62 m 안</td>
+</tr>
+<tr class="odd">
+<td>시작 ↔︎ 목표 거리</td>
+<td>0.10 m 이상</td>
+</tr>
+<tr class="even">
+<td>큐브</td>
+<td>50 × 50 × 100 mm, 세워서. 실물 90 g (학습 0.07~0.10 kg, 정지 마찰
+0.4~1.2)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>y &gt; 0.05는 왼팔 ready 자세의 손(y +0.175~+0.255, z 0.53)이
+막는다. 학습하지 않았다.</li>
+<li>책상 높이 DR은 ±1 cm였다. 노드 시작 검사는 큐브 중심 z 0.395 ±
+0.03까지 받지만, <strong>±1 cm 안으로 맞춘다.</strong></li>
+</ul>
+<h2 id="실물에서-먼저-확인할-것-첫-command-전에-한-번">실물에서 먼저
+확인할 것 (첫 command 전에 한 번)</h2>
+<table>
+<thead>
+<tr class="header">
+<th>항목</th>
+<th>sim 값</th>
+<th>확인 방법</th>
+<th>다르면</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>UMI 팁으로 큐브를 30 N으로 쥐었을 때
+<code>right_fr3_finger_joint1</code></td>
+<td>0.0234</td>
+<td>큐브를 손으로 손가락 사이에 두고 grasp →
+<code>ros2 topic echo /right_franka_gripper/joint_states</code></td>
+<td>관측 7이 달라진다. 노드에서 보정하거나 재학습</td>
+</tr>
+<tr class="even">
+<td>다 열었을 때 <code>right_fr3_finger_joint1</code></td>
+<td>0.04</td>
+<td>Move 0.08 뒤 같은 토픽</td>
+<td>위와 같음</td>
+</tr>
+<tr class="odd">
+<td>link7 → 손가락 끝 중앙 TCP</td>
+<td>z 0.2844 m</td>
+<td>자로 잼 (캐비닛 FK 노드도 같은 값)</td>
+<td><code>tcp_offset_position_m</code></td>
+</tr>
+<tr class="even">
+<td>책상 윗면 높이</td>
+<td>base z 0.345</td>
+<td>큐브를 세워 두고 <code>/cube_tf</code> z가 <strong>0.395 ±
+0.01</strong>인지</td>
+<td>책상 높이. 비전이 일정하게 높으면
+<code>object_position_offset_m</code></td>
+</tr>
+<tr class="odd">
+<td>오른팔 장착</td>
+<td>(0, −0.215, 0), yaw −30°</td>
+<td>첫 shadow 세션 <code>metadata.json</code>의
+<code>right_link0_mount_base</code></td>
+<td>TF/URDF 확인. 노드는 FK와 TF의 link7만 비교하고, 장착 위치 자체는
+sim과 비교하지 않는다</td>
+</tr>
+<tr class="even">
+<td>ready 자세</td>
+<td>학습 ±0.05 rad</td>
+<td><code>move_to_joint</code> 뒤 그대로</td>
+<td>노드는 0.2 rad까지 받지만 ±0.05 안으로 맞춘다</td>
+</tr>
+</tbody>
+</table>
+<h3
+id="그리퍼-실측-2026-11-09-오른손-umi-팁-실제-큐브를-손으로-받침-30-n--01-ms-10회">그리퍼
+실측 (2026-11-09, 오른손 UMI 팁, 실제 큐브를 손으로 받침, 30 N · 0.1
+m/s, 10회)</h3>
+<p><code>data/gripper_latency/20261109_125538_KST</code>
+(<code>gripper_latency_probe --force 30 --epsilon 0.08 --grasp-width 0.0 --open-width 0.08</code>).</p>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>실측</th>
+<th>sim</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>큐브를 쥔 <code>finger_joint1</code></td>
+<td><strong>0.0235</strong> (폭 46.9~47.7 mm)</td>
+<td>0.0234 — 맞음</td>
+</tr>
+<tr class="even">
+<td>다 연 <code>finger_joint1</code></td>
+<td><strong>0.0375~0.0378</strong> (폭 75.0~75.5 mm)</td>
+<td>0.04 — 관측 7이 2.3 mm 작음</td>
+</tr>
+<tr class="odd">
+<td>grasp: send → 손가락 움직임</td>
+<td>0.5~0.7 s</td>
+<td>0.45~0.9 s</td>
+</tr>
+<tr class="even">
+<td>grasp: send → 큐브에 닿음</td>
+<td>0.75~0.95 s</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><strong>grasp: send → result (obs 36 = 1)</strong></td>
+<td><strong>2.05 s (1.93~2.30)</strong>. 닿은 뒤 1.1~1.2 s 더
+기다림</td>
+<td>약 1.0~1.6 s (끝 확인 0.3~0.4 s)</td>
+</tr>
+<tr class="even">
+<td>open(큐브에서): send → 움직임 / result</td>
+<td>0.6 s / 1.22 s (1.20~1.31)</td>
+<td>지연 + 이동 + 0.3~0.4 s</td>
+</tr>
+<tr class="odd">
+<td>폭 값 갱신</td>
+<td>0.20 s (토픽 11.4 Hz)</td>
+<td>0.25~0.38 s</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>grasp가 물체를 쥐면 result까지 닿은 뒤 약 1.1 s를 더 쓴다(빈 손
+grasp의 settle은 0.3~0.4 s였다). 실물에서 obs 36이 sim보다 0.5~1 s 길게
+1로 남는다.</li>
+<li>표의 <code>speed</code>·<code>onset</code> 열은 이동 거리가 28 mm로
+짧아(폭 갱신 1~2번) 믿기 어렵다. 위 시각은 <code>widths.csv</code>의 폭
+변화 시점에서 읽었다.</li>
+</ul>
+<h2 id="시험-쌍">시험 쌍</h2>
+<p>model_4000의 sim 결과(쌍마다 32 env, 결정적, DR 켬)다. 처음에는
+<strong>A</strong>부터 한다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>쌍</th>
+<th>큐브 시작 (x, y, yaw)</th>
+<th>목표 <code>goal_xy_m</code></th>
+<th>거리</th>
+<th>sim 성공</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>A</td>
+<td>(0.50, −0.30, 0°)</td>
+<td>[0.55, −0.10]</td>
+<td>21 cm</td>
+<td>30/32</td>
+</tr>
+<tr class="even">
+<td>B</td>
+<td>(0.55, −0.10, 0°)</td>
+<td>[0.50, −0.30]</td>
+<td>21 cm</td>
+<td>31/32</td>
+</tr>
+<tr class="odd">
+<td>C</td>
+<td>(0.50, −0.15, 0°)</td>
+<td>[0.58, −0.35]</td>
+<td>22 cm</td>
+<td>27/32</td>
+</tr>
+<tr class="even">
+<td>D</td>
+<td>(0.58, −0.35, 0°)</td>
+<td>[0.50, −0.15]</td>
+<td>22 cm</td>
+<td>30/32</td>
+</tr>
+<tr class="odd">
+<td>E</td>
+<td>(0.50, −0.40, 0°)</td>
+<td>[0.50, −0.25]</td>
+<td>15 cm</td>
+<td>31/32</td>
+</tr>
+<tr class="even">
+<td>F</td>
+<td>(0.55, −0.25, +30°)</td>
+<td>[0.50, 0.00]</td>
+<td>25 cm</td>
+<td>32/32</td>
+</tr>
+<tr class="odd">
+<td>G</td>
+<td>(0.55, −0.25, −30°)</td>
+<td>[0.58, −0.40]</td>
+<td>15 cm</td>
+<td>29/32</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>yaw는 큐브 면이 base x축과 이루는 각이다. +는 위에서 보아
+반시계다.</li>
+<li>왼쪽(y 큰 쪽)에서 오른쪽으로 길게(약 33 cm) 옮기는 쌍은 sim 84 %로
+떨어진다. 위 쌍이 된 뒤에 시험한다.</li>
+</ul>
+<h2 id="0-준비-한-번">0. 준비 (한 번)</h2>
+<ol type="1">
+<li>이 PC의 변경을 로봇 PC
+작업공간(<code>~/jw_ws/src/fr3_husky</code>)에 받는다(git pull).</li>
+<li>빌드한다.
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws <span class="kw">&amp;&amp;</span> <span class="ex">colcon</span> build <span class="at">--symlink-install</span> <span class="at">--packages-select</span> fr3_husky_nn_policy <span class="kw">&amp;&amp;</span> <span class="bu">source</span> install/setup.bash</span></code></pre></div></li>
+<li>손끝이 <strong>UMI 팁</strong>인지 확인한다(큐브 lift 때 기본 팁으로
+바꿨다면 다시 바꾼다).</li>
+<li>수납장을 치우고 책상만 둔다. 앞 모서리 x 0.40, 윗면 base z
+0.345.</li>
+</ol>
+<p><strong>모든 터미널 공통</strong></p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ~/jw_ws/install/setup.bash</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span></code></pre></div>
+<h2 id="1-터미널-1-제어기--정책-노드-shadow">1. 터미널 1: 제어기 + 정책
+노드 (shadow)</h2>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=true launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  goal_xy_m:=<span class="st">&quot;[0.55, -0.10]&quot;</span></span></code></pre></div>
+<ul>
+<li>기본 모델은 model_4000이다. 4749는 <code>model_path</code>만 바꾼다.
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=true launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  goal_xy_m:=<span class="st">&quot;[0.55, -0.10]&quot;</span> <span class="dt">\</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_critic_plus_model4749.npz</span></code></pre></div></li>
+<li>그리퍼 action server(<code>load_gripper</code>)는 launch가 항상
+켠다. 비전 토픽 기본은 <code>object_pose_topic:=/cube_tf</code>다.</li>
+<li>로그 확인: <code>Loaded ...model4000.npz (37-&gt;8 ...)</code>,
+<code>mode=SHADOW</code>.</li>
+<li>RViz (<code>~/goal_marker</code> 목표, <code>~/cube_marker</code>
+정책이 보는 큐브, <code>~/range_markers</code> 학습 영역): 목표가 범위
+밖이면 빨강이다.</li>
+</ul>
+<h2 id="2-터미널-2-비전">2. 터미널 2: 비전</h2>
+<p>큐브 lift와 같은 비전 노드(<code>/cube_tf</code>)를 띄운다.</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic hz /cube_tf</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic echo /cube_tf <span class="at">--once</span>      <span class="co"># 세운 큐브면 base z ≈ 0.395</span></span></code></pre></div>
+<ul>
+<li>RViz의 정책 큐브가 실제 큐브와 겹쳐야 한다.</li>
+<li>z가 0.445 근처면 큐브 중심이 아니라 마커 윗면 pose를 내는 것이다.
+비전을 고치거나
+<code>object_position_offset_m:="[0.0, 0.0, -0.05]"</code>를 준다.</li>
+</ul>
+<h2 id="3-터미널-3-ready-자세-그리퍼-열기-큐브-놓기">3. 터미널 3: ready
+자세, 그리퍼 열기, 큐브 놓기</h2>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint        <span class="co"># 기본값이 학습 ready 자세 (오른팔 0.5236 -0.7854 0 -2.3562 0 1.5708 0.7854)</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/move franka_msgs/action/Move <span class="st">&quot;{width: 0.08, speed: 0.1}&quot;</span></span></code></pre></div>
+<p>큐브를 시험 쌍의 시작 위치에 세운다.</p>
+<h2 id="4-터미널-4-목표--shadow-시작">4. 터미널 4: 목표 → shadow
+시작</h2>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set /ppo_pickplace_cube_policy_node goal_xy_m <span class="st">&quot;[0.55, -0.10]&quot;</span>     <span class="co"># IDLE일 때만, 범위 밖이면 거부</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}   <span class="co"># 멈출 때 (따로 보낸다)</span></span></code></pre></div>
+<ul>
+<li>shadow에서는 명령을 보내지 않는다. 14 s 동안 추론과 로그만 남기고,
+그리퍼는 <code>would_send</code> 이벤트로만 남는다.</li>
+<li>로봇이 움직이지 않으니 정책은 매 step 같은 관측을 본다. 확인할 것:
+<ul>
+<li>첫 몇 step의 관측(큐브 위치·quat, 큐브 − TCP, 목표)이 실제 배치와
+맞는지</li>
+<li>행동이 한쪽으로 꽉 차(±1) 있지 않은지</li>
+<li><code>metadata.json</code>의
+<code>right_link0_mount_base</code></li>
+</ul></li>
+<li>터미널 1에 <code>FK vs TF right link7: x.xx mm</code>가 나온다(3 mm
+넘으면 거부).</li>
+</ul>
+<p>시작이 거부되면 메시지대로 고친다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>메시지</th>
+<th>고칠 것</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>cube (...) outside the trained x (0.45, 0.65), y (-0.45, 0.05)</code>
+/ <code>... m from the right link0 axis</code></td>
+<td>큐브 위치 (±1 cm까지 받음)</td>
+</tr>
+<tr class="even">
+<td><code>cube centre z ... is not a standing cube</code></td>
+<td>책상 높이, 또는 비전이 마커 pose를 냄(0.445 근처)</td>
+</tr>
+<tr class="odd">
+<td><code>cube tilt ... deg (&gt; 20): stand it upright</code></td>
+<td>큐브를 세운다</td>
+</tr>
+<tr class="even">
+<td><code>goal is ... m from the cube (trained &gt;= 0.1 m)</code></td>
+<td>목표나 큐브를 옮긴다</td>
+</tr>
+<tr class="odd">
+<td><code>right arm is not at the training ready pose</code></td>
+<td><code>move_to_joint</code></td>
+</tr>
+<tr class="even">
+<td><code>open the right gripper first</code></td>
+<td>3번의 Move</td>
+</tr>
+<tr class="odd">
+<td><code>waiting for the cube pose</code> /
+<code>cube pose is stale (marker not visible?)</code></td>
+<td>비전 노드, 마커 가림</td>
+</tr>
+<tr class="even">
+<td><code>FK link7 is ... mm from TF link7</code></td>
+<td>URDF·TF 확인</td>
+</tr>
+<tr class="odd">
+<td><code>franka gripper grasp/move action servers are not ready</code></td>
+<td>그리퍼 노드가 떴는지</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-명령-모드">5. 명령 모드</h2>
+<p>터미널 1을 끄고 <code>shadow_mode:=false</code>로 다시 띄운다.
+<strong>비상정지를 손에 둔다.</strong></p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=false launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  goal_xy_m:=<span class="st">&quot;[0.55, -0.10]&quot;</span></span></code></pre></div>
+<p>시도마다 3번(ready, 그리퍼 열기, 큐브 세우기) → 4번(목표, start)을
+반복한다.</p>
+<ul>
+<li><strong>끝나는 때</strong>
+<ul>
+<li>성공이 0.5 s 이어지면 노드가 컨트롤러 goal을 멈추고 팔은 그 자세로
+선다(<code>stop_on_success_s</code>, 0이면 끔).</li>
+<li>그 밖에는 14 s, <code>stop_policy</code>, joint state 끊김, 추론
+실패, 그리퍼 goal 거부일 때 멈춘다.</li>
+<li>성공 판정은 sim 성공 단계와 같다: 큐브-목표 xy 2.5 cm 안, 손가락
+끝이 큐브 윗면보다 3 cm 위, 큐브 pose가 0.2 s 안에 들어온 값.</li>
+</ul></li>
+<li><strong>성공 뒤 그리퍼 재닫기</strong>: 두 모델 모두 큐브를 놓은 뒤
+공중에서 그리퍼를 다시 닫는다.
+<ul>
+<li>model_4000은 성공 약 0.1 s 뒤, 4749는 성공한 순간에 이미 닫기 요청
+중이다.</li>
+<li>sim에서는 손이 큐브 위에 떠 있어 성공이 14 s까지 유지됐다. 그래서
+그리퍼 열림(<code>released</code>)은 성공 조건에서 뺐고, 값만
+남긴다.</li>
+<li>노드가 멈춰도 그리퍼는 그 상태로 둔다. 다음 시도 전에 3번의 Move로
+연다.</li>
+</ul></li>
+<li><strong>속도</strong>: 관절이 sim처럼 최대 약 2 rad/s로
+움직인다(행동이 한 step에 0.1 rad까지). Isaac PD 모드에서는
+<code>joint_velocity_scale</code>·<code>max_actuator_step_rad</code>가
+속도를 바꾸지 않는다.</li>
+<li><strong>낮게 쥐기</strong>: 두 모델 모두 책상 가까이 내려가
+쥔다(4749 손가락 끝 중앙이 책상 위 3.9 cm, 학습 목표 5 cm, 하한 3 cm).
+sim에서도 손가락이 책상에 닿는 env가 있었다(최대 60 N대). 처음 몇 번은
+손가락과 책상 사이를 지켜본다.</li>
+<li>목표 바꾸기: 세션이 끝난 IDLE에서
+<code>ros2 param set ... goal_xy_m</code>. 다음 start부터 적용된다.</li>
+</ul>
+<h3 id="5-1-터미널-5-시도마다-rosbag-명령-모드">5-1. 터미널 5: 시도마다
+rosbag (명령 모드)</h3>
+<p>20 Hz <code>trace.csv</code>로는 팔 명령 → 움직임 지연(1 kHz)과
+손가락이 책상을 누른 힘을 볼 수 없다. 그래서 명령 모드의
+<strong>시도마다</strong> bag을 따로 남긴다(11-09 세션은 bag이
+없다).</p>
+<p>처음 한 번: 토픽이 다 있는지 본다.</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ~/jw_ws/install/setup.bash</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic list <span class="at">--include-hidden-topics</span> <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-E</span> <span class="st">&#39;^/(dual_fr3/joint_states|right_franka_robot_state_broadcaster/robot_state|right_franka_gripper/(joint_states|grasp/_action/status|move/_action/status)|policy_joint_command|cube_tf|rosout)$&#39;</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic hz /right_franka_robot_state_broadcaster/robot_state    <span class="co"># 약 1000 Hz면 Ctrl+C</span></span></code></pre></div>
+<p>7줄이 나와야 한다. 빠진 것이 있으면 그 노드(제어기, 그리퍼, 비전)를
+확인한다.</p>
+<p>시도마다: 3번(ready, 그리퍼 열기, 큐브 세우기)이 끝나면
+<strong>start_policy 전에</strong> 아래를 켠다.</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/jw_ws/bags/pickplace_cube <span class="kw">&amp;&amp;</span> <span class="ex">ros2</span> bag record <span class="at">--include-hidden-topics</span> <span class="at">-o</span> ~/jw_ws/bags/pickplace_cube/cube_pp_<span class="va">$(</span><span class="fu">date</span> +%m%d_%H%M%S<span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state <span class="dt">\</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status <span class="dt">\</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  /policy_joint_command /cube_tf /rosout</span></code></pre></div>
+<ul>
+<li>터미널 1에 <code>Session result appended to ...</code>가 나오면(세션
+끝) 터미널 5에서 <strong>Ctrl+C</strong>로 끈다. 다음 시도는 다시 위
+명령으로 새 bag을 연다.</li>
+<li>bag 이름의 시각과
+<code>data/dual_fr3_pick_place_cube/&lt;세션&gt;/</code>의 시각으로
+시도를 짝짓는다. trace의 <code>ros_time_ns</code>와 bag 시각은 같은
+시계다.</li>
+<li>담기는 것
+<ul>
+<li>팔 명령 → 움직임: <code>/policy_joint_command</code>(노드가 보낸
+목표) ↔︎ <code>/dual_fr3/joint_states</code>(1 kHz)</li>
+<li>손가락-책상 힘: <code>robot_state</code>의
+<code>o_f_ext_hat_k</code>(base 기준 외력),
+<code>tau_ext_hat_filtered</code></li>
+<li>그리퍼: 손가락 폭(<code>/right_franka_gripper/joint_states</code>),
+goal 상태 변화(<code>grasp|move/_action/status</code>), 그리퍼 서버
+로그(<code>/rosout</code>의
+<code>Received Grasping request</code>·<code>Gripper Grasping succeeded</code>,
+ns 시각)</li>
+<li>비전: <code>/cube_tf</code>(header stamp = 카메라 시각)</li>
+</ul></li>
+<li>크기: 시도 하나(약 20 s)에 수십 MB. 세션이 끝나면 5070으로 옮기고
+지운다(아래 "데이터 옮기기").</li>
+</ul>
+<h2 id="6-38d-in-flight-모델-ft42-model_7998-2026-12-08">6. 38D
+in-flight 모델 (ft42 model_7998, 2026-12-08)</h2>
+<p><strong>실물 세션 순서(그리퍼 grasp 폭 probe → 7998 shadow → 명령
+모드 → 갈림길 → 옮기기)는
+<code>docs/dual_fr3_cube_inflight_session_experi_step.md</code> 한
+문서에 터미널별 복사·붙여넣기 명령으로 있다.</strong> 이 절은 38D 모델
+설명과 요약이다.</p>
+<p>노드는 actor 입력 크기를 보고 관측을 고른다. 37D 모델은 위 1~5절
+그대로다. 38D 모델은 아래만 다르다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>번호</th>
+<th>37D</th>
+<th>38D</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>28~34</td>
+<td>이전 행동 팔 7</td>
+<td>지난 tick에 보낸 팔 목표 − 지금 q (시작 때 0)</td>
+</tr>
+<tr class="even">
+<td>35</td>
+<td>이전 행동 그리퍼</td>
+<td>마지막으로 보낸 그리퍼 goal (grasp −1, open +1, 첫 전송 전 +1)</td>
+</tr>
+<tr class="odd">
+<td>36</td>
+<td>그리퍼 진행 중</td>
+<td>같음</td>
+</tr>
+<tr class="even">
+<td>37</td>
+<td>없음</td>
+<td>진행 중 goal을 보낸 뒤 지난 s (없으면 0, 3 s에서 자름)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>학습 범위가 실물 배치뿐이다.</strong> 큐브 x 0.44~0.56, y
+−0.14~0.06 (±1 cm 받음) → 목표 x 0.44~0.56, y −0.47~−0.21. 노드가 38D
+모델이면 이 범위로 검사한다(<code>trained_region: auto</code>). 기본
+목표 <code>[0.50, -0.20]</code>은 범위 밖이라 노드가 뜨지 않으니
+아래처럼 목표를 준다.</li>
+<li>sim 대조(12-08, 16 env × 279 step, -SettleDR-Play): 노드
+코드(<code>pickplace_cube_core</code>)로 만든 38D 관측과 sim 관측의
+차이는 모든 칸에서 최대 2.4e-7이다(28~37 포함, 그리퍼 진행 중 1440
+env-step·grasp 보냄 848 env-step). npz와 torch 정책의 행동 차이는 최대
+1.9e-5다.</li>
+</ul>
+<h3 id="6-1-터미널-1-shadow">6-1. 터미널 1: shadow</h3>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=true launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  goal_xy_m:=<span class="st">&quot;[0.50, -0.34]&quot;</span> <span class="dt">\</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_inflight_tight15_ft42_model7998.npz</span></code></pre></div>
+<p>기대 출력:
+<code>Loaded .../dual_fr3_pick_place_cube_inflight_tight15_ft42_model7998.npz (38-&gt;8 tanh, in-flight obs, real region, source 21cbff07b2e7...)</code>,
+<code>mode=SHADOW</code></p>
+<p>3절(ready, 그리퍼 열기)을 한 뒤 큐브를 x 0.50, y −0.05에 세우고
+터미널 4에서 시작한다.</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set /ppo_pickplace_cube_policy_node goal_xy_m <span class="st">&quot;[0.50, -0.34]&quot;</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}</span></code></pre></div>
+<p>shadow 로그의 <code>trace.csv</code>에서 확인한다: 첫 행
+<code>obs_28</code>~<code>obs_34</code>가 0 근처, <code>obs_35</code> =
+1, <code>obs_37</code> = 0. shadow는 그리퍼 goal을 보내지
+않으므로(<code>would_send</code>) <code>obs_37</code>은 계속 0이다.
+shadow에서는 팔이 움직이지 않으므로 2번째 tick부터
+<code>obs_28</code>~<code>obs_34</code>(보낸 목표 − q)가 0.1·행동 크기로
+남는다. sim과 다른 것이 정상이고, 처음 1~3 tick의 행동 방향만 본다.</p>
+<h3 id="6-2-명령-모드">6-2. 명령 모드</h3>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=false launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  goal_xy_m:=<span class="st">&quot;[0.50, -0.34]&quot;</span> <span class="dt">\</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_inflight_tight15_ft42_model7998.npz</span></code></pre></div>
+<p>시험 쌍 (큐브 → 목표, 모두 학습 범위 안, 목표와 10 cm 이상):</p>
+<table>
+<thead>
+<tr class="header">
+<th>쌍</th>
+<th>큐브 x, y</th>
+<th><code>goal_xy_m</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>R1</td>
+<td>0.50, −0.05</td>
+<td><code>"[0.50, -0.34]"</code></td>
+</tr>
+<tr class="even">
+<td>R2</td>
+<td>0.47, 0.00</td>
+<td><code>"[0.50, -0.30]"</code></td>
+</tr>
+<tr class="odd">
+<td>R3</td>
+<td>0.50, −0.10</td>
+<td><code>"[0.47, -0.42]"</code></td>
+</tr>
+<tr class="even">
+<td>R4</td>
+<td>0.53, 0.04</td>
+<td><code>"[0.53, -0.25]"</code></td>
+</tr>
+<tr class="odd">
+<td>R5</td>
+<td>0.46, −0.06</td>
+<td><code>"[0.46, -0.45]"</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>시작하자마자 닫기를 보낸다.</strong> sim에서 시작 0.05~0.2
+s에 grasp를 보내고, 그리퍼 시작 지연(실측 0.42~0.9 s) 뒤 손이 큐브에
+닿을 때 닫힌다. 11-09 실물 model_4000도 0.06 s에 보냈다. 정상
+동작이다.</li>
+<li><strong>그리퍼 설정을 바꾸지 않는다.</strong> 시작 지연이 학습보다
+짧아지면 손이 닿기 전에 닫힌다(sim: 0.2~0.42 s 122/128, 0~0.2 s 47/128).
+<code>grasp_speed_mps</code>, <code>grasp_width_m</code>,
+<code>grasp_epsilon_m</code>, 그리퍼 서버를 바꿨다면 시작 지연을 다시
+잰다.</li>
+<li>운반 중 열기 요청: grasp result를 받기 전에 열기를 요청해 두고
+result 직후 연다(큐 동작). 놓기 전에 손이 잠깐 멈추는 것이
+정상이다.</li>
+<li>끝·성공 판정, 성공 뒤 재닫기, 로그는 5절과 같다.</li>
+</ul>
+<h2 id="로그">로그</h2>
+<p>세션마다
+<code>data/dual_fr3_pick_place_cube/&lt;시각&gt;/</code>(저장소 루트
+기준)에 남는다(<code>log_root</code>로 바꿀 수 있다).</p>
+<table>
+<thead>
+<tr class="header">
+<th>파일</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>metadata.json</code></td>
+<td>모델, 파라미터, 큐브 시작 pose, 목표,
+<code>right_link0_mount_base</code>, 끝난 이유,
+<code>final_cube_vs_goal</code></td>
+</tr>
+<tr class="even">
+<td><code>trace.csv</code></td>
+<td>20 Hz 한 줄씩: tick 주기, 관절·큐브 pose 나이, 관측 37, 행동 8,
+오른팔 목표 7, 그리퍼 명령과 손가락 폭, 팔·손가락 관절 상태 나이(맨 뒤
+4열)</td>
+</tr>
+<tr class="odd">
+<td><code>gripper_events.csv</code></td>
+<td>그리퍼 goal마다 <code>send</code>, <code>accepted</code>,
+<code>result</code> (shadow는 <code>would_send</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>관절 상태 나이 열 (12-07 추가, 11-09 세션에는 없다)</p>
+<ul>
+<li><code>joint_state_age_ms</code>는 팔 14개와 손가락 2개 중
+<strong>가장 오래된</strong> 값이다. 그래서 거의 늘 손가락 토픽(약 11
+Hz)의 나이다. 팔만의 나이는 아래 열을 본다.</li>
+<li><code>arm_state_age_ms</code> / <code>finger_state_age_ms</code>: 이
+tick에서, 노드가 팔 관절(<code>/dual_fr3/joint_states</code>) / 손가락
+관절(<code>/right_franka_gripper/joint_states</code>)을 마지막으로 받은
+뒤 지난 시간(관절 중 가장 오래된 것).</li>
+<li><code>arm_state_stamp_age_ms</code> /
+<code>finger_state_stamp_age_ms</code>: 같은 샘플의 header stamp부터
+지난 시간. 받은 시각과의 차이가 전달 지연이다(제어기 / 그리퍼 노드 →
+정책 노드).</li>
+<li>큐브 lift 노드는 같은 로거를 쓰지만 이 4열을 NaN으로 쓴다.</li>
+</ul>
+<p>결과는
+<code>experi_result/dual_fr3_pick_place_cube/results.csv</code>에 세션당
+한 줄 남는다(<code>result_root</code>로 바꿀 수 있다).</p>
+<ul>
+<li>열: <code>session</code>, <code>model</code>, <code>mode</code>,
+<code>end_reason</code>, <code>duration_s</code>, 시작·목표·최종 xyz,
+<code>error_x/y/z</code>, <code>error_xy_norm</code>,
+<code>tilt_deg</code>, <code>cube_yaw_deg</code>,
+<code>hand_clear_m</code>, <code>released</code>, <code>success</code>,
+<code>success_with_tilt</code>, <code>first_success_s</code>,
+<code>finger_width_m</code>, <code>cube_pose_age_ms</code>,
+<code>cube_pose_rejected</code>, <code>clamped_steps</code>,
+<code>log_dir</code></li>
+<li><code>success</code>는 기울기를 보지 않는다. 비전이 선 큐브도 3~4°
+기울었다고 읽기 때문이다. 학습 기준(5°)까지 넣은 값은
+<code>success_with_tilt</code>다.</li>
+<li>터미널 1에도 <code>Success at x.xx s</code>,
+<code>Final cube vs goal: ...</code>,
+<code>Session result appended to ...</code>가 나온다.</li>
+</ul>
+<p><code>ros2 run fr3_husky_nn_policy liftcube_log_summary &lt;run_dir&gt;</code>도
+돌아간다. 다만 믿을 수 있는 줄은 일부뿐이다.</p>
+<ul>
+<li>맞는 줄: <code>tick</code>, <code>cube age</code>,
+<code>width</code>, 그리퍼 표(send → accepted → motion → result)</li>
+<li>틀린 줄: <code>cube z</code>, <code>cube noise</code>,
+<code>lift start</code>. 큐브 lift의 관측 번호(큐브 z = obs_20)를
+읽는데, pick-place에서 obs_20은 큐브 quat z다. 큐브 위치는
+<code>results.csv</code>나 <code>trace.csv</code>의
+<code>obs_15~17</code>을 본다.</li>
+</ul>
+<h2 id="데이터-옮기기-세션-끝-로봇-pc--5070">데이터 옮기기 (세션 끝,
+로봇 PC → 5070)</h2>
+<p>ssh 연결을 하나 열어 둔다(비밀번호 한 번, 30분 유지).</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ssh</span> <span class="at">-p</span> 50020 <span class="at">-o</span> ControlMaster=auto <span class="at">-o</span> ControlPath=<span class="va">$HOME</span>/.ssh/cm-%r@%h:%p <span class="at">-o</span> ControlPersist=30m dyros@147.46.148.135 echo ok</span></code></pre></div>
+<p>오늘 날짜의 세션 로그, launch 로그, bag을 보낸다.</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="va">DAY</span><span class="op">=</span><span class="va">$(</span><span class="fu">date</span> +%Y%m%d<span class="va">)</span><span class="kw">;</span> <span class="va">RD</span><span class="op">=</span><span class="va">$(</span><span class="fu">date</span> +%Y-%m-%d<span class="va">)</span><span class="kw">;</span> <span class="va">D</span><span class="op">=</span>dyros@147.46.148.135</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="va">S</span><span class="op">=</span><span class="st">&quot;ssh -p 50020 -o ControlPath=</span><span class="va">$HOME</span><span class="st">/.ssh/cm-%r@%h:%p&quot;</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="va">E</span><span class="op">=</span>/home/dyros/etri_ws/src/fr3_husky_etri/data</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="va">$S</span> <span class="va">$D</span> <span class="st">&quot;mkdir -p </span><span class="va">$E</span><span class="st">/dual_fr3_pick_place_cube </span><span class="va">$E</span><span class="st">/ros_logs/pickplace_cube_</span><span class="va">${DAY}</span><span class="st"> /home/dyros/bags/pickplace_cube_</span><span class="va">${DAY}</span><span class="st">&quot;</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-av</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$S</span><span class="st">&quot;</span> data/dual_fr3_pick_place_cube/<span class="va">${DAY}</span>_<span class="pp">*</span> <span class="va">$D</span>:<span class="va">$E</span>/dual_fr3_pick_place_cube/</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-av</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$S</span><span class="st">&quot;</span> experi_result/dual_fr3_pick_place_cube/results.csv <span class="va">$D</span>:<span class="va">$E</span>/dual_fr3_pick_place_cube/results_<span class="va">${DAY}</span>.csv</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-av</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$S</span><span class="st">&quot;</span> ~/.ros/log/<span class="va">${RD}</span>-<span class="pp">*</span> <span class="va">$D</span>:<span class="va">$E</span>/ros_logs/pickplace_cube_<span class="va">${DAY}</span>/</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-av</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$S</span><span class="st">&quot;</span> ~/jw_ws/bags/pickplace_cube/ <span class="va">$D</span>:/home/dyros/bags/pickplace_cube_<span class="va">${DAY}</span>/</span></code></pre></div>
+<p>확인: 양쪽의 파일 목록·크기 해시가 같으면 다 간 것이다.</p>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">(</span><span class="bu">cd</span> ~/jw_ws/bags/pickplace_cube <span class="kw">&amp;&amp;</span> <span class="fu">find</span> . <span class="at">-type</span> f <span class="at">-printf</span> <span class="st">&quot;%P %s\n&quot;</span> <span class="kw">|</span> <span class="fu">sort</span> <span class="kw">|</span> <span class="fu">md5sum</span><span class="kw">)</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="va">$S</span> <span class="va">$D</span> <span class="st">&quot;cd /home/dyros/bags/pickplace_cube_</span><span class="va">${DAY}</span><span class="st"> &amp;&amp; find . -type f -printf &#39;%P %s\n&#39; | sort | md5sum&quot;</span></span></code></pre></div>
+<p>같으면 로봇 PC의 bag을 지운다(세션 로그 <code>data/</code>는 저장소에
+둔다): <code>rm -rf ~/jw_ws/bags/pickplace_cube</code></p>
+<h2 id="결과-기록">결과 기록</h2>
+<h3 id="2026-11-09-model_4000-10회-중-8회-성공-80-">2026-11-09
+model_4000: 10회 중 8회 성공 (80 %)</h3>
+<ul>
+<li>큐브는 책상 왼쪽(x 0.45~0.50, y −0.12~+0.04)에 세우고, 목표 10곳으로
+옮겼다. 목표는 <code>experi_result/pick_place_cube_goal_pos.txt</code>의
+순서다. 단, 1~5번은 노드의 <code>goal_xy_m</code>이 (0.46, −0.23)인 채로
+돌아서 txt에 적힌 값(중심 0.50, −0.20)보다 x −0.04, y −0.03 옮겨졌다.
+아래 표는 로그에 남은 실제 목표다.</li>
+<li>성공 판정은 노드 판정(학습 성공 단계와 같음)이다: 큐브 xy 오차 &lt;
+2.5 cm, 손가락 끝이 큐브 윗면보다 3 cm 위, 큐브 pose가 0.2 s 안의 값.
+기울기는 넣지 않았다(비전이 선 큐브도 3~4°로 읽음). 학습 기준 5°까지
+넣으면 9번(11°)이 빠져 7/10이다.</li>
+<li>3번 목표는 세 번 돌렸고 모두 성공했다(오차 2.2 / 2.4 / 2.3 cm). 10회
+집계에는 첫 회만 넣었다.</li>
+<li>데이터:
+<code>experi_result/dual_fr3_pick_place_cube/results.csv</code>, 세션
+로그 <code>data/dual_fr3_pick_place_cube/&lt;세션&gt;/</code>, 영상
+<code>experi_result/video/etri_cube_pickandplace_90%.webm</code> (영상
+이름의 90 %는 10번을 성공으로 센 값이다. 2.5 cm 기준으로는 80 %).</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>세션</th>
+<th>큐브 시작 (x, y)</th>
+<th>목표 (x, y)</th>
+<th>결과</th>
+<th>xy 오차 (cm)</th>
+<th>첫 성공 (s)</th>
+<th>메모</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>133021</td>
+<td>(0.479, −0.011)</td>
+<td>(0.46, −0.33)</td>
+<td>성공</td>
+<td>2.3</td>
+<td>3.47</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>133059</td>
+<td>(0.471, −0.037)</td>
+<td>(0.51, −0.33)</td>
+<td>성공</td>
+<td>2.4</td>
+<td>7.54</td>
+<td>놓는 중 비전 1.4 s 끊김 → 빈손으로 한 번 다시 쥐었다 놓음</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>131313</td>
+<td>(0.463, −0.032)</td>
+<td>(0.46, −0.23)</td>
+<td>성공</td>
+<td>2.2</td>
+<td>3.51</td>
+<td>재시도 132837·133325도 성공</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>133400</td>
+<td>(0.472, −0.042)</td>
+<td>(0.51, −0.23)</td>
+<td>성공</td>
+<td>1.8</td>
+<td>3.51</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>133443</td>
+<td>(0.454, +0.018)</td>
+<td>(0.46, −0.43)</td>
+<td><strong>실패</strong></td>
+<td>–</td>
+<td>–</td>
+<td>집기 실패(빈손 grasp 2회), 큐브를 23 cm 밀어냄</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>133956</td>
+<td>(0.486, −0.073)</td>
+<td>(0.55, −0.40)</td>
+<td>성공</td>
+<td>1.6</td>
+<td>3.41</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>134105</td>
+<td>(0.471, −0.014)</td>
+<td>(0.45, −0.40)</td>
+<td>성공</td>
+<td>1.0</td>
+<td>3.43</td>
+<td>비전 0.4 s 끊김</td>
+</tr>
+<tr class="even">
+<td>8</td>
+<td>134153</td>
+<td>(0.504, −0.097)</td>
+<td>(0.50, −0.45)</td>
+<td>성공</td>
+<td>1.5</td>
+<td>3.68</td>
+<td>비전 1.2 s 끊김</td>
+</tr>
+<tr class="odd">
+<td>9</td>
+<td>134257</td>
+<td>(0.461, −0.120)</td>
+<td>(0.45, −0.45)</td>
+<td>성공</td>
+<td>0.4</td>
+<td>3.55</td>
+<td>비전 1.6 s 끊김, 끝 기울기 11°</td>
+</tr>
+<tr class="even">
+<td>10</td>
+<td>134357</td>
+<td>(0.500, +0.037)</td>
+<td>(0.55, −0.45)</td>
+<td><strong>실패</strong></td>
+<td>3.1</td>
+<td>–</td>
+<td>2.5 cm 초과(y −2.9 cm), 놓는 중 비전 1.0 s 끊김, 작업자 정지</td>
+</tr>
+</tbody>
+</table>
+<p>요약</p>
+<ul>
+<li>성공 8회: xy 오차 평균 1.6 cm(0.4~2.4), 첫 성공 median 3.5 s(sim 2.9
+s), 끝 기울기 2.4~4.7°(9번 11°).</li>
+<li>sim(같은 모델, 결정적, 256 env)은 91 %다. 10회의 95 % 신뢰구간이
+넓어(약 49~94 %) sim과 차이가 있다고 하기는 어렵다.</li>
+</ul>
+<p>실패 원인 (<code>trace.csv</code>)</p>
+<ul>
+<li><strong>5번 집기 실패</strong>: 시작이 학습 범위 모서리(x 0.454, y
++0.018)이고 옮기는 거리 45 cm로 가장 길었다. 손가락이 닫히기 시작할
+때(0.62 s) 손은 큐브 중앙에 있었지만(0.2 cm), 닫히는 0.3 s 동안 팔이
+목표 반대쪽(+x, +y)으로 움직였다. 큐브가 10 cm 끌려가며 약 25° 돌고
+손가락에서 빠져 grasp가 빈손(폭 1 mm)으로 끝났다. 다시 열고 닫았지만
+큐브를 23 cm 밀고 또 빈손이었다. 성공한 회차는 닫는 동안 팔이 목표
+쪽(−y)으로 움직였다. 왜 반대로 갔는지는 아직 모른다(같은 시작·목표로 sim
+재현 필요).</li>
+<li><strong>10번 놓기 오차</strong>: 열기를 보낼 때 손(TCP)은 목표에서
+0.9 cm 안이었지만, 큐브가 손가락 사이에서 약 2.3 cm 치우쳐 잡혀 있었다.
+그때 비전이 1.0 s 끊겼고(2.42~3.37 s), 마지막 값도 틀렸다(z 0.36 m, 선
+큐브 높이보다 3.5 cm 낮음). 정책이 위치를 고치지 못하고 3.1 cm에
+놓았다.</li>
+</ul>
+<p>관찰</p>
+<ul>
+<li><strong>그리퍼를 미리 닫는다.</strong> 모든 회차에서 시작 0.1 s 안에
+닫기를 보낸다. 손가락은 0.60~0.90 s 뒤 움직이기 시작하고(sim 지연
+0.45~0.9 s 범위 안), 그때 손이 큐브에 닿는다(손-큐브 0.2~4.6 cm).</li>
+<li><strong>실물이 0.6 s 느린 이유</strong>: 정책은 잡은 지 0.2~0.4 s
+뒤, 옮기는 중에 열기를 요청한다. 실물 그리퍼는 손가락이 멈춘 뒤 약 1.2 s
+지나야 grasp result를 준다(위 그리퍼 실측 settle, sim 0.3~0.4 s). 노드는
+result 전에는 다음 goal을 보내지 않으므로 열기가 약 0.9 s 늦고, 손은
+목표 위에서 기다린다. 다음 모델은 sim settle을 실측(0.8~1.2 s)에 맞추는
+것이 좋다.</li>
+<li><strong>놓는 중 비전 끊김</strong>: 12회 중 6회(pose 나이 최대
+0.3~1.8 s). 1 s를 넘은 4회 중 3회가 목표 y −0.45다. 손이 카메라에서
+큐브를 가리는 것으로 본다(추정). 6회 중 5회는 그래도 성공했다. sim은
+0.1~1.0 s 끊김과 에피소드 10 %의 끝까지 끊김을 학습하지만, 위치와 엮인
+끊김은 아니다.</li>
+<li><strong>정확도 편향</strong>: 1~4번 목표(y −0.23/−0.33)의 6회는 모두
+큐브가 x로 약 2 cm 로봇 쪽에 놓였다(−1.8~−2.1 cm). 2.5 cm 기준 바로
+안이다. 6~9번은 0.4~1.6 cm.</li>
+<li><strong>성공 뒤 다시 닫기</strong>: 성공한 모든 회차가 연 직후 다시
+닫기를 요청했다(sim과 같음). <code>stop_on_success_s</code> 0.5 s로
+막혔다. 2번(비전 끊김)과 10번은 성공 판정 전이라 실제로 빈손으로
+닫혔다.</li>
+</ul>
+<h2 id="다음-책상을-당긴-배치-near">다음: 책상을 당긴 배치 (Near)</h2>
+<p>dual_fr3_lab
+<code>Isaac-PickPlace-Cube-DualFR3-UMI-GripperBusy-Near-v0</code>. 책상
+앞 모서리를 x 0.30으로 10 cm 당기고, 큐브 시작·목표를 x 0.35~0.65로
+넓혔다(목표 넓이 약 1.65배).</p>
+<ul>
+<li><p>model_4000에서 이어 학습했다(11-09 12:44~13:45, 5070,
+model_5999). sim 결정적 평가(256 env):</p>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>Near 전체</th>
+<th>늘어난 띠 x 0.35~0.45</th>
+<th>지금 배치 (책상 0.40)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>model_4000</td>
+<td>71.5 %</td>
+<td>48 %</td>
+<td>92 %</td>
+</tr>
+<tr class="even">
+<td>Near model_5999</td>
+<td>92.6 %</td>
+<td>93 %</td>
+<td>91 %</td>
+</tr>
+</tbody>
+</table>
+<p>성공 뒤 다시 닫기는 233회 중 15회로 줄었다(model_4000 228/228).
+손가락-책상 접촉은 늘었다(1 N 넘음 95/128, 최대 113 N). 아직 export하지
+않았다.</p></li>
+<li><p>이 모델을 Near 배치로 배포할 때는 노드의 학습 범위
+상수(<code>pickplace_cube_core.py</code>의 <code>CUBE_X</code>)를
+0.35~0.65로 바꿔야 한다. 지금 노드는 x 0.45 앞의 큐브와 목표를
+거부한다.</p></li>
+</ul>
+</main>
+</body>
+</html>

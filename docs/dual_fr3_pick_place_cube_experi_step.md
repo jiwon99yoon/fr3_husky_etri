@@ -24,6 +24,7 @@ python scripts/tools/draw_pick_place_area.py --out ~/etri_ws/src/fr3_husky_etri/
 | `dual_fr3_pick_place_cube_gripper_busy_model4000.npz` (**기본**) | 5070 `release_goalfix_5070` model_4000 | 234~235/256 (약 92 %), 첫 성공 중앙 2.9 s. 손가락-책상 접촉 > 1 N은 139/256 env, 최대 62 N |
 | `dual_fr3_pick_place_cube_critic_plus_model4749.npz` | 4090 `release_goalfix_critic_plus_4090` model_4749 | 188/256 (73 %), 첫 성공 중앙 2.7 s. 손가락-책상 접촉 53/256 env, 최대 67 N. 쥘 때 손가락 끝 중앙이 책상 위 3.9 cm (목표 5 cm) |
 | `dual_fr3_pick_place_cube_inflight_tight15_ft42_model7998.npz` (12-08, **38D**) | 5070 `settledr_tight15_ft42_5070` model_7998 | 실물 배치 범위만, 실측 그리퍼·비전 지연에서 125/128 (98 %). 느린 시작 지연 0.9~1.5 s 126/128. 실행은 6절 |
+| `dual_fr3_pick_place_cube_inflight_fastonset_model9997.npz` (12-08, **38D**, 예비) | 5070 `fastonset_ft42_5070` model_9997 (7998에서 시작 지연 DR 0.1~0.9 s로 2000 iter) | 실측 128/128, 시작 지연 0~0.2 s 119/128 (7998은 47). 대신 쥘 때 큐브 기울기 10~16° (7998 3°), 손가락-책상 접촉 최대 97 N. 실물 시작 지연이 0.3 s 밑일 때만 |
 
 - 두 모델은 actor가 같다(관측 37 → 행동 8, tanh). CriticPlus는 critic 입력만 더 받는다. 그래서 같은 노드에서 `model_path`만 바꿔 돌린다.
 - 각 npz 옆의 같은 이름 `.yaml`에 출처 체크포인트의 sha256, 관측·행동 계약, 학습 범위, DR, sim 결과가 있다.
@@ -264,6 +265,8 @@ mkdir -p ~/jw_ws/bags/pickplace_cube && ros2 bag record --include-hidden-topics 
 
 ## 6. 38D in-flight 모델 (ft42 model_7998, 2026-12-08)
 
+**실물 세션 순서(그리퍼 grasp 폭 probe → 7998 shadow → 명령 모드 → 갈림길 → 옮기기)는 `docs/dual_fr3_cube_inflight_session_experi_step.md` 한 문서에 터미널별 복사·붙여넣기 명령으로 있다.** 이 절은 38D 모델 설명과 요약이다.
+
 노드는 actor 입력 크기를 보고 관측을 고른다. 37D 모델은 위 1~5절 그대로다. 38D 모델은 아래만 다르다.
 
 | 번호 | 37D | 38D |
@@ -297,6 +300,7 @@ ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trig
 
 shadow 로그의 `trace.csv`에서 확인한다: 첫 행 `obs_28`~`obs_34`가 0 근처, `obs_35` = 1, `obs_37` = 0.
 shadow는 그리퍼 goal을 보내지 않으므로(`would_send`) `obs_37`은 계속 0이다.
+shadow에서는 팔이 움직이지 않으므로 2번째 tick부터 `obs_28`~`obs_34`(보낸 목표 − q)가 0.1·행동 크기로 남는다. sim과 다른 것이 정상이고, 처음 1~3 tick의 행동 방향만 본다.
 
 ### 6-2. 명령 모드
 

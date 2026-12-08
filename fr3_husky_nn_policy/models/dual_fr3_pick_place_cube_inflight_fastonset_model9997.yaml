@@ -1,0 +1,29 @@
+name: dual_fr3_pick_place_cube_inflight_fastonset
+role: backup for dual_fr3_pick_place_cube_inflight_tight15_ft42 (model_7998) when the real gripper onset can be < 0.3 s
+training_task: Isaac-PickPlace-Cube-DualFR3-UMI-Curriculum-NoNear-NoTilt-GripperRealRamp-InFlightRep-RealRange-SettleDR-Tight15-FastOnset-v0
+training_run: dual_fr3_lab logs/rsl_rl/dual_fr3_pick_place_cube_curriculum_realrange_settledr/2026-12-08_11-54-01_fastonset_ft42_5070
+resumed_from: 2026-12-08_08-27-43_settledr_tight15_ft42_5070/model_7998.pt (Tight15 ft42, 2000 more iterations)
+source_checkpoint: model_9997.pt
+source_iteration: 9997
+source_sha256: e6f5856cee56d82fcbb07bb7f648ec89ea73092e6183ce573fa17d3550905d9b
+runtime: numpy
+activation: elu
+output_activation: tanh   # TanhSquashedGaussian actor; deterministic action = tanh(mean); npz vs torch max 6.1e-5
+network_dims: [38, 512, 256, 128, 8]
+policy_rate_hz: 20.0
+episode_length_s: 14.0
+controlled_robot: right
+fingertips: UMI (TCP = fingertip centre 0.2844 m past link7)
+action: same as dual_fr3_pick_place_cube_inflight_tight15_ft42_model7998.yaml
+observation: same 38-D in-flight layout as dual_fr3_pick_place_cube_inflight_tight15_ft42_model7998.yaml
+training_ranges_base:
+  same_as_ft42: REAL_REGION, cube size, vision, settle   # everything else as model_7998
+  gripper_onset_delay_s: [0.1, 0.9]   # plus 10 % of commands 0.9-1.5 s (ft42: 0.42-0.9)
+sim_evaluation:   # 128 envs, deterministic, real layout, measured vision, terminations on (12-08)
+  measured_gripper: 128/128
+  onset_tail_mix_10pct: 125/128
+  slow_onset_0.9_1.5s: 120/128
+  short_blocked_settle_0.1_0.3s: 128/128
+  faster_than_measured_onset: {0.2_0.42s: 125/128, 0_0.2s: 119/128}   # ft42: 122 / 47
+  onset_sweep_0_to_2.5s: [99, 119, 125, 128, 127, 127, 127, 123, 116, 111, 86, 63]   # at 0 0.1 0.2 0.3 0.42 0.6 0.9 1.2 1.5 1.8 2.1 2.5 s
+  cost: cube tilt while grasping 10-16 deg (ft42 3 deg), fingers touch the table in 62 envs up to 97 N (ft42 14 envs, 37 N)
