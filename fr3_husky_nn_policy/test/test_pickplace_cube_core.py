@@ -13,13 +13,16 @@ from fr3_husky_nn_policy.liftcube_logger import (
 from fr3_husky_nn_policy.pickplace_cube_core import (
     CUBE_REST_Z,
     OBS_DIM,
+    OBS_DIM_INFLIGHT,
     READY_RIGHT_ARM,
+    REAL_REGION,
     GripperCommandQueue,
     build_pickplace_observation,
     canonical_cube_quat,
     cube_start_error,
     cube_tilt_deg,
     goal_error,
+    inflight_command,
     pick_place_result,
     tcp_position_base,
 )
@@ -59,6 +62,41 @@ def test_observation_layout():
     np.testing.assert_allclose(observation[25:28], goal, atol=1e-6)
     np.testing.assert_allclose(observation[28:36], previous, atol=1e-6)
     assert observation[36] == 1.0
+
+
+def test_inflight_observation_layout():
+    """38-D (-InFlightRep): slot 28-35 = arm target sent last tick - q, last gripper goal sent (grasp -1 / open +1),
+    obs 36 busy, obs 37 = seconds since the in-flight send, clipped to [0, 3] as the sim gripper_elapsed."""
+    arm = READY_RIGHT_ARM + 0.1
+    velocity = np.zeros(7)
+    cube = np.asarray([0.50, 0.0, CUBE_REST_Z])
+    tcp = np.asarray([0.30, -0.215, 0.41])
+    goal = np.asarray([0.50, -0.34, CUBE_REST_Z])
+    target = arm + np.linspace(-0.03, 0.03, 7)
+
+    slot = inflight_command(target, arm, gripper_sent_close=True)
+    np.testing.assert_allclose(slot[:7], np.linspace(-0.03, 0.03, 7), atol=1e-12)
+    assert slot[7] == -1.0 and inflight_command(target, arm, False)[7] == 1.0
+
+    observation = build_pickplace_observation(arm, 0.02, velocity, cube, _quat_z(0.0), tcp, goal, slot, True, 0.35)
+    assert observation.shape == (OBS_DIM_INFLIGHT,)
+    np.testing.assert_allclose(observation[28:36], slot, atol=1e-6)
+    assert observation[36] == 1.0 and abs(observation[37] - 0.35) < 1e-6
+    assert build_pickplace_observation(arm, 0.02, velocity, cube, _quat_z(0.0), tcp, goal, slot, False, 7.5)[37] == 3.0
+    assert build_pickplace_observation(arm, 0.02, velocity, cube, _quat_z(0.0), tcp, goal, slot, False, -0.1)[37] == 0.0
+    # 37-D unchanged when no elapsed time is given
+    assert build_pickplace_observation(arm, 0.02, velocity, cube, _quat_z(0.0), tcp, goal, slot, False).shape == (OBS_DIM,)
+
+
+def test_real_region_checks():
+    """38-D -RealRange models: cube x 0.44-0.56 / y -0.14-0.06 (+1 cm start tolerance), goal x 0.44-0.56 / y -0.47 - -0.21."""
+    standing = np.asarray([0.50, -0.05, CUBE_REST_Z])
+    assert cube_start_error(standing, _quat_z(0.0), 20.0, region=REAL_REGION) is None
+    assert "outside the trained" in cube_start_error(standing + [0.0, -0.20, 0.0], _quat_z(0.0), 20.0, region=REAL_REGION)
+    assert cube_start_error(standing + [0.0, -0.20, 0.0], _quat_z(0.0), 20.0) is None  # full rectangle (37-D)
+    assert goal_error([0.50, -0.34], standing[:2], region=REAL_REGION) is None
+    assert "outside the trained" in goal_error([0.50, -0.20], region=REAL_REGION)  # the 37-D default goal
+    assert goal_error([0.50, -0.20]) is None
 
 
 def test_canonical_cube_quat_folds_yaw_and_keeps_tilt():

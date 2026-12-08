@@ -23,6 +23,7 @@ python scripts/tools/draw_pick_place_area.py --out ~/etri_ws/src/fr3_husky_etri/
 |---|---|---|
 | `dual_fr3_pick_place_cube_gripper_busy_model4000.npz` (**기본**) | 5070 `release_goalfix_5070` model_4000 | 234~235/256 (약 92 %), 첫 성공 중앙 2.9 s. 손가락-책상 접촉 > 1 N은 139/256 env, 최대 62 N |
 | `dual_fr3_pick_place_cube_critic_plus_model4749.npz` | 4090 `release_goalfix_critic_plus_4090` model_4749 | 188/256 (73 %), 첫 성공 중앙 2.7 s. 손가락-책상 접촉 53/256 env, 최대 67 N. 쥘 때 손가락 끝 중앙이 책상 위 3.9 cm (목표 5 cm) |
+| `dual_fr3_pick_place_cube_inflight_tight15_ft42_model7998.npz` (12-08, **38D**) | 5070 `settledr_tight15_ft42_5070` model_7998 | 실물 배치 범위만, 실측 그리퍼·비전 지연에서 125/128 (98 %). 느린 시작 지연 0.9~1.5 s 126/128. 실행은 6절 |
 
 - 두 모델은 actor가 같다(관측 37 → 행동 8, tanh). CriticPlus는 critic 입력만 더 받는다. 그래서 같은 노드에서 `model_path`만 바꿔 돌린다.
 - 각 npz 옆의 같은 이름 `.yaml`에 출처 체크포인트의 sha256, 관측·행동 계약, 학습 범위, DR, sim 결과가 있다.
@@ -260,6 +261,65 @@ mkdir -p ~/jw_ws/bags/pickplace_cube && ros2 bag record --include-hidden-topics 
   - 그리퍼: 손가락 폭(`/right_franka_gripper/joint_states`), goal 상태 변화(`grasp|move/_action/status`), 그리퍼 서버 로그(`/rosout`의 `Received Grasping request`·`Gripper Grasping succeeded`, ns 시각)
   - 비전: `/cube_tf`(header stamp = 카메라 시각)
 - 크기: 시도 하나(약 20 s)에 수십 MB. 세션이 끝나면 5070으로 옮기고 지운다(아래 "데이터 옮기기").
+
+## 6. 38D in-flight 모델 (ft42 model_7998, 2026-12-08)
+
+노드는 actor 입력 크기를 보고 관측을 고른다. 37D 모델은 위 1~5절 그대로다. 38D 모델은 아래만 다르다.
+
+| 번호 | 37D | 38D |
+|---|---|---|
+| 28~34 | 이전 행동 팔 7 | 지난 tick에 보낸 팔 목표 − 지금 q (시작 때 0) |
+| 35 | 이전 행동 그리퍼 | 마지막으로 보낸 그리퍼 goal (grasp −1, open +1, 첫 전송 전 +1) |
+| 36 | 그리퍼 진행 중 | 같음 |
+| 37 | 없음 | 진행 중 goal을 보낸 뒤 지난 s (없으면 0, 3 s에서 자름) |
+
+- **학습 범위가 실물 배치뿐이다.** 큐브 x 0.44~0.56, y −0.14~0.06 (±1 cm 받음) → 목표 x 0.44~0.56, y −0.47~−0.21.
+  노드가 38D 모델이면 이 범위로 검사한다(`trained_region: auto`). 기본 목표 `[0.50, -0.20]`은 범위 밖이라 노드가 뜨지 않으니 아래처럼 목표를 준다.
+- sim 대조(12-08, 16 env × 279 step, -SettleDR-Play): 노드 코드(`pickplace_cube_core`)로 만든 38D 관측과 sim 관측의 차이는
+  모든 칸에서 최대 2.4e-7이다(28~37 포함, 그리퍼 진행 중 1440 env-step·grasp 보냄 848 env-step). npz와 torch 정책의 행동 차이는 최대 1.9e-5다.
+
+### 6-1. 터미널 1: shadow
+
+```bash
+ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=true launch_move_group:=true \
+  goal_xy_m:="[0.50, -0.34]" \
+  model_path:=$PWD/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_inflight_tight15_ft42_model7998.npz
+```
+
+기대 출력: `Loaded .../dual_fr3_pick_place_cube_inflight_tight15_ft42_model7998.npz (38->8 tanh, in-flight obs, real region, source 21cbff07b2e7...)`, `mode=SHADOW`
+
+3절(ready, 그리퍼 열기)을 한 뒤 큐브를 x 0.50, y −0.05에 세우고 터미널 4에서 시작한다.
+
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.34]"
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+
+shadow 로그의 `trace.csv`에서 확인한다: 첫 행 `obs_28`~`obs_34`가 0 근처, `obs_35` = 1, `obs_37` = 0.
+shadow는 그리퍼 goal을 보내지 않으므로(`would_send`) `obs_37`은 계속 0이다.
+
+### 6-2. 명령 모드
+
+```bash
+ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=false launch_move_group:=true \
+  goal_xy_m:="[0.50, -0.34]" \
+  model_path:=$PWD/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_inflight_tight15_ft42_model7998.npz
+```
+
+시험 쌍 (큐브 → 목표, 모두 학습 범위 안, 목표와 10 cm 이상):
+
+| 쌍 | 큐브 x, y | `goal_xy_m` |
+|---|---|---|
+| R1 | 0.50, −0.05 | `"[0.50, -0.34]"` |
+| R2 | 0.47, 0.00 | `"[0.50, -0.30]"` |
+| R3 | 0.50, −0.10 | `"[0.47, -0.42]"` |
+| R4 | 0.53, 0.04 | `"[0.53, -0.25]"` |
+| R5 | 0.46, −0.06 | `"[0.46, -0.45]"` |
+
+- **시작하자마자 닫기를 보낸다.** sim에서 시작 0.05~0.2 s에 grasp를 보내고, 그리퍼 시작 지연(실측 0.42~0.9 s) 뒤 손이 큐브에 닿을 때 닫힌다. 11-09 실물 model_4000도 0.06 s에 보냈다. 정상 동작이다.
+- **그리퍼 설정을 바꾸지 않는다.** 시작 지연이 학습보다 짧아지면 손이 닿기 전에 닫힌다(sim: 0.2~0.42 s 122/128, 0~0.2 s 47/128). `grasp_speed_mps`, `grasp_width_m`, `grasp_epsilon_m`, 그리퍼 서버를 바꿨다면 시작 지연을 다시 잰다.
+- 운반 중 열기 요청: grasp result를 받기 전에 열기를 요청해 두고 result 직후 연다(큐 동작). 놓기 전에 손이 잠깐 멈추는 것이 정상이다.
+- 끝·성공 판정, 성공 뒤 재닫기, 로그는 5절과 같다.
 
 ## 로그
 

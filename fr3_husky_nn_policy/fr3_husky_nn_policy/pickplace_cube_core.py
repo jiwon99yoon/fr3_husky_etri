@@ -1,13 +1,16 @@
-"""Cube pick-and-place deployment core (ROS-free): the 37-D actor observation, the trained start/goal ranges, the
-gripper command queue and the session result.
+"""Cube pick-and-place deployment core (ROS-free): the 37-D / 38-D actor observations, the trained start/goal ranges,
+the gripper command queue and the session result.
 
-Training: dual_fr3_lab 3.0.0/6.0 ``tasks/manager_based/pick_place_cube``, tasks
-``Isaac-PickPlace-Cube-DualFR3-UMI-GripperBusy{,-Tilt,-CriticPlus}-v0`` (2026-11-09). The three runs share this actor
-contract (only the critic and the rewards differ), so any of their checkpoints runs on the same node.
+Training: dual_fr3_lab 3.0.0/6.0 ``tasks/manager_based/pick_place_cube``.
+  - 37-D: ``Isaac-PickPlace-Cube-DualFR3-UMI-GripperBusy{,-Tilt,-CriticPlus}-v0`` (2026-11-09) and the later
+    ``-Curriculum-NoNear-NoTilt`` runs. Same actor contract (only the critic and the rewards differ).
+  - 38-D in-flight: ``...-GripperRealRamp-InFlightRep-RealRange-SettleDR{,-Tight15,-Tight15-FastOnset}-v0`` (2026-12-08):
+    measured gripper delay model, measured vision delay/dropouts, the real deployment layout only (REAL_REGION).
+    The previous-action slot holds the command still in flight instead, and the gripper's elapsed time is appended.
 Right FR3 + Franka hand with UMI fingertips, 5 x 5 x 10 cm cube standing on the 75 cm table (top base z 0.345, front
-edge x 0.40), 20 Hz policy, 14 s episodes.
+edge x 0.40), 20 Hz policy, 14 s episodes. The node picks the layout from the actor input size.
 
-Actor observation (37-D, training order):
+Actor observation (training order):
     0-6    right arm joint position - ready pose
     7      right_fr3_finger_joint1 position (absolute, 0 closed - 0.04 open; the real topic updates every ~0.27 s)
     8-14   right arm joint velocity
@@ -15,8 +18,11 @@ Actor observation (37-D, training order):
     18-21  cube orientation (base, xyzw), folded over the 4 z-axis 90 deg symmetries (canonical_cube_quat)
     22-24  cube position - right UMI TCP (fingertip centre, FK)
     25-27  goal cube centre (base), z = CUBE_REST_Z
-    28-35  previous action (7 arm + 1 gripper, tanh output)
+    28-35  37-D: previous action (7 arm + 1 gripper, tanh output)
+           38-D: command in flight (inflight_command): 28-34 arm target sent last tick - q now,
+                 35 last gripper goal sent (grasp -1, open +1; open before the first send)
     36     gripper busy: 1 from sending a goal until its result (and while a changed request waits to be sent)
+    37     38-D only: seconds since the gripper goal in flight was sent (0 when none is in flight, clipped at 3 s)
 
 TODO(UMI 실측): the right hand now has UMI fingertips but these were not measured on the real robot yet. Check and,
 if they differ, fix the node or retrain:
@@ -35,7 +41,9 @@ from .fr3_kinematics import fr3_link7_in_link0
 from .observation import DEFAULT_RIGHT_JOINT_POSITION
 
 OBS_DIM = 37
+OBS_DIM_INFLIGHT = 38
 ACTION_DIM = 8
+GRIPPER_ELAPSED_MAX_S = 3.0  # sim gripper_elapsed max_s
 EPISODE_LENGTH_S = 14.0
 ACTION_SCALE = 0.1  # rad per unit action
 ACTION_CLIP = 0.1  # rad, |q_target - q(t_k)| bound after the scale
@@ -54,6 +62,10 @@ CUBE_Y = (-0.45, 0.05)
 RIGHT_LINK0_XY = (0.0, -0.215)
 REACH_RADIUS = 0.62
 GOAL_MIN_DIST = 0.10
+# (cube x, cube y, goal x, goal y). FULL: the 37-D runs draw start and goal from the whole rectangle.
+# REAL: the 38-D -RealRange runs train only the real deployment layout (11-09 sessions: cube left/centre -> goal right).
+FULL_REGION = (CUBE_X, CUBE_Y, CUBE_X, CUBE_Y)
+REAL_REGION = ((0.44, 0.56), (-0.14, 0.06), (0.44, 0.56), (-0.47, -0.21))
 START_TOL = 0.01  # cube start may be this far outside the region (vision noise; sim pose offset +-5 mm)
 START_Z_TOL = 0.03  # standing cube centre within CUBE_REST_Z +- this at start
 # success as in training: xy within XY_TOL, tilt < UPRIGHT_DEG, released, TCP HAND_CLEAR above the cube top
@@ -94,9 +106,22 @@ def tcp_position_base(arm_position, mount_position, mount_quat, tcp_offset=UMI_T
     return transform_pose(mount_position, mount_quat, tcp_link0, [0.0, 0.0, 0.0, 1.0])[0]
 
 
+def inflight_command(arm_target, arm_position, gripper_sent_close: bool) -> np.ndarray:
+    """38-D slot 28-35 (sim ``inflight_command_rel``): the absolute arm target sent last tick (the one the controller
+    holds now) - q now, and the last gripper goal sent (grasp -1, open +1). At the session start the target is q."""
+    remaining = np.asarray(arm_target, dtype=np.float64) - np.asarray(arm_position, dtype=np.float64)
+    return np.append(remaining, -1.0 if gripper_sent_close else 1.0)
+
+
 def build_pickplace_observation(arm_position, finger_position, arm_velocity, cube_position, cube_quat, tcp_position,
-                                goal_position, previous_action, gripper_busy) -> np.ndarray:
-    """Exact 37-D actor input (layout in the module docstring). ``cube_quat`` may be raw; it is folded here."""
+                                goal_position, previous_action, gripper_busy,
+                                gripper_elapsed_s: float | None = None) -> np.ndarray:
+    """Exact actor input (layout in the module docstring). ``cube_quat`` may be raw; it is folded here.
+
+    37-D when ``gripper_elapsed_s`` is None (``previous_action`` = the last action). 38-D otherwise: pass
+    ``inflight_command(...)`` as ``previous_action`` and the seconds since the in-flight gripper goal was sent
+    (0 when none is in flight); it is clipped to [0, GRIPPER_ELAPSED_MAX_S] as in training.
+    """
     values = {
         "arm_position": (np.asarray(arm_position, dtype=np.float64), (7,)),
         "finger_position": (np.asarray([finger_position], dtype=np.float64).reshape(-1), (1,)),
@@ -113,40 +138,46 @@ def build_pickplace_observation(arm_position, finger_position, arm_velocity, cub
         if not np.all(np.isfinite(value)):
             raise ValueError(f"{name} contains NaN or Inf")
     cube = values["cube_position"][0]
-    observation = np.concatenate(
-        (
-            values["arm_position"][0] - READY_RIGHT_ARM,
-            values["finger_position"][0],
-            values["arm_velocity"][0],
-            cube,
-            canonical_cube_quat(values["cube_quat"][0]),
-            cube - values["tcp_position"][0],
-            values["goal_position"][0],
-            values["previous_action"][0],
-            [1.0 if gripper_busy else 0.0],
-        )
-    ).astype(np.float32)
-    if observation.shape != (OBS_DIM,):
+    parts = [
+        values["arm_position"][0] - READY_RIGHT_ARM,
+        values["finger_position"][0],
+        values["arm_velocity"][0],
+        cube,
+        canonical_cube_quat(values["cube_quat"][0]),
+        cube - values["tcp_position"][0],
+        values["goal_position"][0],
+        values["previous_action"][0],
+        [1.0 if gripper_busy else 0.0],
+    ]
+    dim = OBS_DIM
+    if gripper_elapsed_s is not None:
+        elapsed = float(gripper_elapsed_s)
+        if not math.isfinite(elapsed):
+            raise ValueError("gripper_elapsed_s contains NaN or Inf")
+        parts.append([min(max(elapsed, 0.0), GRIPPER_ELAPSED_MAX_S)])
+        dim = OBS_DIM_INFLIGHT
+    observation = np.concatenate(parts).astype(np.float32)
+    if observation.shape != (dim,):
         raise RuntimeError(f"Internal observation layout error: {observation.shape}")
     return observation
 
 
-def _region_error(xy, tol: float, name: str) -> str | None:
+def _region_error(xy, tol: float, name: str, x_range=CUBE_X, y_range=CUBE_Y) -> str | None:
     x, y = (float(v) for v in xy)
-    if not (CUBE_X[0] - tol <= x <= CUBE_X[1] + tol and CUBE_Y[0] - tol <= y <= CUBE_Y[1] + tol):
-        return f"{name} ({x:.3f}, {y:.3f}) outside the trained x {CUBE_X}, y {CUBE_Y}"
+    if not (x_range[0] - tol <= x <= x_range[1] + tol and y_range[0] - tol <= y <= y_range[1] + tol):
+        return f"{name} ({x:.3f}, {y:.3f}) outside the trained x {tuple(x_range)}, y {tuple(y_range)}"
     reach = math.dist((x, y), RIGHT_LINK0_XY)
     if reach > REACH_RADIUS + tol:
         return f"{name} ({x:.3f}, {y:.3f}) is {reach:.3f} m from the right link0 axis (trained <= {REACH_RADIUS} m)"
     return None
 
 
-def goal_error(goal_xy, cube_xy=None) -> str | None:
+def goal_error(goal_xy, cube_xy=None, region=FULL_REGION) -> str | None:
     """None when the goal x/y is a trained goal (region, reach, GOAL_MIN_DIST from the cube if given), else why not."""
     goal_xy = np.asarray(goal_xy, dtype=np.float64)
     if goal_xy.shape != (2,) or not np.all(np.isfinite(goal_xy)):
         return f"goal_xy_m must be two finite values, got {goal_xy.tolist()}"
-    error = _region_error(goal_xy, 0.0, "goal")
+    error = _region_error(goal_xy, 0.0, "goal", region[2], region[3])
     if error is None and cube_xy is not None:
         distance = math.dist(goal_xy, np.asarray(cube_xy, dtype=np.float64)[:2])
         if distance < GOAL_MIN_DIST:
@@ -154,10 +185,10 @@ def goal_error(goal_xy, cube_xy=None) -> str | None:
     return error
 
 
-def cube_start_error(cube_position, cube_quat, max_tilt_deg: float) -> str | None:
+def cube_start_error(cube_position, cube_quat, max_tilt_deg: float, region=FULL_REGION) -> str | None:
     """None when the cube stands inside the trained start region, else why not."""
     cube_position = np.asarray(cube_position, dtype=np.float64)
-    error = _region_error(cube_position[:2], START_TOL, "cube")
+    error = _region_error(cube_position[:2], START_TOL, "cube", region[0], region[1])
     if error is not None:
         return error
     if abs(cube_position[2] - CUBE_REST_Z) > START_Z_TOL:

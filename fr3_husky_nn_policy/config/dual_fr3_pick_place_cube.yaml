@@ -1,5 +1,6 @@
 # Isaac Lab 3.0 cube pick-and-place (dual_fr3_lab Isaac-PickPlace-Cube-DualFR3-UMI-GripperBusy{,-Tilt,-CriticPlus}-v0,
-# 37-D actor), right Franka hand with UMI fingertips, 50 x 50 x 100 mm cube (same cube and vision as the cube-lift runs),
+# 37-D actor; or the 38-D in-flight ...-InFlightRep-RealRange-SettleDR* actors, see pickplace_cube_core), right
+# Franka hand with UMI fingertips, 50 x 50 x 100 mm cube (same cube and vision as the cube-lift runs),
 # 75 cm table (cabinet table, top base z 0.345, front edge x 0.40; cabinet removed). Node: ppo_pickplace_cube_policy_node.
 #
 # TODO(UMI 실측) before the first command-mode run, measure and compare with the sim:
@@ -52,6 +53,10 @@ ppo_pickplace_cube_policy_node:
     # the cube. Change either with `ros2 param set` while IDLE (e.g. goal_offset_xy_m "[0.05, 0.0]").
     goal_xy_m: [0.50, -0.20]
     goal_offset_xy_m: [0.0, 0.0]
+    # Region for the start/goal checks. auto: from the actor input size (37-D: the trained rectangle above;
+    # 38-D in-flight -RealRange models: the real layout only, cube x 0.44-0.56 / y -0.14-0.06 -> goal x 0.44-0.56 /
+    # y -0.47 - -0.21, so pass goal_xy_m inside it, e.g. [0.50, -0.34]). "full" / "real" force one.
+    trained_region: auto
     # Cube poses outside this box are dropped as vision outliers (the last pose is kept).
     object_workspace_min: [0.25, -0.70, 0.30]
     object_workspace_max: [0.90, 0.30, 0.80]

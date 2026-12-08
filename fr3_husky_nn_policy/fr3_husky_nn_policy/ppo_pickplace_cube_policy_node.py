@@ -1,13 +1,17 @@
 """Deploy the Isaac Lab 3.0 cube pick-and-place actor (right arm + Franka hand with UMI fingertips) at 20 Hz.
 
-Training tasks: ``Isaac-PickPlace-Cube-DualFR3-UMI-GripperBusy{,-Tilt,-CriticPlus}-v0`` (dual_fr3_lab 3.0.0/6.0), all
-with the same 37-D actor (``pickplace_cube_core``). Contract (as the cube-lift Sim2Real node):
+Training tasks (dual_fr3_lab 3.0.0/6.0, layouts in ``pickplace_cube_core``), chosen by the actor input size:
+37-D ``Isaac-PickPlace-Cube-DualFR3-UMI-GripperBusy{,-Tilt,-CriticPlus}-v0`` / ``-Curriculum-NoNear-NoTilt``, and
+38-D in-flight ``...-InFlightRep-RealRange-SettleDR{,-Tight15,-Tight15-FastOnset}-v0`` (obs 28-35 = the command in
+flight instead of the previous action, obs 37 = seconds since the gripper goal in flight was sent; trained only on
+the real layout ``REAL_REGION``, so start_policy and the goal checks use it). Contract (as the cube-lift Sim2Real node):
 
 - arm action: q_target = clamp(q(t_k) + clip(0.1 * a, +-0.1 rad), sim target limits), an absolute target the
   controller holds until the next policy tick; Isaac-style direct PD on ``robot_name="dual"``, the left arm held at
   its joint positions when the session starts
 - gripper action: close when a[7] < 0. The node sends ``franka_msgs`` Grasp/Move goals itself, one at a time and
   never preempted (``GripperCommandQueue``, the sim's delayed gripper); obs 36 is 1 from a send until its result
+  (38-D: obs 35 is the last goal sent, grasp -1 / open +1, and obs 37 the seconds since that send while in flight)
 
 Goal: cube-centre x/y in base = ``goal_xy_m`` (centre, launch argument) + ``goal_offset_xy_m`` (``ros2 param set``
 while IDLE, e.g. +-0.05 m around a fixed centre), z is the standing cube height. start_policy refuses a goal outside the trained region or closer than 10 cm to the cube.
@@ -63,8 +67,11 @@ from .pickplace_cube_core import (
     ACTION_DIM,
     ACTION_SCALE,
     CUBE_REST_Z,
+    FULL_REGION,
     OBS_DIM,
+    OBS_DIM_INFLIGHT,
     REACH_RADIUS,
+    REAL_REGION,
     READY_RIGHT_ARM,
     RIGHT_LINK0_XY,
     TABLE_TOP_Z,
@@ -74,6 +81,7 @@ from .pickplace_cube_core import (
     build_pickplace_observation,
     cube_start_error,
     goal_error,
+    inflight_command,
     pick_place_result,
     tcp_position_base,
 )
@@ -141,6 +149,9 @@ class PPOPickPlaceCubePolicyNode(Node):
         # goal cube centre x/y (base). Trained: x 0.45-0.65, y -0.45-0.05, within 0.62 m of (0, -0.215), >= 0.10 m
         # from the cube
         self.declare_parameter("goal_xy_m", [0.50, -0.20])
+        # start/goal region checks: auto = the actor's training layout (38-D in-flight: REAL_REGION, cube x 0.44-0.56,
+        # y -0.14-0.06, goal x 0.44-0.56, y -0.47 - -0.21; 37-D: FULL_REGION), or "full" / "real"
+        self.declare_parameter("trained_region", "auto")
         self.declare_parameter("goal_offset_xy_m", [0.0, 0.0])
         self.declare_parameter("object_workspace_min", [0.25, -0.70, 0.30])
         self.declare_parameter("object_workspace_max", [0.90, 0.30, 0.80])
@@ -154,14 +165,22 @@ class PPOPickPlaceCubePolicyNode(Node):
         self.base_frame = str(self.get_parameter("base_frame").value)
         self.shadow_mode = bool(self.get_parameter("shadow_mode").value)
         self.actor = NumpyMLPActor(self.get_parameter("model_path").value)
-        if self.actor.input_dim != OBS_DIM or self.actor.output_dim != ACTION_DIM:
-            raise ValueError(f"cube pick-place needs a {OBS_DIM}->{ACTION_DIM} actor (-GripperBusy tasks), "
+        if self.actor.input_dim not in (OBS_DIM, OBS_DIM_INFLIGHT) or self.actor.output_dim != ACTION_DIM:
+            raise ValueError(f"cube pick-place needs a {OBS_DIM} or {OBS_DIM_INFLIGHT} -> {ACTION_DIM} actor, "
                              f"got {self.actor.input_dim}->{self.actor.output_dim}")
+        self.inflight_obs = self.actor.input_dim == OBS_DIM_INFLIGHT
+        region = str(self.get_parameter("trained_region").value)
+        if region not in ("auto", "full", "real"):
+            raise ValueError(f"trained_region must be auto, full or real, got {region!r}")
+        if region == "auto":
+            region = "real" if self.inflight_obs else "full"
+        self.region_name = region
+        self.region = REAL_REGION if region == "real" else FULL_REGION
         if self.actor.output_activation != "tanh":
             raise ValueError("the cube pick-place actor is tanh-squashed; export with --output-activation tanh")
-        error = goal_error(self._goal_xy())
+        error = goal_error(self._goal_xy(), region=self.region)
         if error is not None:
-            raise ValueError(error)
+            raise ValueError(f"{error} ({self.region_name} region)")
 
         n = len(JOINT_NAMES)
         self.joint_position = np.full(n, np.nan, dtype=np.float64)
@@ -179,6 +198,7 @@ class PPOPickPlaceCubePolicyNode(Node):
         self.end_reason = ""
         self.logger_: Optional[LiftCubeRunLogger] = None
         self.previous_action = np.zeros(ACTION_DIM, dtype=np.float32)
+        self.last_arm_target = np.zeros(7, dtype=np.float64)  # 38-D obs 28-34: the target the controller holds now
         self.target_position = np.zeros(3, dtype=np.float64)
         self.left_hold = np.zeros(7, dtype=np.float64)
         self.mount_position = np.zeros(3, dtype=np.float64)
@@ -224,7 +244,9 @@ class PPOPickPlaceCubePolicyNode(Node):
             raise ValueError("policy_rate_hz must be positive")
         self.timer = self.create_timer(1.0 / rate, self._tick)
         self.get_logger().info(
-            f"Loaded {self.actor.model_path} ({OBS_DIM}->{ACTION_DIM} tanh, source {self.actor.source_sha256[:12]}...), "
+            f"Loaded {self.actor.model_path} ({self.actor.input_dim}->{ACTION_DIM} tanh"
+            f"{', in-flight obs' if self.inflight_obs else ''}, {self.region_name} region, "
+            f"source {self.actor.source_sha256[:12]}...), "
             f"mode={'SHADOW' if self.shadow_mode else 'COMMAND'}, rate={rate:.1f} Hz, "
             f"{float(self.get_parameter('episode_length_s').value):.1f} s horizon, gripper goals on {ns}, "
             f"goal xy {self._goal_xy().round(4).tolist()} (goal_xy_m + goal_offset_xy_m)"
@@ -246,7 +268,7 @@ class PPOPickPlaceCubePolicyNode(Node):
         if any(len(v) != 2 for v in changed.values()):
             return SetParametersResult(successful=False, reason="goal_xy_m / goal_offset_xy_m need 2 values")
         goal = self._goal_xy(changed)
-        error = goal_error(goal)
+        error = goal_error(goal, region=self.region)
         if error is not None:
             return SetParametersResult(successful=False, reason=error)
         self.get_logger().info(f"goal accepted: {goal.round(4).tolist()} ({', '.join(changed)} changed)")
@@ -342,9 +364,9 @@ class PPOPickPlaceCubePolicyNode(Node):
         if self._now_ns() - self.object_update_ns > float(self.get_parameter("object_pose_timeout_s").value) * 1e9:
             return False, "cube pose is stale (marker not visible?)"
         error = cube_start_error(self.object_position, self.object_quat,
-                                 float(self.get_parameter("max_start_tilt_deg").value))
+                                 float(self.get_parameter("max_start_tilt_deg").value), region=self.region)
         if error is None:
-            error = goal_error(self._goal_xy(), self.object_position[:2])
+            error = goal_error(self._goal_xy(), self.object_position[:2], region=self.region)
         if error is not None:
             return False, error
         ready_error = float(np.max(np.abs(self.joint_position[RIGHT_ARM] - READY_RIGHT_ARM)))
@@ -425,6 +447,7 @@ class PPOPickPlaceCubePolicyNode(Node):
         self.goal_marker_publisher.publish(self._cube_marker("goal", self.target_position, (0.1, 0.9, 0.2, 0.5)))
         self.left_hold = self.joint_position[LEFT_ARM].copy()
         self.previous_action = np.zeros(ACTION_DIM, dtype=np.float32)
+        self.last_arm_target = self.joint_position[RIGHT_ARM].copy()  # sim reset: the step target is q
         self.gripper = GripperCommandQueue()
         self.sequence = 0
         self.step_index = 0
@@ -596,7 +619,7 @@ class PPOPickPlaceCubePolicyNode(Node):
                     "tcp_start_position_base": self._tcp_position(),
                     "parameters": {name: self.get_parameter(name).value for name in names},
                 },
-                obs_dim=OBS_DIM,
+                obs_dim=self.actor.input_dim,
             )
             self.get_logger().info(f"Logging to {self.logger_.run_dir}")
         except (OSError, ValueError, TypeError) as error:
@@ -698,7 +721,7 @@ class PPOPickPlaceCubePolicyNode(Node):
             return
         # Preview: the goal start_policy would latch now (red: start_policy would refuse it)
         goal = np.append(self._goal_xy(), CUBE_REST_Z)
-        ok = goal_error(goal[:2], self.object_position[:2]) is None
+        ok = goal_error(goal[:2], self.object_position[:2], region=self.region) is None
         self.goal_marker_publisher.publish(self._cube_marker("goal", goal, (0.1, 0.9, 0.2, 0.35) if ok else (0.9, 0.1, 0.1, 0.35)))
 
     # ------------------------------------------------------------------ policy tick
@@ -727,9 +750,16 @@ class PPOPickPlaceCubePolicyNode(Node):
         now_ns = self._now_ns()
         q = self.joint_position.copy()
         try:
+            if self.inflight_obs:
+                # sim: send -> the next observation reads one policy step (50 ms); 0 once the result came back
+                in_flight = self.gripper.in_flight and self.gripper_sent_ns > 0
+                elapsed = (tick_ns - self.gripper_sent_ns) * 1e-9 if in_flight else 0.0
+                slot = inflight_command(self.last_arm_target, q[RIGHT_ARM], self.gripper.sent_close)
+            else:
+                elapsed, slot = None, self.previous_action
             observation = build_pickplace_observation(
                 q[RIGHT_ARM], q[FINGER1], self.joint_velocity[RIGHT_ARM], self.object_position, self.object_quat,
-                self._tcp_position(), self.target_position, self.previous_action, self.gripper.busy,
+                self._tcp_position(), self.target_position, slot, self.gripper.busy, elapsed,
             )
             action = np.asarray(self.actor(observation), dtype=np.float64)
         except (ValueError, FloatingPointError) as error:
@@ -744,6 +774,7 @@ class PPOPickPlaceCubePolicyNode(Node):
         if not np.all(np.isfinite(target)):
             self._fault(f"non-finite right-arm target: {target.tolist()}")
             return
+        self.last_arm_target = target.copy()  # held by the controller until the next tick (sim policy_step target)
 
         if not self.shadow_mode:
             self.sequence += 1

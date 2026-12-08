@@ -9,7 +9,7 @@
 | 작업 | 제어 관절 | 정책 | 외부 작업 입력 |
 | --- | --- | --- | --- |
 | LiftCube | 오른팔과 그리퍼 | 36차원 관측 → 8차원 행동 | 물체 자세와 들어 올릴 목표 |
-| PickPlaceCube | 오른팔과 그리퍼(UMI 팁) | 37차원 관측 → 8차원 행동 | 큐브 자세와 놓을 위치 x, y |
+| PickPlaceCube | 오른팔과 그리퍼(UMI 팁) | 37 또는 38차원 관측 → 8차원 행동 | 큐브 자세와 놓을 위치 x, y |
 | Reach | 왼팔과 오른팔 | 58차원 관측 → 14차원 행동 | 사용자가 입력한 목표 중심 |
 
 두 정책은 같은 정책 제어 인터페이스를 통해 20 Hz로 동작합니다. Launch 파일의
@@ -134,6 +134,13 @@ ros2 service call /ppo_liftcube_policy_node/stop_policy std_srvs/srv/Trigger {}
   `model_path:=`로 바꿔 같은 노드로 돌립니다.
 - sim 대조(11-09, model_4000, 32 env × 279 step): 노드 코드로 만든 관측과 sim 관측의 차이는 최대 2e-6
   (FK TCP 포함)입니다. export한 npz와 torch 정책의 행동 차이는 최대 5e-5입니다.
+- **38D in-flight 모델(12-08)**: 노드가 actor 입력 크기(37/38)를 보고 관측을 고릅니다. 38D는 28~35가 이전 행동 대신
+  진행 중 명령(지난 tick에 보낸 팔 목표 − 지금 q 7, 마지막으로 보낸 그리퍼 goal grasp −1 / open +1)이고, 37에 진행 중
+  그리퍼 goal을 보낸 뒤 지난 s(없으면 0, 3 s에서 자름)가 붙습니다. 학습 범위가 실물 배치뿐이라
+  (`pickplace_cube_core.REAL_REGION`, 큐브 x 0.44~0.56 / y −0.14~0.06 → 목표 x 0.44~0.56 / y −0.47~−0.21)
+  `trained_region: auto`면 이 범위로 검사합니다. 모델 `models/dual_fr3_pick_place_cube_inflight_tight15_ft42_model7998.npz`
+  (dual_fr3_lab `...-InFlightRep-RealRange-SettleDR-Tight15-v0`, 실측 그리퍼·비전 지연에서 sim 125/128), 실행은
+  `docs/dual_fr3_pick_place_cube_experi_step.md` 6절입니다. npz와 torch 정책의 행동 차이는 최대 1.9e-5입니다.
 
 **TODO(UMI 실측)**: 첫 command 실행 전에 실물과 sim을 비교합니다.
 - UMI 팁으로 큐브를 30 N으로 쥐었을 때 `right_fr3_finger_joint1` 값(sim 0.0234), 다 열었을 때 값(sim 0.04)
