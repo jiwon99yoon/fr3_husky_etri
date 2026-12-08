@@ -1,0 +1,2095 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>위치 모드 출력 필터 · K 300/100 · 토크 PD 게인 실물 결과, 양팔
+(2026-12-02 실험, 12-03 분석)</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+  <style>
+  :root {
+    --bg: #f3f5f6; --surface: #ffffff; --surface-2: #eaeef1;
+    --ink: #14191d; --ink-2: #4a535b; --ink-3: #78818a;
+    --line: #dde2e6; --line-2: #c3cbd2; --accent: #2a78d6;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+      --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+    --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.7 var(--font-body); word-break: keep-all; overflow-wrap: break-word;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 16px 80px; }
+  h1 { font-size: 1.75rem; line-height: 1.3; margin: 0 0 0.6em; font-weight: 700; }
+  h2 {
+    font-size: 1.3rem; margin: 2.2em 0 0.6em; padding-top: 1em; border-top: 1px solid var(--line-2); font-weight: 600;
+  }
+  h3 { font-size: 1.1rem; margin: 1.6em 0 0.4em; font-weight: 600; }
+  p, ul, ol { margin: 0.6em 0; }
+  li { margin: 0.2em 0; }
+  strong { font-weight: 600; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+  a { color: var(--accent); }
+  code {
+    font-family: var(--font-mono); font-size: 0.86em; background: var(--surface-2);
+    padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere;
+  }
+  img { max-width: 100%; height: auto; }
+  pre { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  /* 표: 좁은 화면에서는 표만 가로로 스크롤 */
+  table {
+    display: block; width: fit-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1em 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font-size: 0.93em;
+  }
+  th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--surface-2); font-weight: 600; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td { font-variant-numeric: tabular-nums; }
+  td:first-child { min-width: 5.5em; }
+  /* 수식 */
+  .katex { font-size: 1.08em; }
+  span.math.display {
+    display: block; margin: 0.9em 0; padding: 12px 16px; background: var(--surface);
+    border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px;
+    overflow-x: auto; overflow-y: hidden;
+  }
+  span.math.display .katex-display { margin: 0; }
+  .src-note { color: var(--ink-3); font-size: 0.85em; margin-bottom: 2em; }
+  </style>
+  <script defer=""
+  src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", function () {
+ var mathElements = document.getElementsByClassName("math");
+ var macros = [];
+ for (var i = 0; i < mathElements.length; i++) {
+  var texText = mathElements[i].firstChild;
+  if (mathElements[i].tagName == "SPAN") {
+   katex.render(texText.data, mathElements[i], {
+    displayMode: mathElements[i].classList.contains('display'),
+    throwOnError: false,
+    macros: macros,
+    fleqn: false
+   });
+}}});
+  </script>
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+</head>
+<body>
+<main>
+<p class="src-note">원본: dual_fr3_1202_filter_gain_results.md (이 html은 scripts/tools/md_to_html.sh로 만든 것)</p>
+<h1
+id="위치-모드-출력-필터--k-300100--토크-pd-게인-실물-결과-양팔-2026-12-02-실험-12-03-분석">위치
+모드 출력 필터 · K 300/100 · 토크 PD 게인 실물 결과, 양팔 (2026-12-02
+실험, 12-03 분석)</h1>
+<h2 id="한눈에-보기">한눈에 보기</h2>
+<p>실험 절차는 <a
+href="dual_fr3_next_session_1202_experi_step.md">dual_fr3_next_session_1202_experi_step.md</a>의
+2절(출력 필터 probe, K 300/100 확인)과 5절(토크 PD 게인 probe)이다. 이
+문서는 그 결과다. 1절(base 수평)과 3절(토크 정책 채우기)은 이번에 하지
+않았다.</p>
+<ul>
+<li>떨림 원인(추종기 50 ms 꺾임)과 필터를 넣은 이유는 <a
+href="fr3_position_stiffness_K_dual_results.md">fr3_position_stiffness_K_dual_results.md</a>(12-01)에
+있다.</li>
+<li>분석 스크립트는 dual_fr3_lab
+<code>scripts/tools/fr3_response/</code>(README)다. 다시 돌리는 명령은
+10절에 있다.</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>결론</th>
+<th>근거</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td><strong>출력 필터가 예측대로 떨림을 없앴다.</strong> post50·comb
+모두 양팔 j2·j4 12칸이 "예측대로"였다.</td>
+<td><span class="math inline">\tau_J</span> 12–100 Hz: off 1.1–1.8 Nm →
+post50 0.19–0.27 Nm(×0.12–0.24), comb 0.24–0.30 Nm(×0.20–0.26). 명령
+가속도 12–100 Hz: 1.46 → 0.06(post50) / 0.31(comb) rad/s² (1절)</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td><strong>소리가 줄어든 것도 데이터에 보인다.</strong> 줄어든 것은 20
+Hz와 그 배음(15–150 Hz)이다. 150–495 Hz는 그대로이고 새 음은 없다.</td>
+<td>모터 쪽 가속도 30–150 Hz ×0.30–0.63, j2의 20 Hz 줄 ×0.07–0.17, j4의
+40 Hz 줄 ×0.09–0.14, 150–495 Hz ×0.89–1.08, bin별 최대 비 1.6–2.1(새 음
+문턱 2.5) (1절)</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td><strong>필터는 지연을 더한다. 순수 지연이다.</strong> 계수가 좌우
+대칭인 FIR이라 위상이 주파수에 비례한다(선형 위상). 모든 주파수에서 같은
+시간만큼(post50 24.5 ms, comb 19 ms) 늦고, 정책 대역의 모양은
+그대로다.</td>
+<td>목표→<span class="math inline">q_d</span> 지연 증가 실측 +22–25 /
++19–21 ms. 1 Hz 진폭 손실 0.4 %. 연속 기준→<span
+class="math inline">q</span> 전체 지연 56 → 80 ms(post50) (2절)</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td><strong>K 300/100이 들어간다.</strong> j1–j4 계단은 12-01 <span
+class="math inline">K</span>300과 같다. 손목(100)은 끝 오차가 크다.</td>
+<td>밀기 <span class="math inline">K</span>/넣은 <span
+class="math inline">K</span>: j1–j4 0.90–0.95, 손목 0.70–0.93. 계단
+<span class="math inline">t_{90}</span> 175–184 ms. 손목 끝 오차 4.5–9.2
+mrad(토크 80/4는 6.4–14 mrad) (3절)</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td><strong>토크 게인은 sim에서 골라도 된다.</strong> 같은 날 80/4 대비
+비율이 32칸 모두 sim과 ±0.1 안이다.</td>
+<td>추종 RMS 실물 21.6/17.9/16.8/14.6/14.6 mrad, sim
+21.7/18.2/16.6/14.8/14.1 mrad. 11-26 80/4도 재현됐다 (4절)</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td><strong>토크 모드 지연은 식 하나로 맞는다.</strong>
+식별값(관성·점성·쿨롱)만 쓰고 fit 없이 오차 RMS 7 ms다. 80/4 지연의 절반
+가까이가 쿨롱 마찰이다.</td>
+<td>쿨롱 항을 빼면 80/4 0.5 Hz가 165 → 101 ms로 틀린다 (5절)</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td><strong>토크 떨림은 <span class="math inline">K_p</span>에 비례하고
+<span class="math inline">\zeta</span>와는 상관없다.</strong></td>
+<td>명령 토크 <span class="math inline">\tau_d</span> 12–100 Hz: 80 →
+0.24, 150 → 0.46–0.47, 300 → 0.90–0.97 Nm (6절)</td>
+</tr>
+<tr class="even">
+<td>8</td>
+<td><strong>"300, <span class="math inline">\zeta</span> 0.7" 추천은
+고친다.</strong> 그때는 추종 RMS(계단 포함)와 overshoot만 봤고, 정책
+대역 지연과 떨림을 보지 않았다. 토크 모드를 계속 쓴다면 <span
+class="math inline">K_p</span> 150–200, <span
+class="math inline">\zeta</span> 0.3–0.4가 낫다. <span
+class="math inline">\zeta</span> 0.7은 D항에 목표 속도를 넣을 때만
+이득이다.</td>
+<td>0.25 Hz 지연: 80/4 158 ms, 150 <span
+class="math inline">\zeta</span>0.7 183 ms(더 느림), 150 <span
+class="math inline">\zeta</span>0.4 135 ms, 200 <span
+class="math inline">\zeta</span>0.3 102 ms (7절)</td>
+</tr>
+<tr class="odd">
+<td>9</td>
+<td><strong>위치 모드 + post50이 지연과 떨림 둘 다 낫다.</strong></td>
+<td>1 Hz j2·j4: 위치 <span class="math inline">K</span> 기본 + post50은
+80 ms·0.24 Nm, 토크 80/4는 217 ms·0.47 Nm. 0.25 Hz에서는 80 대 158 ms
+(8절)</td>
+</tr>
+<tr class="even">
+<td>10</td>
+<td><strong>sim은 실물 사슬을 그대로 따라야 한다.</strong> Isaac 기본
+위치 drive(속도 목표 0)는 D가 브레이크로 작동해 실물보다 느리다. 토크로
+배운 정책을 실물 위치 모드에 쓰면 더 빠르고 훨씬 세게 움직인다.</td>
+<td>Isaac 기본 drive 1 Hz 약 115 ms 대 실물 56 / 80 ms(off / post50).
+추종기를 넣은 sim은 52–56 ms. 토크 → 위치: 약 1.9배 빠르고, 같은 목표
+오프셋에 힘 25–33배 (9-0절)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>다음(학습):</strong> 9절.</p>
+<ul>
+<li>위치 모드는 4090 재학습의 <code>-Meas-Post50</code> plant가 실물
+사슬과 같은 구조다. 지연 DR은 작게 두고, 손목 마찰 DR을 유지한다.</li>
+<li>토크 모드는 지연이 마찰에 달려 있어서, 마찰 DR이 곧 지연
+DR이다.</li>
+<li>게인을 바꾸면 그 게인으로 다시 학습해야 한다.</li>
+</ul>
+<hr />
+<h2 id="0-데이터와-방법">0. 데이터와 방법</h2>
+<table>
+<thead>
+<tr class="header">
+<th>항목</th>
+<th>값</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>데이터</td>
+<td><code>data/robot_261202/posF_dual_probe_runs/</code>(15 run),
+<code>torqueKp_dual_probe_runs/</code>(5 run), <code>ros_logs/</code>(T1
+5개). bag는 로봇 PC
+<code>~/bags/robot_261202/{posF_dual,torqueKp_dual}</code></td>
+</tr>
+<tr class="even">
+<td>자세·EE</td>
+<td>11-26 R0, 판 EE, Husky 장착 (12-01과 같음)</td>
+</tr>
+<tr class="odd">
+<td>필터 probe (절차서 2-2)</td>
+<td><span class="math inline">K</span>
+기본(3000/3000/3000/2500/2500/2000/2000)에서 off / post50 / comb25_13,
+<span class="math inline">K</span> 300/100에서 off / post50. 팔마다
+j2·j4 사인 ±0.05 rad 1 Hz</td>
+</tr>
+<tr class="even">
+<td>K 300/100 (절차서 2-3)</td>
+<td>j1–j4 300, j5–j7 100. 유지, 손으로 밀기, 계단 ±0.02/0.05 rad (팔마다
+7관절)</td>
+</tr>
+<tr class="odd">
+<td>토크 게인 probe (절차서 5절)</td>
+<td>오른팔 j1–j4, 11-17 sweep과 같은 계단·사인. 80/4 → 150 <span
+class="math inline">\zeta</span>0.7 → 150 same → 300 <span
+class="math inline">\zeta</span>0.7 → 300 same</td>
+</tr>
+<tr class="even">
+<td>게인 이름</td>
+<td>same = 80/4와 같은 명목 <span class="math inline">\zeta</span>(<span
+class="math inline">K_d = 4\sqrt{K_p/80}</span>: 150 → 5.5, 300 → 7.8).
+<span class="math inline">\zeta</span>0.7 = <span
+class="math inline">K_d = 2\zeta\sqrt{K_p I}</span> (150:
+13.2/21.8/16.8/16.9, 300: 19.2/31.3/24.2/24.4)</td>
+</tr>
+<tr class="odd">
+<td>지연 기준</td>
+<td>따로 적지 않으면 <strong>연속 기준</strong>이다. 정책이 20 Hz로 끊기
+전의 이상적인 사인 대비이고, 20 Hz 유지(25 ms)를 포함한다. 4절 표만 20
+Hz 명령 기준(25 ms 적음)이다</td>
+</tr>
+</tbody>
+</table>
+<p>스크립트(dual_fr3_lab <code>scripts/tools/fr3_response/</code>):</p>
+<ol type="1">
+<li><code>extract_dual_k.py</code>: bag → npz</li>
+<li><code>filter_probe_dual.py</code>: 1절</li>
+<li><code>delay_modes_1202.py</code>: 2·5–8절(지연 사슬, 토크 지연 식,
+떨림, sim sweep 표, 그림 3개)</li>
+<li><code>hold_push_dual_k.py --sets dK300w100</code>: 3절
+유지·밀기</li>
+<li><code>gain_probe_real.py</code>: 4절</li>
+<li><code>isaac_gain_sweep.py --gains gain_sets_1203.json</code>: 7절의
+중간 <span class="math inline">\zeta</span> sweep</li>
+<li><code>plot_1202_{hold_explainer,post50_cases,interp_options,tracker_velocity,sine_step_compare}.py</code>:
+2-1–2-4절 설명 그림 5개(데이터 없이 식과 추종기 코드로 그림)</li>
+</ol>
+<h2 id="1-출력-필터-probe-떨림과-소리-절차서-2-2">1. 출력 필터 probe:
+떨림과 소리 (절차서 2-2)</h2>
+<p><strong><span class="math inline">\tau_J</span> 12–100 Hz</strong> (1
+Hz 사인 정상 구간, 같은 <span class="math inline">K</span>의 off
+대비)</p>
+<table>
+<thead>
+<tr class="header">
+<th>조건</th>
+<th>팔 j</th>
+<th>off → 필터 [Nm]</th>
+<th>비</th>
+<th>예측</th>
+<th>판정</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">K</span> 기본, post50</td>
+<td>오른 j2 / j4</td>
+<td>1.13 → 0.27 / 1.32 → 0.24</td>
+<td>0.24 / 0.18</td>
+<td>0.05–0.25</td>
+<td>예측대로</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>왼 j2 / j4</td>
+<td>1.09 → 0.21 / 1.25 → 0.23</td>
+<td>0.19 / 0.19</td>
+<td></td>
+<td>예측대로</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">K</span> 기본, comb25_13</td>
+<td>오른 j2 / j4</td>
+<td>1.13 → 0.30 / 1.32 → 0.26</td>
+<td>0.26 / 0.20</td>
+<td>0.10–0.30</td>
+<td>예측대로</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>왼 j2 / j4</td>
+<td>1.09 → 0.24 / 1.25 → 0.26</td>
+<td>0.22 / 0.21</td>
+<td></td>
+<td>예측대로</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">K</span> 300/100, post50</td>
+<td>오른 j2 / j4</td>
+<td>1.84 → 0.22 / 1.57 → 0.19</td>
+<td>0.12 / 0.12</td>
+<td>0.05–0.25</td>
+<td>예측대로</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>왼 j2 / j4</td>
+<td>1.76 → 0.24 / 1.58 → 0.19</td>
+<td>0.14 / 0.12</td>
+<td></td>
+<td>예측대로</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>명령 가속도(12–100 Hz)는 off 1.46 rad/s², post50 0.06, comb
+0.31이다. post50은 꺾임을 거의 다 없앴다.</li>
+<li>comb은 80 Hz를 통과시킨다(<span class="math inline">|H(80\text{
+Hz})| = 0.99</span>, 2절 그림). 그래서 <span
+class="math inline">\tau_J</span> 스펙트럼에 80 Hz 줄이 남고, 비가
+post50보다 조금 크다.</li>
+<li><span class="math inline">K</span>300/100 off는 <span
+class="math inline">K</span> 기본 off보다 떨림이 크다(1.6–1.8 대 1.1–1.3
+Nm). 필터를 걸면 둘 다 0.2 Nm대로 같아진다.</li>
+</ul>
+<p><strong>소리(모터 쪽 가속도)</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>대역</th>
+<th>off [rad/s²]</th>
+<th>post50</th>
+<th>comb</th>
+<th>비</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>20 Hz 줄, j2</td>
+<td>1.8–3.0</td>
+<td>0.16–0.40</td>
+<td>0.15–0.31</td>
+<td>×0.07–0.17</td>
+</tr>
+<tr class="even">
+<td>40 Hz 줄, j4</td>
+<td>2.1–4.3</td>
+<td>0.23–0.37</td>
+<td>0.27–0.29</td>
+<td>×0.09–0.14</td>
+</tr>
+<tr class="odd">
+<td>30–150 Hz</td>
+<td>5.1–7.9</td>
+<td>2.1–3.7</td>
+<td>3.2–3.7</td>
+<td>×0.30–0.63</td>
+</tr>
+<tr class="even">
+<td>150–495 Hz</td>
+<td>4.5–5.4</td>
+<td>3.8–5.9</td>
+<td>4.5–5.4</td>
+<td>×0.89–1.08</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>귀로 들은 "조용하고 부드럽다"는 20 Hz와 그 배음(40, 60, … 150 Hz)이
+줄어든 것이다.</li>
+<li>150–495 Hz는 그대로다. bin별 최대 비는 1.6–2.1이라 새 음
+문턱(2.5)보다 작다. 12-01 추종기 B가 만든 200 Hz 줄 같은 것은 없다.</li>
+</ul>
+<p><strong>세션 상태:</strong> resync 0, T1 limitRate cut·error 0,
+reflex는 시험 중 0. 명령 성공률은 0.98–1.00이다. (12-01 B는 왼팔 사인 중
+오른팔 0.84까지 떨어졌다.)</p>
+<p><img src="figures/fr3_1202_filter_probe_psd.png"
+alt="출력 필터 probe: τ_J PSD(위)와 모터 쪽 가속도 PSD(아래), 1 Hz 사인 정상 구간. 회색·파랑 = off, 주황·노랑 = post50, 초록 = comb" /></p>
+<h2 id="2-필터-지연-순수-지연인가">2. 필터 지연: 순수 지연인가</h2>
+<p><strong>결론부터:</strong> 지연은 있다(post50 24.5 ms, comb 19 ms).
+그리고 순수 지연이다.</p>
+<p>지연은 두 종류로 나뉜다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>종류</th>
+<th>무엇</th>
+<th>성질</th>
+<th>이 사슬에서</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>순수 지연(선형 위상)</td>
+<td>위상 <span class="math inline">= -\omega\tau</span></td>
+<td>모든 주파수에서 같은 <span class="math inline">\tau</span>만큼 늦고,
+모양(진폭·overshoot)은 그대로다</td>
+<td>20 Hz 유지, 선형 기준, 출력 필터, 2 tick</td>
+</tr>
+<tr class="even">
+<td>동적 지연</td>
+<td>관성·감쇠·마찰이 만드는 위상</td>
+<td>주파수와 진폭에 따라 지연과 이득이 바뀐다. overshoot, 못 미침이
+생긴다</td>
+<td>Franka 임피던스(<span class="math inline">q_d \to q</span>), 토크 PD
+전체</td>
+</tr>
+</tbody>
+</table>
+<p>2-1–2-4절은 사슬의 각 단계가 무엇을 하는지 그림으로 보인다. 2-5절이
+식, 2-6절이 실측이다.</p>
+<h3 id="2-1-사슬의-각-단계-20-hz-유지--선형-기준--post50--q">2-1. 사슬의
+각 단계: 20 Hz 유지 → 선형 기준 → post50 → <span
+class="math inline">q</span></h3>
+<p>정책은 50 ms마다 목표 <span class="math inline">q_k</span>를 낸다.
+실물 위치 모드는 이것을 아래 단계를 거쳐 1 kHz 명령으로 바꾼다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>단계</th>
+<th>하는 일</th>
+<th>누적 지연(이상 궤적 대비)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>20 Hz 유지</td>
+<td>새 <span class="math inline">q_k</span>가 오면 <strong>바로</strong>
+반영한다. 다음 값이 올 때까지 50 ms 동안 그 값에 머문다</td>
+<td>0 → 49 ms 톱니, 평균 25 ms</td>
+</tr>
+<tr class="even">
+<td>선형 기준(추종기 A)</td>
+<td><span class="math inline">q_k</span>가 온 순간, 지금 기준점에서
+<span class="math inline">q_k</span>까지 50 ms짜리 직선을 긋는다. <span
+class="math inline">q_k</span>에는 +50 ms에 닿는데, 그때 <span
+class="math inline">q_{k+1}</span>이 온다</td>
+<td>50 ms</td>
+</tr>
+<tr class="odd">
+<td>post50</td>
+<td>선형 기준의 최근 50개 값(50 ms)의 평균을 보낸다</td>
+<td>+24.5 → 74.5 ms</td>
+</tr>
+<tr class="even">
+<td>통신</td>
+<td>명령 → <span class="math inline">q_d</span> 2 tick</td>
+<td>+2 → 76.5 ms</td>
+</tr>
+<tr class="odd">
+<td>임피던스</td>
+<td><span class="math inline">q_d \to q</span> (<span
+class="math inline">K</span> 기본)</td>
+<td>+3.6 → 약 80 ms</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>"유지"는 새 값을 미룬다는 뜻이 아니다.</strong> 도착한 값은
+바로 쓴다. 다만 다음 값이 50 ms 뒤에야 오므로, 그 사이 점점 묵은 값이
+된다(도착 직후 0 → 직전 49 ms). 평균하면 25 ms 늦다. post50과는 다른
+것이다.</li>
+<li><strong>선형 기준이 50 ms 늦는 이유:</strong> 직선을 그으려면 끝점이
+있어야 한다. <span class="math inline">q_k</span>가 온 순간에야 그쪽으로
+선을 그을 수 있고, 그 선이 <span class="math inline">q_k</span>에 닿는
+것은 50 ms 뒤다. 식으로는 유지에 50 ms 상자 평균을 한 번 더 건
+것이다(2-5절).</li>
+<li><strong>post50은 선형 기준보다 24.5 ms 더 늦다.</strong> 최근 50
+ms의 평균이기 때문이다(2-2절).</li>
+<li><strong>약 80 ms의 뜻:</strong> 정책이 <span
+class="math inline">t</span>에 낸 <span class="math inline">q_k</span>를
+관절이 지나가는 시각이 <span class="math inline">t</span> + 약 80 ms다.
+모양은 그대로이고 시간만 밀린다(순수 지연). 0.25 Hz에서 위상 7°다.
+<ul>
+<li>물리(임피던스) 몫은 3.6 ms뿐이다.</li>
+<li>나머지 76 ms는 20 Hz 점을 1 kHz로 잇는 데서 생긴다: 표본화 25 +
+인과성(끝점을 기다림) 25 + post50 24.5 + 통신 2 ms.</li>
+</ul></li>
+<li><strong>그림 ②의 q0는 초기 자세가 아니다.</strong> 이미 일정 속도로
+움직이는 중의 한 장면이고, 점은 모두 정책 출력이다. 정지에서 출발하면
+아래 표처럼 된다.</li>
+</ul>
+<p><strong>정지에서 출발</strong> (정지 상태에서 목표를 한 번 바꾸고 그
+뒤 그대로; 갈 거리 대비 %)</p>
+<table>
+<thead>
+<tr class="header">
+<th>시각</th>
+<th>선형 기준</th>
+<th>post50 명령</th>
+<th><span class="math inline">q</span> (post50)</th>
+<th><span class="math inline">q</span> (필터 없이 선형만)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>10 ms</td>
+<td>20 %</td>
+<td>2 %</td>
+<td>0.5 %</td>
+<td>9 %</td>
+</tr>
+<tr class="even">
+<td>25 ms</td>
+<td>50 %</td>
+<td>13 %</td>
+<td>8 %</td>
+<td>39 %</td>
+</tr>
+<tr class="odd">
+<td>50 ms</td>
+<td>100 %</td>
+<td>51 %</td>
+<td>40 %</td>
+<td>89 %</td>
+</tr>
+<tr class="even">
+<td>100 ms</td>
+<td>100 %</td>
+<td>99 %</td>
+<td>약 97 %</td>
+<td>100 %</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>로봇은 0 ms부터 움직이기 시작한다. 다음 점을 기다리며 멈춰 있지
+않다. 다만 처음에는 천천히 간다(post50은 S자).</li>
+<li>95 %에 닿는 시각은 post50 90 ms, 선형만 54 ms다. 토크 80/4는 50 ms에
+5–10 %이고, 90 %에 약 230 ms 걸린다.</li>
+</ul>
+<p><img src="figures/fr3_1202_hold_explainer.png"
+alt="사슬 설명: ① 20 Hz 유지와 유지가 늦은 시간(톱니, 평균 25 ms), ② 일정 속도 목표에서 같은 값(160)에 닿는 시각(이상 궤적 0, 유지 평균 25, 선형 기준 50, post50 74.5, q 약 80 ms), ③ 1 Hz 사인에서 선형 기준과 post50의 속도" /></p>
+<h3 id="2-2-post50--선형-기준의-최근-50-ms-평균">2-2. post50 = 선형
+기준의 최근 50 ms 평균</h3>
+<p>매 1 ms마다 선형 기준의 최근 50개 값을 평균해 보낸다. 평균을 내는
+창(50 ms)이 1 ms씩 오른쪽으로 미끄러진다.</p>
+<ul>
+<li><strong>직선 구간:</strong> 직선 위 50개 값의 평균은 창 한가운데
+값이다. 한가운데는 <span class="math inline">(50-1)/2</span> = 24.5 ms
+전이다. 그래서 "24.5 ms 전의 선형 기준 값"과 같다.</li>
+<li><strong>꺾임:</strong> 창 안에 꺾임이 들어 있는 50 ms 동안만 평균이
+한가운데 값과 달라진다. 모서리를 안쪽으로 깎는다.</li>
+<li><strong>최대 차이 = 기울기 변화 <span class="math inline">\Delta
+s</span> × 6.25 ms.</strong> 꺾임이 창 한가운데에 있을 때다(<span
+class="math inline">\Delta s \cdot W T_s/8</span>, <span
+class="math inline">W</span> = 50).</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>입력</th>
+<th>꺾임 크기 <span class="math inline">\Delta s</span></th>
+<th>최대 차이</th>
+<th>언제</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>꺾임 하나 (1 → 0.3 mrad/ms)</td>
+<td>0.7 mrad/ms</td>
+<td>−4.4 mrad</td>
+<td>꺾임 뒤 0–49 ms</td>
+</tr>
+<tr class="even">
+<td>1 Hz 사인 ±50 mrad (실제 상황)</td>
+<td>50 ms마다 0.1 mrad/ms 이하</td>
+<td>0.59 mrad (진폭의 1 %)</td>
+<td>50 ms마다</td>
+</tr>
+<tr class="odd">
+<td>10 mrad 계단 (정지에서)</td>
+<td>출발·도착 모서리 0.2 mrad/ms</td>
+<td>±1.25 mrad (계단의 12.5 %)</td>
+<td>0–99 ms, S자</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>그래서 post50은 "모서리만 둥글리는 24.5 ms 지연"이다.</li>
+<li>사인의 꺾임 크기는 <span class="math inline">A\omega^2 T</span>에
+비례한다. 같은 진폭이면 정책 대역(0.25 Hz)에서는 1 Hz보다 16배
+작다.</li>
+</ul>
+<p><img src="figures/fr3_1202_post50_cases.png"
+alt="post50 = 최근 50 ms 평균: ① 꺾임 하나, ② 1 Hz 사인(20 Hz 목표, 꼭대기 근처), ③ 정지에서 계단. 각 아래 칸은 post50 − (선형 기준을 24.5 ms 민 선)" /></p>
+<h3 id="2-3-왜-선형--post50인가-2차3차-spline과-비교">2-3. 왜 선형 +
+post50인가: 2차·3차 spline과 비교</h3>
+<p>실시간으로 20 Hz 점을 1 kHz 명령으로 이으려면 이미 온 점만 쓸 수
+있다. 더 매끄럽게 이으려면 더 많은 점을 기다려야 한다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>방법</th>
+<th>지연</th>
+<th>이어지는 것</th>
+<th>비고</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>선형 (지금 추종기 A)</td>
+<td>50 ms</td>
+<td>위치</td>
+<td>속도가 50 ms마다 계단 → 가속도 충격</td>
+</tr>
+<tr class="even">
+<td><strong>선형 + post50 = 2차 B-spline</strong> (12-02 실물)</td>
+<td>74.5 ms</td>
+<td>위치·속도</td>
+<td>점을 지나지 않고 모서리를 깎는다(사인 1 Hz에서 1 %)</td>
+</tr>
+<tr class="odd">
+<td>Catmull-Rom (점을 지나는 3차)</td>
+<td>100 ms</td>
+<td>위치·속도</td>
+<td>다음 점 2개가 필요</td>
+</tr>
+<tr class="even">
+<td>선형 + post50 두 번 = 3차 B-spline</td>
+<td>99 ms</td>
+<td>위치·속도·가속도</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>자연 3차 spline</td>
+<td>—</td>
+<td>위치·속도·가속도</td>
+<td>모든 미래 점이 필요해 실시간 불가</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>상자 평균을 한 번 더 걸 때마다 한 차수 더 매끄러워지고, 지연이 25 ms
+는다.</li>
+<li>점을 정확히 지나게 하려면, 미래 점이 하나 더 필요할 때마다 50 ms가
+는다.</li>
+<li>미래를 외삽해 지연을 줄이면 예측이 틀린 만큼 다음 점에서 위치가
+튄다. 꺾임보다 나쁘다.</li>
+<li>떨림의 원인은 가속도 충격이다(관성 feed-forward가 토크로 바꾼다).
+속도까지만 이어 주면 가속도가 유한해진다. 그래서 지연 대비 가장 싼 것이
+2차(post50)다. 실측 떨림 ×0.12–0.24(1절)가 그 결과다.</li>
+</ul>
+<p><img src="figures/fr3_1202_interp_options.png"
+alt="(a) post50 창이 꺾임을 지날 때, (b) 1 Hz 사인을 20 Hz 점에서 잇는 방법별 속도와 가속도: 선형, 선형 + post50(2차 B-spline), Catmull-Rom, 3차 B-spline" /></p>
+<h3 id="2-4-추종기-안의-속도">2-4. 추종기 안의 속도</h3>
+<p>추종기(etri C++ <code>JointCommandTracker</code>, sim은 같은 식의
+torch 이식 <code>FR3JointCommandTracker</code>)는 위치와 함께 속도도
+만든다.</p>
+<p>새 목표 <span class="math inline">q_k</span>가 오면 직선 기울기를
+정한다(<span class="math inline">r_s</span> = 그 순간의 기준점).</p>
+<p><span class="math display">v_{ff} = \frac{q_k - r_s}{50\text{
+ms}}</span></p>
+<p>매 1 ms마다 기준 <span class="math inline">r</span>을 직선으로
+옮기고, 명령 <span class="math inline">q</span>가 <span
+class="math inline">r</span>을 따라가게 한다.</p>
+<p><span class="math display">r \leftarrow r + v_{ff}T_s, \qquad e = r -
+q, \qquad v^* = v_{ff} + w_p e, \qquad a = w_v(v^* - v)</span></p>
+<p><span class="math display">v \leftarrow v + aT_s, \qquad q \leftarrow
+q + vT_s</span></p>
+<ul>
+<li><span class="math inline">w_p</span> = 20, <span
+class="math inline">w_v</span> = 80이다. <span
+class="math inline">|a|</span>는 8 rad/s², 저크는 4000 rad/s³(둘 다
+Franka 한계의 80 %), <span class="math inline">|v|</span>는 FR3 위치
+의존 한계로 자른다. <span class="math inline">e</span>가 크면 <span
+class="math inline">w_p e</span> 대신 제곱근 감속 곡선을 쓴다.</li>
+<li><span class="math inline">v_{ff}</span>는 50 ms마다 바뀌는
+계단이다.</li>
+<li><span class="math inline">v</span>는 <span class="math inline">a =
+80(v_{ff} - v)</span>로 따라가는 1차 지연(시정수 12.5 ms)이다. 그래서
+모서리가 둥근 계단이 된다. 12 ms에 72 %, 25 ms에 새 값에 닿고, 그동안
+뒤처진 위치를 메우느라 조금 더 간다.</li>
+<li>가속도는 50 ms마다 짧은 펄스(최대 7.2 rad/s²)다. Franka 관성
+feed-forward가 여기에 질량을 곱해 토크로 넣는다. 이것이 20 Hz 떨림의
+출처다(12-01 결론).</li>
+<li>post50을 걸면 <span class="math inline">q</span>와 <span
+class="math inline">v</span> 둘 다 50 ms 평균이 된다. 속도는 이어진
+경사가 되고, 가속도는 최대 2 rad/s²의 모서리가 둥근 계단이 된다(2-5절
+끝). 2.0 rad/s²는 1 Hz ±0.05 rad 사인에 실제로 필요한 가속도 <span
+class="math inline">A\omega^2</span> = 1.97 rad/s²와 같다. 같은 양을
+추종기는 짧은 펄스(최대 7.2)로 몰아서 냈던 것이다.</li>
+<li>실물 Franka는 위치 명령만 받는다. 명령 위치의 차분은 정확히 <span
+class="math inline">v</span>다(<span class="math inline">q \leftarrow q
++ vT_s</span>). sim은 이 <span class="math inline">v</span>를 속도
+목표로 넣는다(9-0절).</li>
+<li>추종기 자체는 평균 지연을 더하지 않는다. 실측으로 선형 기준 50.0 ms
+→ 명령 50.1 ms다(2-6절).</li>
+</ul>
+<p><img src="figures/fr3_1202_tracker_velocity.png"
+alt="추종기 안의 속도(실제 추종기 코드로 계산, j2, 1 Hz 사인 ±0.05 rad): ① v_ff(계단), v(둥근 계단), post50 속도(이어진 경사), ② 꺾임 하나 확대, ③ 가속도(v는 50 ms마다 펄스, post50은 모서리가 둥근 계단)" /></p>
+<p><strong>사인과 계단에서 보내는 명령: 선형 보간(추종기 A) 대
+post50</strong> (실제 추종기 코드, j2 한계, 20 Hz 목표)</p>
+<p>1 Hz 사인 ±0.05 rad:</p>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>선형 보간 (필터 off)</th>
+<th>post50</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>위치</td>
+<td>이상 사인보다 50 ms 늦음</td>
+<td>75 ms 늦음. 모양은 거의 같음</td>
+</tr>
+<tr class="even">
+<td>속도</td>
+<td>둥근 계단. 꺾일 때마다 12–25 ms 안에 바뀌고 나머지는 평평</td>
+<td>이어진 곡선. 이상 속도를 시간만 민 모양</td>
+</tr>
+<tr class="odd">
+<td>가속도</td>
+<td>50 ms마다 펄스, 최대 7.2 rad/s²</td>
+<td>둥근 계단, 최대 2.0 rad/s² (<span
+class="math inline">A\omega^2</span> = 1.97)</td>
+</tr>
+</tbody>
+</table>
+<p>0.02 rad 계단 (정지에서 목표를 한 번 바꿈):</p>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>선형 보간 (필터 off)</th>
+<th>post50</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>위치 50 % / 95 % / 1 % 안</td>
+<td>49 / 80 / 187 ms</td>
+<td>74 / 110 / 215 ms</td>
+</tr>
+<tr class="even">
+<td>overshoot</td>
+<td>5.1 %</td>
+<td>4.4 %</td>
+</tr>
+<tr class="odd">
+<td>속도</td>
+<td>삼각형, 최대 0.40 rad/s</td>
+<td>종 모양, 최대 0.31 rad/s</td>
+</tr>
+<tr class="even">
+<td>가속도</td>
+<td>+8 rad/s²(한계)로 50 ms 가속한 뒤, 몇 ms 만에 −8로 뒤집혀 약 40 ms
+감속</td>
+<td>삼각형으로 7.9까지 올랐다가 삼각형으로 내려옴</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>계단에서는 선형 기준이 0–50 ms 동안 0.4 rad/s 직사각형 속도를
+원한다. 추종기는 가속도 한계 때문에 속도를 한 번에 올리지 못하고, 한계
+가속도로 올렸다가 한계 감속도로 내려온다.</li>
+<li><strong>post50은 50 ms보다 짧은 것은 크기를 줄이고, 50 ms보다 긴
+것은 모서리만 둥글린다.</strong>
+<ul>
+<li>사인: 꺾임 펄스의 폭이 10–25 ms로 창(50 ms)보다 짧다. 그래서 가속도
+최대값이 7.2 → 2.0 rad/s²로 3.6배 준다.</li>
+<li>계단: +8이 창 길이만큼 50 ms 내내 이어진다. 그래서 평균해도 8이고,
+최대값은 거의 그대로다(8.0 → 7.9).</li>
+<li>대신 +8에서 −8로 몇 ms 만에 뒤집히던 것이 50 ms에 걸친 경사가 된다.
+저크가 약 4000에서 약 160 rad/s³로 줄어, 큰 목표 변화에서도 "툭" 하는
+충격이 사라진다.</li>
+</ul></li>
+</ul>
+<p><img src="figures/fr3_1202_sine_step_compare.png"
+alt="보내는 1 kHz 명령의 위치·속도·가속도: 1 Hz 사인 ±0.05 rad(왼쪽)와 0.02 rad 계단(오른쪽), 선형 보간(추종기 A, 주황) 대 post50(초록). 점선 = 선형 기준 r(직선 계획), 회색 점선 = 이상 궤적" /></p>
+<h3 id="2-5-식-시간으로-보기와-주파수로-보기">2-5. 식: 시간으로 보기와
+주파수로 보기</h3>
+<p>정책 주기 <span class="math inline">T</span> = 50 ms, 제어 주기 <span
+class="math inline">T_s</span> = 1 ms, 정책이 <span
+class="math inline">t_k = kT</span>에 낸 목표를 <span
+class="math inline">q_k</span>로 쓴다.</p>
+<p><strong>한 줄로:</strong> 세 단계 모두 "최근 50 ms 평균"이다.</p>
+<ul>
+<li>지금 받은 값을 들고 있는 것이 유지다.</li>
+<li>유지를 50 ms 평균하면 선형 기준이 된다.</li>
+<li>선형 기준을 다시 50 ms 평균하면 post50이다.</li>
+<li>평균을 한 번 걸 때마다 약 25 ms 늦어지고, 한 차수 더
+매끄러워진다(위치 → 속도 → 가속도가 차례로 이어짐).</li>
+</ul>
+<p><strong>① 20 Hz 유지(ZOH)</strong></p>
+<p>시간:</p>
+<p><span class="math display">x_h(t) = q_k, \qquad t_k \le t &lt; t_k +
+T</span></p>
+<ul>
+<li>지금 들고 있는 값은 <span class="math inline">t - t_k</span> 전에
+나온 값이다. 이 "값의 나이"는 0 → 49 ms를 50 ms마다 반복하고, 평균 25
+ms다.</li>
+</ul>
+<p>주파수:</p>
+<p><span class="math display">H_0(s) = \frac{1 - e^{-sT}}{sT} =
+e^{-sT/2}\,\mathrm{sinc}(fT) \quad\Rightarrow\quad \tau = T/2 = 25\text{
+ms}</span></p>
+<p><strong>② 선형 기준(추종기 A)</strong></p>
+<p>시간:</p>
+<p><span class="math display">r(t) = r_s + (q_k - r_s)\,\frac{t -
+t_k}{T}, \qquad t_k \le t &lt; t_k + T, \qquad r_s = r(t_k)\ (\text{정상
+상태에서는 } q_{k-1})</span></p>
+<ul>
+<li><span class="math inline">q_k</span>에는 정확히 <span
+class="math inline">t_k + T</span>에 닿는다. 즉 점 <span
+class="math inline">(t_k, q_k)</span>를 직선으로 이은 꺾은선 <span
+class="math inline">\hat q</span>를 <strong>50 ms 늦게</strong> 그린
+것이다: <span class="math inline">r(t) = \hat q(t - T)</span>.</li>
+<li>같은 것을 "유지 신호의 최근 50 ms 평균"으로도 쓸 수 있다:</li>
+</ul>
+<p><span class="math display">r(t) = \frac{1}{T}\int_{t-T}^{t}
+x_h(s)\,ds</span></p>
+<ul>
+<li>창 안에 <span class="math inline">q_k</span>가 <span
+class="math inline">(t - t_k)</span> 동안, <span
+class="math inline">q_{k-1}</span>이 나머지 동안 들어 있으므로 위 식과
+같다(연속 시간 기준, 이산에서는 1 tick 차이).</li>
+<li>이것이 아래 <span class="math inline">H_{\text{lin}} =
+H_0^2</span>의 시간 쪽 뜻이다.</li>
+</ul>
+<p>주파수:</p>
+<p><span class="math display">H_{\text{lin}}(s) = H_0(s)^2 =
+e^{-sT}\,\mathrm{sinc}^2(fT) \quad\Rightarrow\quad \tau = T = 50\text{
+ms}</span></p>
+<p><strong>③ post W (이동 평균, <span class="math inline">W</span> =
+50)</strong></p>
+<p>시간: 지금까지의 명령 50개(지난 50 ms)의 평균이다. 미래 값은 쓰지
+않는다.</p>
+<p><span class="math display">y[n] = \frac{1}{W}\sum_{k=0}^{W-1} x[n-k]
+\;\approx\; \frac{1}{T}\int_{t-T}^{t} r(s)\,ds</span></p>
+<ul>
+<li><strong>창이 직선 한 칸 위에만 있으면</strong> <span
+class="math inline">y(t) = r(t - 24.5\text{ ms})</span>다. 창 한가운데가
+24.5 ms 전이기 때문이다.</li>
+<li><strong>창 안에 꺾임이 있으면</strong> 거기서 보정이 붙는다. 꺾임의
+기울기 변화를 <span class="math inline">\Delta s</span>, 꺾인 지 <span
+class="math inline">u</span> ms가 지났다고 하면</li>
+</ul>
+<p><span class="math display">y(t) = r(t - 24.5\text{ ms}) + \Delta
+s\,\frac{\min(u,\ 50-u)^2}{2\cdot 50\text{ ms}}, \qquad 0 \le u \le
+50</span></p>
+<ul>
+<li>보정은 <span class="math inline">u</span> = 0, 50에서 0이고, <span
+class="math inline">u</span> = 25에서 최대 <span
+class="math inline">\Delta s \times 6.25</span> ms다.</li>
+<li>정책 목표에서는 꺾임이 50 ms마다 있으므로, 창 안에 거의 늘 꺾임이
+하나 들어 있다. 그래서 정확히는 "24.5 ms 전 값 + 작은 보정"이다. 1 Hz
+사인 ±50 mrad에서 그 보정이 최대 0.59 mrad(진폭의 1 %)다(2-2절).</li>
+<li><strong>속도</strong>는 최근 50 ms의 평균 기울기다:</li>
+</ul>
+<p><span class="math display">v_y(t) = \frac{r(t) -
+r(t-T)}{T}</span></p>
+<ul>
+<li><strong>가속도</strong>:</li>
+</ul>
+<p><span class="math display">a_y(t) = \frac{v_r(t) -
+v_r(t-T)}{T}</span></p>
+<ul>
+<li>선형 기준의 속도 <span class="math inline">v_r</span>는 구간 <span
+class="math inline">k</span> 안에서 상수 <span
+class="math inline">v_k</span>다. 그래서 구간 <span
+class="math inline">k</span> 안에서 <span class="math inline">a_y = (v_k
+- v_{k-1})/T</span>로 **구간마다 상수(계단)**다.</li>
+<li>꺾임의 순간 충격 <span class="math inline">\Delta v_k</span>가 다음
+50 ms 동안 고르게 펴진 것이다.</li>
+<li>정책이 어떤 값을 내든 성립한다. 무작위 목표 400개로 확인했고, 구간
+안 흩어짐은 2e-10 rad/s²였다.</li>
+<li><strong>남는 것:</strong> 계단 높이가 구간마다 달라지는 것(정책이
+요구하는 가속도의 step 간 변화)은 정책이 낸 움직임이라 지워지지 않는다.
+명령 가속도 12–100 Hz post50/off는 다음과 같다:
+<ul>
+<li>1 Hz 사인 ×0.04</li>
+<li>매끄러운 무작위 목표 ×0.23</li>
+<li>실물 박스 정책 목표 ×0.23–0.27 (lab
+<code>dual_fr3_joint_dynamics.md</code> 5.6절 예측)</li>
+</ul></li>
+</ul>
+<p>주파수: 사인 <span class="math inline">x[n] = e^{j\omega
+nT_s}</span>를 넣고 등비급수를 쓰면</p>
+<p><span class="math display">H(e^{j\omega T_s}) =
+\frac{1}{W}\sum_{k=0}^{W-1} e^{-j\omega kT_s} =
+e^{-j\omega\frac{(W-1)T_s}{2}} \cdot \frac{\sin(\omega W
+T_s/2)}{W\sin(\omega T_s/2)}</span></p>
+<ul>
+<li>앞 항은 위상이 <span class="math inline">\omega</span>에 비례한다.
+그래서 지연 <span class="math inline">\tau = (W-1)T_s/2</span>가 모든
+주파수에서 같다. post50이면 24.5 ms다.</li>
+<li>뒤 항은 실수라 위상을 바꾸지 않고 크기(이득)만 정한다. <span
+class="math inline">|H(f)| = \left|\dfrac{\sin(\pi fWT_s)}{W\sin(\pi
+fT_s)}\right|</span>이다. 1 Hz에서 0.996, 0.25 Hz에서 0.9997, 30 Hz에서
+0.21이다.</li>
+<li>영점은 <span class="math inline">f = m/(WT_s)</span> = 20, 40, 60, …
+Hz다. 시간으로 말하면, 20 Hz 사인은 주기가 50 ms라 창이 늘 정확히 한
+주기를 덮어 평균이 0이 된다(40 Hz는 두 주기, 60 Hz는 세 주기). 추종기
+꺾임이 만드는 20 Hz 배음과 정확히 같은 자리다.</li>
+</ul>
+<p><strong>④ comb25_13</strong></p>
+<p>시간: 지금, 13 ms 전, 25 ms 전, 38 ms 전 값 4개의 평균이다.</p>
+<p><span class="math display">y[n] = \tfrac14\big(x[n] + x[n-13] +
+x[n-25] + x[n-38]\big) = \tfrac14(1 + z^{-13})(1 +
+z^{-25})\,x</span></p>
+<ul>
+<li>직선 위에서는 네 시점의 가운데인 19 ms 전 값과 같다.</li>
+<li>25 ms 떨어진 두 값을 평균하면 20 Hz 성분이 상쇄된다. 20 Hz는 25
+ms(반 주기) 뒤 부호가 뒤집혀 있기 때문이다. 60, 100 Hz도 같다.</li>
+<li>13 ms 떨어진 두 값의 평균은 38.5 Hz(≈ 40 Hz)를 상쇄한다.</li>
+<li>80 Hz는 25 ms가 두 주기, 13 ms가 약 한 주기라 상쇄되지 않는다.</li>
+<li>꺾임 하나는 1/4 크기 꺾임 4개(0, 13, 25, 38 ms 뒤)로 쪼개진다.
+속도는 여전히 작은 계단 4개로 바뀌어 이어지지 않는다. 그래서 명령 가속도
+12–100 Hz가 post50 0.06 대 comb 0.31 rad/s²다(1절).</li>
+</ul>
+<p>주파수:</p>
+<p><span class="math display">H = e^{-j\omega \cdot 19T_s}\cos(\pi f
+\cdot 13\text{ ms})\cos(\pi f \cdot 25\text{ ms})</span></p>
+<ul>
+<li>지연은 (13 + 25)/2 = 19 ms로, 모든 주파수에서 같다.</li>
+<li>영점은 20/60/100 Hz(25 ms 항)와 38.5/115 Hz(13 ms 항)다. 40 Hz는
+거의 막지만(0.06) 80 Hz는 통과시킨다(0.99).</li>
+</ul>
+<p><strong>왜 부드러워지나:</strong> 유지 ∗ 상자 ∗ 상자는 2차
+B-spline이다.</p>
+<ul>
+<li>선형 기준만 있으면 속도가 50 ms마다 꺾인다. 그래서 가속도가 매 50 ms
+충격이 되고, Franka 관성 feed-forward가 그것을 토크 충격으로
+바꾼다(12-01 결론 4).</li>
+<li>post50을 한 번 더 걸면 속도는 연속이 되고, 가속도는 구간별
+상수(유한)가 된다.</li>
+<li>꺾임이 사라지니 20 Hz 배음도 사라진다. 지연은 상자 하나만큼(24.5 ms)
+늘어난다.</li>
+</ul>
+<p><strong>실제 추종기에서는 계단 모서리가 둥글다.</strong> 2-4절 그림
+③의 초록선은 반듯한 계단이 아니라 높이가 15–25 ms에 걸쳐 바뀌는 둥근
+계단이다.</p>
+<ul>
+<li>이유는 post50이 받는 것이 이상적인 선형 기준이 아니라 추종기
+출력이기 때문이다. 추종기는 꺾임의 충격을 이미 약 25 ms짜리 펄스(보라)로
+펴 두었다.</li>
+<li>가속도 식 <span class="math inline">a_y(t) = (v(t) -
+v(t-T))/T</span>에서 <span class="math inline">v</span>가 둥근
+계단이므로, 계단 높이가 바뀌는 구간도 그 펄스 모양을 따라 바뀐다.</li>
+<li>이상적인 선형 기준에 걸면 정확한 계단이 된다(2-3절 그림 (b) 아래
+칸의 초록선).</li>
+</ul>
+<h3 id="2-6-실측-사슬-1-hz-사인-j2j4-양팔-평균-bag-로봇-시간">2-6. 실측
+사슬 (1 Hz 사인, j2·j4, 양팔 평균, bag 로봇 시간)</h3>
+<table>
+<thead>
+<tr class="header">
+<th>조건</th>
+<th>목표 유지</th>
+<th>선형 기준</th>
+<th>필터 출력(명령)</th>
+<th><span class="math inline">q_d</span></th>
+<th><span class="math inline">q</span></th>
+<th><span class="math inline">q</span> 진폭비</th>
+<th><span class="math inline">\tau_J</span> 12–100 [Nm]</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">K</span> 기본, off</td>
+<td>24.6</td>
+<td>50.0</td>
+<td>50.1</td>
+<td>52.1</td>
+<td><strong>55.7</strong></td>
+<td>1.012</td>
+<td>1.18</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">K</span> 기본, post50</td>
+<td>24.6</td>
+<td>50.0</td>
+<td>74.6</td>
+<td>76.6</td>
+<td><strong>80.2</strong></td>
+<td>1.007</td>
+<td>0.24</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">K</span> 기본, comb</td>
+<td>24.6</td>
+<td>50.0</td>
+<td>69.1</td>
+<td>71.1</td>
+<td><strong>74.7</strong></td>
+<td>1.008</td>
+<td>0.27</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">K</span> 300/100, off</td>
+<td>24.6</td>
+<td>50.0</td>
+<td>50.1</td>
+<td>52.1</td>
+<td><strong>63.2</strong></td>
+<td>0.976</td>
+<td>1.67</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">K</span> 300/100, post50</td>
+<td>24.6</td>
+<td>50.0</td>
+<td>74.6</td>
+<td>76.6</td>
+<td><strong>87.2</strong></td>
+<td>0.966</td>
+<td>0.21</td>
+</tr>
+</tbody>
+</table>
+<p>(단위 ms, 각 단계까지의 누적 지연, 연속 기준)</p>
+<ul>
+<li>유지 25 ms와 선형 50 ms는 식 그대로다. 필터는 +24.5 / +19.0 ms, 명령
+→ <span class="math inline">q_d</span>는 2 tick(2 ms)이다.</li>
+<li>동적 지연은 마지막 <span class="math inline">q_d \to q</span> 한
+단계뿐이다. <span class="math inline">K</span> 기본 3.6 ms, <span
+class="math inline">K</span>300 11 ms. 이 단계는 관성 feed-forward가
+관성 항을 지우므로 대략 "하드웨어 1–2 ms + (점성 + 쿨롱 등가 감쇠)/<span
+class="math inline">K_{\text{eff}}</span>"다.</li>
+<li>진폭비는 필터를 걸어도 0.5 % 안에서 같다. 순수 지연이라 모양을
+바꾸지 않는다.</li>
+<li>정책 대역에서 위상 손실은 작다. 0.25 Hz에서 24.5 ms는 2.2°다.</li>
+<li><span class="math inline">K</span> 기본과 <span
+class="math inline">K</span> 300/100의 떨림·소리·지연·정확도 비교는 3절
+끝 표에 있다.</li>
+</ul>
+<p><img src="figures/fr3_1202_position_chain.png"
+alt="위치 모드 지연 사슬(왼쪽)과 출력 필터 진폭 응답(오른쪽). 두 필터 모두 선형 위상이라 지연이 주파수와 무관하다" /></p>
+<h2 id="3-k-300100-확인-절차서-2-3">3. K 300/100 확인 (절차서 2-3)</h2>
+<p><strong>유지</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>팔</th>
+<th><span class="math inline">\tau_J</span> j2 / j4 [Nm]</th>
+<th>정지 오차 <span class="math inline">q_d - q</span> j2 / j4
+[mrad]</th>
+<th><span class="math inline">\tau_J</span> 12–100 Hz 바닥 [Nm]</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>왼</td>
+<td>−2.46 / +20.36</td>
+<td>−0.86 / +0.11</td>
+<td>0.003–0.013</td>
+</tr>
+<tr class="even">
+<td>오른</td>
+<td>−2.05 / +20.25</td>
+<td>−0.09 / +0.14</td>
+<td>0.003–0.015</td>
+</tr>
+</tbody>
+</table>
+<p>중력 보상이 되고(j4 20.3 Nm를 받치며 정지 오차 ≤ 0.9 mrad), 가만히
+있을 때 떨림은 12-01과 같다.</p>
+<p><strong>밀기</strong> (정지 구간 <span
+class="math inline">\tau_{\text{ext}}</span> 대 <span
+class="math inline">q_d - q</span> 기울기 ÷ 넣은 <span
+class="math inline">K</span>)</p>
+<table>
+<thead>
+<tr class="header">
+<th>팔</th>
+<th>j1</th>
+<th>j2</th>
+<th>j3</th>
+<th>j4</th>
+<th>j5 (100)</th>
+<th>j6 (100)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>왼</td>
+<td>0.95</td>
+<td>0.91</td>
+<td>0.94</td>
+<td>0.91</td>
+<td>0.70 (<span class="math inline">R^2</span> 0.79)</td>
+<td>0.93</td>
+</tr>
+<tr class="even">
+<td>오른</td>
+<td>0.92</td>
+<td>0.90</td>
+<td>0.95</td>
+<td>0.93</td>
+<td>0.90</td>
+<td>0.85</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>j1–j4는 12-01 <span class="math inline">K</span>300(0.85–0.99)과
+같은 범위다. 직렬 탄성 예상은 0.98–0.99다.</li>
+<li>손목은 마찰 때문에 흩어진다. 12-01 <span
+class="math inline">K</span>80과 같은 이유다.</li>
+</ul>
+<p><strong>계단</strong> (양팔·±방향 중앙값; <span
+class="math inline">t_{90}</span>와 overshoot는 0.05 rad, 끝 오차는 0.02
+/ 0.05 rad)</p>
+<table>
+<thead>
+<tr class="header">
+<th>관절</th>
+<th>K 300/100 (12-02)</th>
+<th><span class="math inline">K</span>300 (12-01)</th>
+<th>토크 80/4 (12-01)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>j1</td>
+<td>179 ms, −4.3 %, 1.2 / 2.3 mrad</td>
+<td>176 ms, −3.6 %, 1.1 / 1.9</td>
+<td>214 ms, +3.9 %, 3.0 / −1.7</td>
+</tr>
+<tr class="even">
+<td>j2</td>
+<td>175 ms, −0.7 %, 0.4 / 0.6</td>
+<td>177 ms, −0.7 %, 0.3 / 0.5</td>
+<td>281 ms, +25 %, −0.2 / −3.5</td>
+</tr>
+<tr class="odd">
+<td>j3</td>
+<td>184 ms, −2.8 %, 0.9 / 1.5</td>
+<td>182 ms, −2.4 %, 0.8 / 1.3</td>
+<td>258 ms, +10 %, 4.4 / −3.1</td>
+</tr>
+<tr class="even">
+<td>j4</td>
+<td>177 ms, −4.5 %, 1.1 / 2.3</td>
+<td>177 ms, −4.3 %, 1.1 / 2.2</td>
+<td>256 ms, +7.3 %, 5.9 / −2.5</td>
+</tr>
+<tr class="odd">
+<td>j5 (100)</td>
+<td>못 미침 −16 %, 9.2 / 9.3</td>
+<td>188 ms, −7.2 %, 2.0 / 3.8</td>
+<td>못 미침 −21 %, 14.0 / 12.7</td>
+</tr>
+<tr class="even">
+<td>j6 (100)</td>
+<td>223 ms, −12 %, 4.5 / 6.3</td>
+<td>167 ms, −4.4 %, 1.0 / 2.3</td>
+<td>못 미침 −11 %, 7.8 / 6.4</td>
+</tr>
+<tr class="odd">
+<td>j7 (100)</td>
+<td>못 미침 −12 %, 4.6 / 6.9</td>
+<td>169 ms, −4.3 %, 0.9 / 2.2</td>
+<td>못 미침 −13 %, 6.4 / 7.5</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>j1–j4는 12-01 <span class="math inline">K</span>300과 차이가 0.4
+mrad 안이다.</li>
+<li>손목은 <span class="math inline">K</span>100이라 마찰을 못 이겨
+계단을 다 가지 못한다. j5 끝 오차 9.2 mrad는 절차서 기준(약 7 mrad)보다
+크다.</li>
+<li>그래도 지금 실물에서 도는 토크 80/4의 손목(6.4–14 mrad)보다 나쁘지
+않다. 위치 정책 ②③ 학습 plant(-Meas)는 손목 마찰을 포함하므로, 손목 마찰
+DR만 유지하면 된다(9절).</li>
+</ul>
+<p><strong><span class="math inline">K</span> 기본 대 <span
+class="math inline">K</span> 300/100</strong> (1 Hz 사인 j2·j4, 양팔,
+같은 날)</p>
+<table>
+<thead>
+<tr class="header">
+<th>지표</th>
+<th><span class="math inline">K</span> 기본 off</th>
+<th><span class="math inline">K</span> 기본 post50</th>
+<th><span class="math inline">K</span> 300/100 off</th>
+<th><span class="math inline">K</span> 300/100 post50</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\tau_J</span> 12–100 Hz [Nm]</td>
+<td>1.18</td>
+<td>0.24</td>
+<td>1.67</td>
+<td>0.21</td>
+</tr>
+<tr class="even">
+<td>필터 비(off 대비)</td>
+<td>—</td>
+<td>×0.18–0.24</td>
+<td>—</td>
+<td>×0.12–0.14</td>
+</tr>
+<tr class="odd">
+<td>모터 쪽 30–150 Hz [rad/s²]</td>
+<td>5.1–6.3</td>
+<td>2.1–3.0</td>
+<td>7.1–7.9</td>
+<td>2.4–3.7</td>
+</tr>
+<tr class="even">
+<td>모터 쪽 150–495 Hz [rad/s²]</td>
+<td>4.5–5.4</td>
+<td>4.5–5.6</td>
+<td>4.5–5.1</td>
+<td>3.8–5.9</td>
+</tr>
+<tr class="odd">
+<td>지연(연속 기준 → <span class="math inline">q</span>) [ms]</td>
+<td>55.7</td>
+<td>80.2</td>
+<td>63.2</td>
+<td>87.2</td>
+</tr>
+<tr class="even">
+<td>그중 <span class="math inline">q_d \to q</span> [ms]</td>
+<td>3.6</td>
+<td>3.6</td>
+<td>11.1</td>
+<td>10.6</td>
+</tr>
+<tr class="odd">
+<td>1 Hz 진폭비</td>
+<td>1.012</td>
+<td>1.007</td>
+<td>0.976</td>
+<td>0.966</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">q_d - q</span> RMS [mrad]</td>
+<td>0.7–0.9</td>
+<td>0.7–0.9</td>
+<td>2.2–3.6</td>
+<td>2.2–3.6</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>필터를 걸면 떨림과 소리는 둘이 같다(0.2 Nm대). <span
+class="math inline">K</span> 300/100 off가 더 시끄럽지만, 필터가 그만큼
+더 지운다.</li>
+<li><span class="math inline">K</span> 300/100은 7 ms 느리고(87 대 80
+ms), 1 Hz 진폭이 3 % 덜 가고, 추종 오차가 2–4배다.</li>
+<li>대신 같은 오차 1 mrad에 내는 힘이 약 1/10이다(넣은 <span
+class="math inline">K</span> 3000 대 300). 접촉 작업(박스 조임)에서는
+이것이 크다. 그래서 4090 재학습 ②③이 <span class="math inline">K</span>
+300/100이다.</li>
+</ul>
+<h2 id="4-토크-pd-게인-probe-실물-대-sim-절차서-5절">4. 토크 PD 게인
+probe: 실물 대 sim (절차서 5절)</h2>
+<p>같은 날 80/4를 기준으로 비율을 본다(sim은 sim 80/4 기준). 지연은 이
+절만 <strong>20 Hz 명령 기준</strong>이다(연속 기준은 +25 ms).</p>
+<p><strong>j1–j4 평균, 실물 | sim</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>지표</th>
+<th>80/4</th>
+<th>150 <span class="math inline">\zeta</span>0.7</th>
+<th>150 same</th>
+<th>300 <span class="math inline">\zeta</span>0.7</th>
+<th>300 same</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>추종 RMS [mrad]</td>
+<td>21.6 | 21.7</td>
+<td>17.9 | 18.2</td>
+<td>16.8 | 16.6</td>
+<td>14.6 | 14.8</td>
+<td>14.6 | 14.1</td>
+</tr>
+<tr class="even">
+<td>0.5 Hz 지연 [ms]</td>
+<td>139 | 138</td>
+<td>157 | 157</td>
+<td>83 | 81</td>
+<td>105 | 104</td>
+<td>50 | 47</td>
+</tr>
+<tr class="odd">
+<td>1 Hz 지연 [ms]</td>
+<td>163 | 169</td>
+<td>144 | 145</td>
+<td>83 | 86</td>
+<td>99 | 99</td>
+<td>45 | 45</td>
+</tr>
+<tr class="even">
+<td>1 Hz 이득</td>
+<td>1.33 | 1.26</td>
+<td>0.87 | 0.87</td>
+<td>1.31 | 1.32</td>
+<td>0.95 | 0.96</td>
+<td>1.14 | 1.15</td>
+</tr>
+<tr class="odd">
+<td>0.10 rad 계단 overshoot [%]</td>
+<td>20.0 | 19.4</td>
+<td>0.0 | 0.8</td>
+<td>28.4 | 24.2</td>
+<td>2.2 | 2.6</td>
+<td>31.8 | 26.9</td>
+</tr>
+<tr class="even">
+<td>0.10 rad 계단 <span class="math inline">t_{90}</span> [ms]</td>
+<td>231 | 273</td>
+<td>268 | 310</td>
+<td>163 | 205</td>
+<td>190 | 234</td>
+<td>120 | 162</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>비율(추종 RMS, 0.5/1/2 Hz 지연, 1 Hz 이득, <span
+class="math inline">t_{90}</span>, 끝 위치)은 32칸 모두 실물과 sim이
+±0.1 안이다.</li>
+<li>11-26 80/4(추종 21.6 mrad, 0.5 Hz 138 ms)도 그대로 나왔다.</li>
+<li>sim과 다른 점은 두 가지다.
+<ul>
+<li>감쇠가 낮은 세트(same)에서 실물 overshoot가 4–7 %p 더 크다.</li>
+<li><span class="math inline">t_{90}</span>는 실물이 40 ms 빠르다. 이
+차이는 모든 세트에 같아서 비율은 맞는다.</li>
+</ul></li>
+<li>따라서 게인 후보는 sim sweep으로 골라도 된다. 7절의 중간 <span
+class="math inline">\zeta</span> 표가 그 결과다.</li>
+</ul>
+<p><img src="figures/fr3_1202_gain_probe_real.png"
+alt="토크 게인 probe: 오른팔 j2·j4 +0.10 rad 계단(위)과 80/4 대비 추종 RMS·0.5 Hz 지연 비율, 실물 대 sim(아래)" /></p>
+<h2 id="5-토크-모드-지연-식">5. 토크 모드 지연 식</h2>
+<h3 id="5-1-식">5-1. 식</h3>
+<p>한 관절 PD는 관성 <span class="math inline">I</span>, 점성 <span
+class="math inline">c_v</span>, 쿨롱 <span
+class="math inline">F_C</span>, 명령 → 관절 토크 지연 <span
+class="math inline">\tau_{hw}</span> ≈ 2 ms(11-17 probe)를 가진다.</p>
+<p><span class="math display">I\ddot q + c_v\dot q +
+F_C\,\mathrm{sgn}(\dot q) = K_p(q_t - q) - K_d\dot q</span></p>
+<p>쿨롱 마찰은 진폭 <span class="math inline">A</span>, 각주파수 <span
+class="math inline">\omega</span>의 사인에서 등가 감쇠(기술 함수) <span
+class="math inline">c_C = \dfrac{4F_C}{\pi A\omega}</span>로 바뀐다.
+그러면 전달 함수와 지연은 다음과 같다.</p>
+<p><span class="math display">H(j\omega) =
+\frac{K_p\,e^{-j\omega\tau_{hw}}}{K_p - I\omega^2 + j\omega(K_d + c_v +
+c_C)} \cdot H_0(j\omega)</span></p>
+<p><span class="math display">\text{지연}(\omega) = \frac{T}{2} +
+\tau_{hw} + \frac{1}{\omega}\,\mathrm{atan2}\!\left(\omega(K_d + c_v +
+c_C),\; K_p - I\omega^2\right)</span></p>
+<p>정책 대역처럼 <span class="math inline">I\omega^2 \ll K_p</span>이면
+다음처럼 근사된다.</p>
+<p><span class="math display">\text{지연} \approx
+\underbrace{25}_{\text{20 Hz 유지}} + \underbrace{2}_{\tau_{hw}} +
+\frac{K_d}{K_p} + \frac{c_v}{K_p} + \frac{4F_C}{\pi A\omega K_p}\ \
+[\text{s} \to \text{ms}]</span></p>
+<ul>
+<li>관성은 저주파 지연에 들어가지 않는다.</li>
+<li><span class="math inline">K_d = 2\zeta\sqrt{K_p I}</span>로 정하면
+<span class="math inline">K_d/K_p = 2\zeta/\omega_n</span>이다. <span
+class="math inline">\zeta</span>를 올리면 지연이 그만큼 는다.</li>
+<li>마찰 항은 <span class="math inline">1/K_p</span>로 준다. 쿨롱 항은
+속도 진폭 <span class="math inline">A\omega</span>가 작을수록 커진다.
+작은 보정 동작일수록 느리다.</li>
+</ul>
+<h3 id="5-2-검증-식별값-그대로-fit-없음">5-2. 검증 (식별값 그대로, fit
+없음)</h3>
+<p><span class="math inline">I</span> = 11-29 세트, <span
+class="math inline">c_v</span> = [1.72, 0.75, 1.75, 0.77], <span
+class="math inline">F_C</span> = [0.61, 0.52, 0.63, 0.73] Nm(j1–j4, 하중
+의존분 포함)이다(dual_fr3_lab
+<code>docs/dual_fr3_joint_dynamics.md</code>).</p>
+<table>
+<thead>
+<tr class="header">
+<th>세트</th>
+<th>0.5 Hz 실물 / 식 [ms]</th>
+<th>(쿨롱 뺀 식)</th>
+<th>1 Hz 실물 / 식</th>
+<th>(쿨롱 뺀 식)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>80/4</td>
+<td>163 / 165</td>
+<td>(101)</td>
+<td>189 / 174</td>
+<td>(144)</td>
+</tr>
+<tr class="even">
+<td>150 <span class="math inline">\zeta</span>0.7</td>
+<td>181 / 181</td>
+<td>(152)</td>
+<td>169 / 166</td>
+<td>(156)</td>
+</tr>
+<tr class="odd">
+<td>150 same</td>
+<td>108 / 109</td>
+<td>(75)</td>
+<td>106 / 105</td>
+<td>(86)</td>
+</tr>
+<tr class="even">
+<td>300 <span class="math inline">\zeta</span>0.7</td>
+<td>130 / 130</td>
+<td>(114)</td>
+<td>123 / 123</td>
+<td>(116)</td>
+</tr>
+<tr class="odd">
+<td>300 same</td>
+<td>75 / 75</td>
+<td>(58)</td>
+<td>69 / 70</td>
+<td>(61)</td>
+</tr>
+</tbody>
+</table>
+<p>(j1–j4 평균, 연속 기준) 관절별 오차는 평균 +1.4 ms, RMS 7.1 ms, 최대
+33 ms다. 최대 오차는 80/4 j2 1 Hz로, 공진 근처라 위상이 민감한
+곳이다.</p>
+<h3 id="5-3-정책-대역025-hz-a-010-rad에서-지연-나누기-식-j1j4-평균">5-3.
+정책 대역(0.25 Hz, <span class="math inline">A</span> 0.10 rad)에서 지연
+나누기 (식, j1–j4 평균)</h3>
+<table>
+<thead>
+<tr class="header">
+<th>세트</th>
+<th>전체 [ms]</th>
+<th>그중 쿨롱</th>
+<th><span class="math inline">K_d</span>만 있을 때의 PD 몫</th>
+<th>마찰 ×1.5면</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>80/4</td>
+<td>158</td>
+<td>63</td>
+<td>52</td>
+<td>+38</td>
+</tr>
+<tr class="even">
+<td>150 same</td>
+<td>106</td>
+<td>34</td>
+<td>37</td>
+<td>+21</td>
+</tr>
+<tr class="odd">
+<td>150 <span class="math inline">\zeta</span>0.7</td>
+<td>183</td>
+<td>33</td>
+<td>115</td>
+<td>+20</td>
+</tr>
+<tr class="even">
+<td>200 <span class="math inline">\zeta</span>0.3</td>
+<td>102</td>
+<td>25</td>
+<td>43</td>
+<td>+16</td>
+</tr>
+<tr class="odd">
+<td>300 same</td>
+<td>74</td>
+<td>17</td>
+<td>26</td>
+<td>+10</td>
+</tr>
+<tr class="even">
+<td>300 <span class="math inline">\zeta</span>0.7</td>
+<td>130</td>
+<td>17</td>
+<td>83</td>
+<td>+10</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>80/4 지연의 40 %(63 ms)가 쿨롱 마찰이다.</strong> 마찰이
+1.5배면 38 ms 더 늦다. 11월 sysID 비교에서 Isaac 과도응답이 마찰 때문에
+어긋났던 것과 같은 이야기다.</li>
+<li>위치 모드는 같은 마찰이 <span
+class="math inline">c/K_{\text{eff}}</span>만 더한다(<span
+class="math inline">K_{\text{eff}}</span> = 넣은 <span
+class="math inline">K</span>와 관절 탄성의 직렬). 같은 조건에서 <span
+class="math inline">K</span> 기본은 2.5 ms(마찰 ×1.5면 +1.3 ms), <span
+class="math inline">K</span>300은 21 ms(+11 ms)다.</li>
+</ul>
+<p><img src="figures/fr3_1202_torque_gains.png"
+alt="토크 PD 지연: 식(식별값, fit 없음) 대 실물(왼쪽), Isaac sweep 게인 후보의 지연 대 overshoot(오른쪽)" /></p>
+<h2 id="6-토크-떨림은-k_p에-비례한다">6. 토크 떨림은 <span
+class="math inline">K_p</span>에 비례한다</h2>
+<p>1 Hz 사인, 오른팔 j2·j4.</p>
+<table>
+<thead>
+<tr class="header">
+<th>세트</th>
+<th>명령 토크 <span class="math inline">\tau_d</span> 12–100 Hz
+[Nm]</th>
+<th><span class="math inline">\tau_J</span> 12–100 Hz [Nm]</th>
+<th>sim <span class="math inline">\tau</span> 12–100 Hz [Nm]</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>80/4</td>
+<td>0.24</td>
+<td>0.47</td>
+<td>0.24</td>
+</tr>
+<tr class="even">
+<td>150 <span class="math inline">\zeta</span>0.7 / same</td>
+<td>0.47 / 0.46</td>
+<td>0.57 / 0.71</td>
+<td>0.45</td>
+</tr>
+<tr class="odd">
+<td>300 <span class="math inline">\zeta</span>0.7 / same</td>
+<td>0.97 / 0.90</td>
+<td>1.11 / 1.15</td>
+<td>0.88</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>원인은 20 Hz 유지다. 새 목표가 올 때마다 <span
+class="math inline">K_p</span>항이 계단으로 바뀌고, 그 크기는 <span
+class="math inline">K_p\,\Delta q_t \approx K_p\,\dot q\,T</span>다.
+그래서 <span class="math inline">K_p</span>에 비례하고, <span
+class="math inline">K_d</span>로 줄일 수 없다.</li>
+<li>sim의 <span class="math inline">\tau</span> 12–100 Hz가 실물 <span
+class="math inline">\tau_d</span>와 같다(0.24 / 0.45 / 0.88). sim에서도
+그대로 재현된다.</li>
+<li><span class="math inline">\tau_J</span>는 <span
+class="math inline">\tau_d</span>보다 크다(80/4에서 2배). 명령 토크
+계단이 모터 쪽 관성과 관절 탄성을 거치며 커지는 것으로 보지만, 이번
+데이터로 따로 확인하지는 않았다. same(감쇠 낮음)이 <span
+class="math inline">\zeta</span>0.7보다 조금 더 크다.</li>
+</ul>
+<h2 id="7-왜-300을-추천했나-그리고-zeta-07">7. 왜 300을 추천했나, 그리고
+<span class="math inline">\zeta</span> 0.7</h2>
+<p><strong>그때의 근거:</strong> 11-26 Isaac 게인 sweep에서 11-17 probe
+입력(계단 0.02–0.10 rad + 사인 0.5–2 Hz)의 추종 RMS가 가장 작고
+overshoot가 없는 세트가 300 <span
+class="math inline">\zeta</span>0.7(추종 0.68배, overshoot 2 %)이었다.
+그래서 골랐다. 실물에서도 그 숫자는 맞았다(4절).</p>
+<p><strong>빠뜨린 것 세 가지:</strong></p>
+<ol type="1">
+<li><strong>추종 RMS는 계단이 좌우한다.</strong> 정책 행동은 99 %가 0.25
+Hz 아래다(12-01 측정). 거기서 중요한 것은 계단 RMS가 아니라 저주파
+지연이다.</li>
+<li><strong><span class="math inline">\zeta</span>를 올리면 저주파
+지연이 는다.</strong> <span class="math inline">K_d/K_p =
+2\zeta/\omega_n</span> 때문이다. 0.25 Hz 지연이 300 same 74 ms, 300
+<span class="math inline">\zeta</span>0.7 130 ms다. 150 <span
+class="math inline">\zeta</span>0.7은 183 ms로, 80/4(158 ms)보다 오히려
+느리다.</li>
+<li><strong>떨림이 <span class="math inline">K_p</span>에
+비례한다.</strong> 300이면 80/4의 4배(0.9 Nm)다(6절).</li>
+</ol>
+<p>사용자가 본 대로 150도 괜찮다. 150 same은 0.25 Hz 지연 106 ms로
+80/4보다 33 % 빠르다. 대신 0.10 rad 계단 overshoot가 28 %(실물)다.</p>
+<p><strong>중간 <span class="math inline">\zeta</span> sweep</strong>
+(Isaac 1 kHz, 식별 plant, 11-17 입력, j1–j4 평균, 지연은 연속 기준)</p>
+<table>
+<thead>
+<tr class="header">
+<th>세트</th>
+<th><span class="math inline">K_d</span> j1–j4</th>
+<th>0.5 Hz 지연 [ms]</th>
+<th>0.25 Hz 지연(식) [ms]</th>
+<th>0.10 rad overshoot [%]</th>
+<th>추종 RMS [mrad]</th>
+<th>떨림 <span class="math inline">\tau</span> [Nm]</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>80/4 (지금)</td>
+<td>4 / 4 / 4 / 4</td>
+<td>163</td>
+<td>158</td>
+<td>19.4</td>
+<td>21.7</td>
+<td>0.24</td>
+</tr>
+<tr class="even">
+<td>150 <span class="math inline">\zeta</span>0.3</td>
+<td>5.7 / 9.4 / 7.2 / 7.2</td>
+<td>119</td>
+<td>119</td>
+<td>18.6</td>
+<td>16.6</td>
+<td>0.45</td>
+</tr>
+<tr class="odd">
+<td><strong>150 <span class="math inline">\zeta</span>0.4</strong></td>
+<td>7.5 / 12.5 / 9.6 / 9.7</td>
+<td>136</td>
+<td>135</td>
+<td>12.6</td>
+<td>16.9</td>
+<td>0.45</td>
+</tr>
+<tr class="even">
+<td>150 <span class="math inline">\zeta</span>0.5</td>
+<td>9.4 / 15.6 / 12.0 / 12.1</td>
+<td>152</td>
+<td>151</td>
+<td>7.7</td>
+<td>17.3</td>
+<td>0.45</td>
+</tr>
+<tr class="odd">
+<td><strong>200 <span class="math inline">\zeta</span>0.3</strong></td>
+<td>6.5 / 10.8 / 8.3 / 8.4</td>
+<td>101</td>
+<td>102</td>
+<td>20.3</td>
+<td>15.2</td>
+<td>0.59</td>
+</tr>
+<tr class="even">
+<td>200 <span class="math inline">\zeta</span>0.4</td>
+<td>8.7 / 14.4 / 11.1 / 11.2</td>
+<td>115</td>
+<td>116</td>
+<td>14.1</td>
+<td>15.4</td>
+<td>0.59</td>
+</tr>
+<tr class="odd">
+<td>300 <span class="math inline">\zeta</span>0.3</td>
+<td>8.0 / 13.2 / 10.2 / 10.2</td>
+<td>82</td>
+<td>83</td>
+<td>21.7</td>
+<td>13.6</td>
+<td>0.88</td>
+</tr>
+<tr class="even">
+<td>300 <span class="math inline">\zeta</span>0.4</td>
+<td>10.7 / 17.6 / 13.5 / 13.7</td>
+<td>93</td>
+<td>95</td>
+<td>15.8</td>
+<td>13.6</td>
+<td>0.88</td>
+</tr>
+</tbody>
+</table>
+<p>(손목 <span class="math inline">K_d</span>는 j5–j7 순서로, 150 <span
+class="math inline">\zeta</span>0.4가 3.3 / 3.6 / 2.4, 200 <span
+class="math inline">\zeta</span>0.3이 2.9 / 3.1 / 2.1이다.) 실물
+overshoot는 sim보다 4–7 %p 크게 본다(4절).</p>
+<p><strong>추천 (토크 모드를 계속 쓴다면):</strong></p>
+<ul>
+<li><strong>150 <span class="math inline">\zeta</span>0.4.</strong>
+80/4보다 지연 −15 %(158 → 135 ms), overshoot −7 %p, 추종 −22 %다. 대신
+떨림이 1.9배다.</li>
+<li><strong>200 <span class="math inline">\zeta</span>0.3.</strong> 지연
+−35 %(102 ms)이고 overshoot는 80/4와 같다. 떨림은 2.5배다.</li>
+<li>300은 아래 "목표 보간"을 C++에 넣은 뒤에만 쓴다.</li>
+</ul>
+<p><strong><span class="math inline">\zeta</span> 0.7은 언제
+좋은가:</strong> D항을 <span class="math inline">K_d(\dot q_t - \dot
+q)</span>로 바꿔 목표 속도를 넣을 때다. 그러면 <span
+class="math inline">K_d</span>가 목표를 따라가는 쪽으로 일한다. 지연이
+<span class="math inline">\zeta</span>와 무관해진다(식, 0.25 Hz: 150 →
+95 ms, 200 → 84 ms, 300 → 73 ms; 선형 50 ms 보간 포함). 그때는 overshoot
+없는 <span class="math inline">\zeta</span> 0.7이 맞다.</p>
+<ul>
+<li>단, 목표 속도 <span class="math inline">\dot q_t</span>를 20 Hz 계단
+그대로 쓰면 <span class="math inline">K_d\Delta\dot q_t</span>가 다시 20
+Hz 떨림을 만든다.</li>
+<li>그래서 위치 모드와 같은 추종기(선형 50 ms + post50)를 토크 경로의
+목표에도 걸어야 한다. 그러면 <span class="math inline">q_t</span>와
+<span class="math inline">\dot q_t</span>가 모두 연속이 되고, 지연은 약
++25 ms 는다.</li>
+<li>이것은 C++ + sim + 재학습이 다 필요한 일이다. 지금 계획(위치 모드
+재학습)보다 우선은 아니다.</li>
+</ul>
+<h2 id="8-두-모드-비교">8. 두 모드 비교</h2>
+<table>
+<thead>
+<tr class="header">
+<th>항목</th>
+<th>위치 <span class="math inline">K</span> 기본 + post50</th>
+<th>위치 K 300/100 + post50</th>
+<th>토크 80/4 (지금)</th>
+<th>토크 150 <span class="math inline">\zeta</span>0.4 (후보)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1 Hz 지연 j2·j4 (실측)</td>
+<td>80 ms</td>
+<td>87 ms</td>
+<td>217 ms</td>
+<td>—</td>
+</tr>
+<tr class="even">
+<td>0.25 Hz 지연 (<span class="math inline">A</span> 0.10, 식)</td>
+<td>≈ 81 ms</td>
+<td>≈ 98 ms</td>
+<td>158 ms</td>
+<td>135 ms</td>
+</tr>
+<tr class="odd">
+<td>0.25 Hz 위상 손실</td>
+<td>7°</td>
+<td>9°</td>
+<td>14°</td>
+<td>12°</td>
+</tr>
+<tr class="even">
+<td>지연 종류</td>
+<td>거의 전부 순수 지연</td>
+<td>순수 77 ms + 마찰 몫 약 20 ms</td>
+<td>대부분 동적(마찰·감쇠)</td>
+<td>대부분 동적</td>
+</tr>
+<tr class="odd">
+<td>마찰 ×1.5에 지연 변화 (0.25 Hz)</td>
+<td>+1.3 ms</td>
+<td>+11 ms</td>
+<td>+38 ms</td>
+<td>+21 ms</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\tau_J</span> 12–100 Hz (1 Hz 사인,
+실측)</td>
+<td>0.24 Nm</td>
+<td>0.21 Nm</td>
+<td>0.47 Nm</td>
+<td>0.5–0.6 Nm (150 실측 0.57–0.71)</td>
+</tr>
+<tr class="odd">
+<td>1 Hz 진폭(이득)</td>
+<td>1.01</td>
+<td>0.97</td>
+<td>1.30–1.33 (공진)</td>
+<td>1.08 (식)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>위치 모드 + post50이 지연, 떨림, 마찰 민감도 모두 낫다.</li>
+<li>위치 모드의 약점은 접촉 순응성이다. 큰 <span
+class="math inline">K</span>는 박스 조임 힘이 크다. 그래서 4090 재학습
+②③이 K 300/100 + 벌점(판 30 N, 관절 20/6 Nm)이다.</li>
+</ul>
+<p><img src="figures/fr3_1202_delay_jitter.png"
+alt="12-02 실물, j2·j4 1 Hz: 지연(연속 기준→q) 대 τ_J 12–100 Hz. 파랑 = 위치 모드, 주황 = 토크 모드" /></p>
+<h2 id="9-학습에-반영할-것">9. 학습에 반영할 것</h2>
+<h3 id="9-0-sim은-실물-사슬을-어떻게-흉내-내나">9-0. sim은 실물 사슬을
+어떻게 흉내 내나</h3>
+<p><strong>토크 모드 sim</strong> (<code>apply_sim2real_control</code>,
+지금 박스 정책)</p>
+<ul>
+<li>물리 100 Hz, decimation 5(정책 20 Hz), 목표 50 ms 유지, 명시적 PD
+80/4, 토크 한계 87/12 Nm, 변화율 1000 Nm/s, PD 게인 DR ±15 %다.</li>
+<li>실물 토크 모드와 구조가 같다(20 Hz 유지 → PD → 관절). 그래서 4절처럼
+sim과 실물 비율이 맞는다.</li>
+</ul>
+<p><strong>Isaac 기본 위치 drive</strong> (아무것도 안 넣을 때)</p>
+<ul>
+<li>20 Hz 계단을 그대로 위치 목표로 넣고, 속도 목표는 0이다. drive
+토크가 <span class="math inline">K(q_t - q) + D(0 - \dot q)</span>라서,
+움직이는 동안 D항이 계속 브레이크로 작동한다.</li>
+<li>저주파 지연은 약 <span class="math inline">D/K</span> = 290/3000 =
+97 ms(j2, <code>FR3_POSITION_MODE_DAMPING</code>)다. 1 Hz에서 연속 기준
+약 115 ms다(1자유도 계산).</li>
+<li>실물(off 56 ms, post50 80 ms)보다 sim이 느리다. 여기서 배운 정책은
+실물에서 약 2배(off) / 1.4배(post50) 빠르게 움직인다.</li>
+</ul>
+<p><strong>우리 위치 모드 sim</strong>
+(<code>FR3PositionModeJointAction</code>,
+<code>-PositionMode-RealDrop-Meas</code>, <code>-Meas-Post50</code>)</p>
+<ol type="1">
+<li>명령 지연 1–10 tick(<code>POS_CMD_DELAY_TICKS</code>)</li>
+<li>etri C++와 같은 추종기(2-4절)를 1 kHz로 돈다. 물리 한 step(10
+ms)마다 10 tick이다.</li>
+<li>출력 지연 2–4 tick(<code>POS_OUT_DELAY_TICKS</code>)</li>
+<li>drive에 <strong>위치와 속도 목표를 둘 다</strong> 넣는다(추종기의
+<span class="math inline">q</span>, <span class="math inline">v</span>).
+속도 목표가 있으니 D항은 브레이크가 아니라 속도 오차 감쇠가 된다.</li>
+<li><code>-Meas</code>: <span class="math inline">K_{\text{eff}}</span>,
+<span class="math inline">\zeta</span> ≈ 1, 관성 feed-forward, <span
+class="math inline">c(q)</span>, 마찰(12-01 실측 plant)</li>
+<li><code>-Post50</code>: 추종기 출력에 post50</li>
+</ol>
+<ul>
+<li>1자유도 계산으로 필터 없이 연속 기준 52–56 ms다. 실물 off 55.7 ms와
+같다.</li>
+<li><strong>100 Hz 물리의 한계:</strong> 추종기는 1 kHz로 정확히 돌지만,
+drive는 10 ms 동안 한 값으로 고정된다. 그래서 수십 ms 지연은 맞지만
+20–150 Hz 떨림은 재현되지 않는다. 떨림까지 보려면 평가에서
+<code>physics_dt 0.001</code>(1 kHz)로 돌린다.</li>
+</ul>
+<p><strong>행동 계약과 지연</strong></p>
+<p>정책 행동은 <span class="math inline">q_t = q_{\text{obs}} +
+\mathrm{clip}(0.1a, \pm 0.1)</span>이다(관측 관절 위치 + 오프셋).</p>
+<ul>
+<li>일정 속도 <span class="math inline">v</span>로 가려면 오프셋이 <span
+class="math inline">\Delta = v\,(L + d)</span>여야 한다. <span
+class="math inline">L</span>은 사슬 지연(목표 → <span
+class="math inline">q</span>), <span class="math inline">d</span>는 관측
+지연이다.</li>
+<li>정책이 다음 목표를 낼 때 로봇이 아직 덜 움직였어도 문제가 아니다.
+정책은 "관측 위치 + 오프셋"을 내므로, 학습 때의 <span
+class="math inline">L</span>이 실물과 같으면 같은 오프셋으로 같은 속도가
+나온다.</li>
+<li><span class="math inline">L</span>이 다르면 실물 속도가 sim의 <span
+class="math inline">(L_{\text{sim}} + d)/(L_{\text{real}} +
+d)</span>배가 된다. 예를 들어 <code>-Meas</code>(필터 없음)로 배운
+정책을 실물 post50에서 돌리면 약 0.72배로 느리다.</li>
+<li>멈출 때 더 넘어가는 양은 <span class="math inline">v\,\Delta
+L</span>이다. 접촉 중이면 이것이 힘 <span class="math inline">K
+v\,\Delta L</span>이 된다. 5 mrad 더 넘으면 <span
+class="math inline">K</span> 기본에서 15 Nm, <span
+class="math inline">K</span>300에서 1.5 Nm다.</li>
+<li>최대 속도는 약 <span class="math inline">0.1/(L + d)</span>다. 위치
++ post50은 약 1.2 rad/s, 토크 80/4는 약 0.6 rad/s다.</li>
+</ul>
+<p><strong>토크로 배운 정책을 실물 위치 모드에서 돌리면</strong></p>
+<ul>
+<li>지연이 158 → 약 80 ms(0.25 Hz)라 약 1.9배 빠르다.</li>
+<li>같은 목표 오프셋에 힘이 25–33배다(<span
+class="math inline">K_{\text{eff}}</span> 2100–2600 대 <span
+class="math inline">K_p</span> 80).</li>
+<li>토크 80/4의 overshoot(약 20 %)가 없다. 학습한 동역학과 다르다.</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>sim 학습</th>
+<th>실물</th>
+<th>맞나</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>토크</td>
+<td>토크</td>
+<td>맞음</td>
+</tr>
+<tr class="even">
+<td>위치 + 추종기 + post50 (<code>-Meas-Post50</code>)</td>
+<td>위치 + post50</td>
+<td>맞음</td>
+</tr>
+<tr class="odd">
+<td>위치 + 추종기, 필터 없음 (<code>-Meas</code>)</td>
+<td>위치, 필터 off</td>
+<td>맞음</td>
+</tr>
+<tr class="even">
+<td>위치, 추종기 없음 (Isaac 기본 drive)</td>
+<td>위치</td>
+<td>안 맞음 (sim 약 115 ms 대 실물 56–80 ms)</td>
+</tr>
+<tr class="odd">
+<td>토크</td>
+<td>위치</td>
+<td>안 맞음 (약 1.9배 빠름, 힘 25–33배)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="9-1-위치-모드-4090-재학습-①②③">9-1. 위치 모드 (4090 재학습
+①②③)</h3>
+<ol type="1">
+<li><strong>sim 사슬을 실물과 같게 둔다.</strong> 20 Hz 유지 → 50 ms
+선형 → post50 → 2 tick → 임피던스(<span
+class="math inline">K_{\text{eff}}</span>, <span
+class="math inline">\zeta</span> ≈ 1, 관성 feed-forward, 마찰)다.
+<code>-PositionMode-RealDrop-Meas-Post50</code> plant가 이 구조다.
+<ul>
+<li>실물 사슬 숫자(2-6절: 24.6 / 50.0 / 74.6 / 76.6 / 80.2 ms)를 sim의
+같은 사인에서 확인하면 끝난다.</li>
+</ul></li>
+<li><strong>지연 DR은 작게 둔다.</strong> 사슬 대부분이 순수 지연이고,
+실측 흩어짐이 ±2 ms다. ±1–2 tick이면 충분하다. 큰 랜덤 지연은 정책만
+둔하게 만든다.</li>
+<li><strong>마찰 DR은 유지한다(특히 손목).</strong> K 100 손목은 계단 끝
+오차 4.5–9.2 mrad로, 마찰이 그대로 보인다(3절). j1–j4(K 300)는 0.25
+Hz에서 마찰 ×1.5에 지연 +11 ms다. 토크 80/4(+38 ms)보다는 훨씬
+작다.</li>
+<li><strong>행동 변화율 벌점을 떨림 때문에 키울 필요는 없다.</strong> 20
+Hz 떨림은 필터가 지운다(1절). 남은 벌점은 접촉 힘(판 30 N, 관절 20/6 Nm)
+쪽에 쓴다.</li>
+</ol>
+<h3 id="9-2-토크-모드-지금-정책-sysid-계열">9-2. 토크 모드 (지금 정책,
+SysID 계열)</h3>
+<ol type="1">
+<li><strong>마찰 DR이 곧 지연 DR이다.</strong> 80/4에서 마찰 ×1.5는 지연
++38 ms(5-3절)다. 마찰을 식별값으로 두고 그 주변만 흔드는 SysID3 방식이
+맞다. 따로 큰 순수 지연 DR을 줄 이유는 작다.</li>
+<li><strong>지연이 동작 크기에 달려 있다.</strong> <span
+class="math inline">c_C = 4F_C/(\pi A\omega)</span>라서, 작은 보정(정렬,
+조임 직전)일수록 느리다. 쿨롱 마찰이 sim에 정확해야 이 구간이
+맞는다.</li>
+<li><strong>게인을 바꾸면 그 게인으로 재학습한다.</strong> 바꾼다면 150
+<span class="math inline">\zeta</span>0.4 또는 200 <span
+class="math inline">\zeta</span>0.3(7절)이다. sim이 실물 비율을 ±0.1로
+맞추므로, 실물 probe는 다시 안 해도 된다.</li>
+<li><strong>D항 목표 속도 + 목표 보간</strong>은 지연을 <span
+class="math inline">\zeta</span>와 무관하게 만든다. 하지만 C++ + sim +
+재학습이 다 필요하다(7절).</li>
+</ol>
+<h3 id="9-3-공통">9-3. 공통</h3>
+<ul>
+<li>박스 정책은 관측 이력 4 step(0.2 s)이 있다. 80–160 ms 지연은 이 안에
+들어오므로 관측 구조를 바꿀 필요는 없다.</li>
+<li>정책 대역(0.25 Hz)에서 두 모드 지연 차이는 위상 7° 대 14°다. 느린
+들기보다는 접촉 순간(쥐기, 들기 시작)의 빠른 성분에서 차이가 난다. 실물
+비교는 그 구간(판 미끄럼, 박스 회전)을 본다.</li>
+</ul>
+<h2 id="10-다시-돌리기-5070-dual_fr3_lab">10. 다시 돌리기 (5070,
+dual_fr3_lab)</h2>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/dual_fr3_lab</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="va">E</span><span class="op">=</span>~/etri_ws/src/fr3_husky_etri/data/robot_261202</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 1절: 필터 probe (bag → npz는 절차서 2-5)</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/tools/fr3_response/filter_probe_dual.py <span class="at">--ros_log</span> <span class="va">$E</span>/ros_logs <span class="at">--plot</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co"># 3절: K 300/100 유지·밀기</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/tools/fr3_response/hold_push_dual_k.py <span class="at">--sets</span> dK300w100 <span class="dt">\</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">--npz</span> data/analysis/fr3_response/posF/npz <span class="at">--runs</span> <span class="va">$E</span>/posF_dual_probe_runs</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="co"># 4절: 토크 게인 probe 대 sim</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/tools/fr3_response/gain_probe_real.py <span class="at">--runs</span> <span class="va">$E</span>/torqueKp_dual_probe_runs <span class="at">--plot</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="co"># 7절: 중간 zeta Isaac sweep (Isaac 1개, 1 kHz, 식별 plant만, 10 GB 제한; free -g로 7 GB 이상 확인 뒤)</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ~/anaconda3/etc/profile.d/conda.sh <span class="kw">&amp;&amp;</span> <span class="ex">conda</span> activate isaac_601_300b2</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="ex">systemd-run</span> <span class="at">--user</span> <span class="at">--scope</span> <span class="at">--quiet</span> <span class="at">-p</span> MemoryMax=10G <span class="at">--setenv</span><span class="op">=</span>OMNI_KIT_ACCEPT_EULA=YES <span class="at">--</span> <span class="dt">\</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    python scripts/tools/fr3_response/isaac_gain_sweep.py <span class="at">--dt</span> 0.001 <span class="at">--headless</span> <span class="dt">\</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">--gains</span> scripts/tools/fr3_response/gain_sets_1203.json <span class="at">--plants</span> scripts/tools/fr3_response/plant_ident.json <span class="dt">\</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">--out</span> data/analysis/fr3_response/gains/sweep_1khz_1203.npz <span class="op">&gt;</span> data/analysis/fr3_response/gains/sweep_1khz_1203.log <span class="dv">2</span><span class="op">&gt;&amp;</span><span class="dv">1</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a><span class="co"># 2·5–8절: 지연 사슬, 토크 지연 식, 떨림, sweep 표, 그림 3개</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/tools/fr3_response/delay_modes_1202.py <span class="at">--plot</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="co"># 2-1–2-4절: 설명 그림 5개 (tracker_velocity, sine_step_compare는 추종기 코드를 쓰므로 Isaac conda 환경)</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/tools/fr3_response/plot_1202_hold_explainer.py</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/tools/fr3_response/plot_1202_post50_cases.py</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/tools/fr3_response/plot_1202_interp_options.py</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ~/anaconda3/etc/profile.d/conda.sh <span class="kw">&amp;&amp;</span> <span class="ex">conda</span> activate isaac_601_300b2</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> scripts/tools/fr3_response/plot_1202_tracker_velocity.py</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> scripts/tools/fr3_response/plot_1202_sine_step_compare.py</span></code></pre></div>
+<p>그림은 <code>data/analysis/fr3_response/figures/</code>에 생긴다. 이
+문서의 그림은 그것을 <code>docs/figures/fr3_1202_*.png</code>로 복사한
+것이다.</p>
+<h2 id="11-기록">11. 기록</h2>
+<ul>
+<li>17:28:35 오른팔
+reflex(<code>joint_motion_generator_acceleration_discontinuity</code>)가
+1번 있었다. <code>set_joint_stiffness --default</code> 때로, 시험 기록
+밖이다. 재시작 hold로 스스로 복구됐다.</li>
+<li><code>dKdef_off_sine_R</code>는 두 번 있다(17:19, 17:29). T1을 다시
+띄운 뒤의 17:29 것을 썼다.</li>
+<li>명령 성공률 최소 0.98(왼팔 명령, <span class="math inline">K</span>
+기본 off 사인 때)이다. 결과에는 영향이 없다.</li>
+</ul>
+</main>
+</body>
+</html>
