@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>실물 그리퍼 probe 2: 실행 중에 새 명령을 보내면 손은 어떻게
+하는가</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+  <style>
+  :root {
+    --bg: #f3f5f6; --surface: #ffffff; --surface-2: #eaeef1;
+    --ink: #14191d; --ink-2: #4a535b; --ink-3: #78818a;
+    --line: #dde2e6; --line-2: #c3cbd2; --accent: #2a78d6;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+      --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+    --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.7 var(--font-body); word-break: keep-all; overflow-wrap: break-word;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 16px 80px; }
+  h1 { font-size: 1.75rem; line-height: 1.3; margin: 0 0 0.6em; font-weight: 700; }
+  h2 {
+    font-size: 1.3rem; margin: 2.2em 0 0.6em; padding-top: 1em; border-top: 1px solid var(--line-2); font-weight: 600;
+  }
+  h3 { font-size: 1.1rem; margin: 1.6em 0 0.4em; font-weight: 600; }
+  p, ul, ol { margin: 0.6em 0; }
+  li { margin: 0.2em 0; }
+  strong { font-weight: 600; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+  a { color: var(--accent); }
+  code {
+    font-family: var(--font-mono); font-size: 0.86em; background: var(--surface-2);
+    padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere;
+  }
+  img { max-width: 100%; height: auto; }
+  pre { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  /* 표: 좁은 화면에서는 표만 가로로 스크롤 */
+  table {
+    display: block; width: fit-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1em 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font-size: 0.93em;
+  }
+  th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--surface-2); font-weight: 600; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td { font-variant-numeric: tabular-nums; }
+  td:first-child { min-width: 5.5em; }
+  /* 수식 */
+  .katex { font-size: 1.08em; }
+  span.math.display {
+    display: block; margin: 0.9em 0; padding: 12px 16px; background: var(--surface);
+    border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px;
+    overflow-x: auto; overflow-y: hidden;
+  }
+  span.math.display .katex-display { margin: 0; }
+  .src-note { color: var(--ink-3); font-size: 0.85em; margin-bottom: 2em; }
+  </style>
+</head>
+<body>
+<main>
+<p class="src-note">원본: franka_gripper_overlap_probe_experi_step.md (이 html은 scripts/tools/md_to_html.sh로 만든 것)</p>
+<h1
+id="실물-그리퍼-probe-2-실행-중에-새-명령을-보내면-손은-어떻게-하는가">실물
+그리퍼 probe 2: 실행 중에 새 명령을 보내면 손은 어떻게 하는가</h1>
+<p>updated : 261208</p>
+<p><strong>이 문서만 보고 한다.</strong> 명령은 모두 그대로 복사해 붙여
+넣으면 된다. <code>&lt;...&gt;</code> 같은 빈칸은 없다.</p>
+<ul>
+<li>터미널 이름(T1~T3)은 블록 위에 적혀 있다.</li>
+<li>블록 하나를 통째로 붙여 넣는다.</li>
+<li>팔은 처음에 W3(책상 위 쥐는 자세)로 한 번 옮긴 뒤 움직이지 않는다.
+오른손 그리퍼만 열고 닫는다.</li>
+<li>12-08 probe(G0–G4)와 같은 자리, 같은 큐브다.</li>
+</ul>
+<h2 id="왜-하나">왜 하나</h2>
+<p>pick-place 노드는 그리퍼 goal 하나를 보내면 <strong>결과(result)가 올
+때까지 다음 goal을 보내지 않는다.</strong> 그동안 정책이 요청을 바꾸면
+마지막 요청만 남겨 두었다가 결과 뒤에
+보낸다(<code>GripperCommandQueue</code>). sim 그리퍼도 같은 규칙으로
+학습했다.</p>
+<p>이 규칙은 잰 것이 아니다.</p>
+<ul>
+<li>11-07 lift 세션에서 grasp가 끝나기 전에 보낸 open이 grasp 결과
+뒤에야 움직인 것처럼 보였다. 하지만 그 한 번은 열기 시작 지연(0.5–0.9
+s)만으로도 설명된다. 판단할 수 없다.</li>
+<li>11-09 큐브 세션 로그를 보면 이 규칙이 실제로 기다리게 만든다. 정책이
+1.2–1.3 s에 열기를 요청했는데, grasp 결과(2.2 s)를 기다렸다가 2.26 s에야
+open을 보냈다. 약 1 s를 기다린 것이다. 12-08에는 큐브를 쥔 grasp의
+결과가 2.7 s라 더 길다.</li>
+</ul>
+<p>손이 실행 중에 새 명령을 받으면 어떻게 하는지에 따라 할 일이
+달라진다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>손의 동작</th>
+<th>뜻</th>
+<th>노드</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>(a) 앞 명령을 끊고 새 명령을 한다</td>
+<td>기다릴 필요가 없다</td>
+<td>바로 보내면 놓기가 최대 1.4 s 빨라진다 → 노드 옵션 + sim 모델
+수정</td>
+</tr>
+<tr class="even">
+<td>(b) 앞 명령이 끝날 때까지 새 명령을 미룬다</td>
+<td>손 안에서도 차례를 지킨다</td>
+<td>지금 규칙과 결과가 같다. 바꿀 이유 없음</td>
+</tr>
+<tr class="odd">
+<td>(c) 새 명령을 거부하거나 에러를 낸다</td>
+<td>겹쳐 보내면 안 된다</td>
+<td>지금 규칙이 맞다</td>
+</tr>
+</tbody>
+</table>
+<p>franka_gripper 서버는 새 goal을 받으면 따로 실행한다(앞 goal을
+취소하지 않는다). cancel을 보내면 <code>Gripper::stop()</code>을 부르고
+앞 goal을 끝낸다. 그래서 겹쳐 보내기(overlap)와 취소 후 보내기(cancel)를
+따로 잰다.</p>
+<ul>
+<li>서버(goal마다 스레드, 명령 실행에 잠금 없음)와 libfranka(응답을 명령
+번호로 구분, TCP 잠금은 읽기 한 번마다)는 둘 다 두 번째 명령을 막지
+않는다. 그래서 overlap의 결과는 손 펌웨어의 동작이다.</li>
+</ul>
+<p>같은 세션에서 <strong>무작위 요청 기록</strong>(random)도 남긴다.
+5070에서 이 요청을 sim 그리퍼 모델에 그대로 넣어 손가락 폭·결과 시각을
+비교한다(재생 검증). 팔 토크 재생 검증(11-25)의 그리퍼판이다.</p>
+<h2 id="한눈에-보기">한눈에 보기</h2>
+<table>
+<thead>
+<tr class="header">
+<th>순서</th>
+<th>무엇</th>
+<th>시간</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0</td>
+<td>pull·빌드, 테스트</td>
+<td>5분</td>
+</tr>
+<tr class="even">
+<td>1</td>
+<td>T1 launch, R0 → W1 → W2 → W3, 열기, 큐브 넣기, 쥔 폭 확인</td>
+<td>15분</td>
+</tr>
+<tr class="odd">
+<td>2-①</td>
+<td>overlap: 큐브 grasp 중에 open (B는 A 뒤 0.3 / 0.9 / 1.6 / 2.3 s),
+3회씩</td>
+<td>2분</td>
+</tr>
+<tr class="even">
+<td>2-②</td>
+<td>cancel: 큐브 grasp를 취소하고 바로 open, 같은 시점</td>
+<td>2분</td>
+</tr>
+<tr class="odd">
+<td>2-③</td>
+<td>overlap: open 중에 다시 grasp (0.3 / 0.7 / 1.0 / 1.4 s), 3회씩</td>
+<td>2분</td>
+</tr>
+<tr class="even">
+<td>2-④</td>
+<td>random(노드 규칙): 무작위 요청 120 s, 큐브</td>
+<td>2분</td>
+</tr>
+<tr class="odd">
+<td>2-⑤</td>
+<td>(선택) random(바로 보내기): 60 s, 큐브. 2-①에 에러가 없을 때만</td>
+<td>1분</td>
+</tr>
+<tr class="even">
+<td>2-⑥</td>
+<td>큐브 빼고: overlap 빈손 grasp 중에 open</td>
+<td>2분</td>
+</tr>
+<tr class="odd">
+<td>2-⑦</td>
+<td>(선택) 빈손 속도 0.2 m/s: 0.1이 최대인가</td>
+<td>1분</td>
+</tr>
+<tr class="even">
+<td>2-⑧</td>
+<td>열기, W2 → W1 → R0, T1 끄기</td>
+<td>3분</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>5070으로 옮기기</td>
+<td>5분</td>
+</tr>
+</tbody>
+</table>
+<p>이 문서에서 쓰는 이름</p>
+<ul>
+<li><strong>A</strong>: 먼저 보낸 goal. <strong>B</strong>: A가 끝나기
+전에 보낸 goal(반대 명령).</li>
+<li><strong>delay</strong>: A를 보낸 뒤 B를 보내기까지의 시간이다. 큐브
+grasp는 보낸 뒤 약 0.7 s에 움직이기 시작해 약 1.1 s에 큐브에 닿고, 약
+2.7 s에 결과가 온다(12-08 G0). 그래서 0.3은 "아직 안 움직임", 0.9는
+"닫는 중", 1.6과 2.3은 "큐브를 쥐고 결과를 기다리는 중"이다.</li>
+</ul>
+<hr />
+<h1 id="빠른-실행">빠른 실행</h1>
+<table>
+<thead>
+<tr class="header">
+<th>터미널</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>T1</td>
+<td>컨트롤러 + 양손 그리퍼 서버 (처음부터 끝까지 켜 둠)</td>
+</tr>
+<tr class="even">
+<td>T2</td>
+<td>짧은 명령: 자세 이동, 그리퍼 열기·확인</td>
+</tr>
+<tr class="odd">
+<td>T3</td>
+<td>probe (시험마다 새로)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>모든 터미널 공통 (터미널을 열 때마다 한 번)</strong></p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ~/jh_ws/ros2_ws/install/setup.bash</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ~/jw_ws/install/setup.bash</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span></code></pre></div>
+<p><strong>probe 시험 하나의 흐름:</strong> 큐브가 손가락 사이에 서
+있는지 본다 → T3 probe 블록 붙여 넣기 → 질문에 <code>y</code> → 끝날
+때까지 손대지 않는다 → 표가 나오면 기록 표에 적는다. <strong>T1에
+<code>[right_franka_gripper]</code> 이름의
+<code>[ERROR]</code>/<code>[WARN]</code> 줄이 나오면 그대로 복사해
+둔다</strong>(이 시험에서 가장 중요한 단서다).</p>
+<p>중간에 멈출 때: T3에서 <strong>Ctrl+C</strong>. 그때까지 기록한 것은
+저장되고 표도 나온다. 손가락이 닫힌 채 멈췄으면 T2에서:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /right_franka_gripper/stop std_srvs/srv/Trigger {}</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/move franka_msgs/action/Move <span class="st">&quot;{width: 0.08, speed: 0.1}&quot;</span></span></code></pre></div>
+<h2 id="0-준비-한-번">0. 준비 (한 번)</h2>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> status <span class="at">--short</span> <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-v</span> <span class="st">&#39;^??&#39;</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull</span></code></pre></div>
+<ul>
+<li>첫 명령은 아무것도 출력하지 않거나,
+<code>M fr3_husky_description/config/TF_base2cam.yaml</code> 한 줄만
+출력해야 한다.</li>
+<li><code>M</code> 줄이 나왔거나 pull이
+<code>Your local changes ... would be overwritten</code>으로 멈추면,
+아래를 쓴다.
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> stash <span class="kw">&amp;&amp;</span> <span class="fu">git</span> pull <span class="kw">&amp;&amp;</span> <span class="fu">git</span> stash pop</span></code></pre></div></li>
+<li>pull 출력에 <code>gripper_latency_probe.py</code>,
+<code>test_gripper_latency_probe.py</code>,
+<code>franka_gripper_overlap_probe_experi_step.md</code>가 보여야
+한다.</li>
+</ul>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws <span class="kw">&amp;&amp;</span> <span class="ex">colcon</span> build <span class="at">--symlink-install</span> <span class="at">--packages-select</span> fr3_husky_nn_policy <span class="kw">&amp;&amp;</span> <span class="bu">source</span> install/setup.bash</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-m</span> pytest <span class="at">-q</span> fr3_husky_nn_policy/test/test_gripper_latency_probe.py fr3_husky_nn_policy/test/test_pickplace_cube_core.py</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy gripper_latency_probe <span class="at">--help</span> <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-E</span> <span class="st">&quot;^\s+--(mode|queue|pair)&quot;</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="fu">df</span> <span class="at">-h</span> ~</span></code></pre></div>
+<p>→ <code>Finished &lt;&lt;&lt; fr3_husky_nn_policy</code></p>
+<p>→ <code>14 passed</code> (그리퍼 probe 4개 + 큐브 노드 10개)</p>
+<p>→ 세 줄: <code>--mode {sequence,overlap,cancel,random}</code>,
+<code>--pair {grasp-open,open-grasp}</code>,
+<code>--queue {latest,preempt,cancel}</code></p>
+<ul class="task-list">
+<li><label><input type="checkbox" />오른손 손끝이 <strong>UMI
+팁</strong>이다(12-08과 같음)</label></li>
+<li><label><input type="checkbox" />책상이 pick-place 배치 그대로다: 75
+cm 책상, <strong>앞 모서리 base x 0.40, 윗면 base z
+0.345</strong></label></li>
+<li><label><input type="checkbox" />50 × 50 × 100 mm 큐브(90 g)를 손에
+들고 있다(책상 위에는 아직 두지 않는다)</label></li>
+<li><label><input type="checkbox" />비상정지</label></li>
+</ul>
+<h2 id="1-t1-launch-책상-위-쥐는-자세-큐브-넣기">1. T1 launch, 책상 위
+쥐는 자세, 큐브 넣기</h2>
+<p><strong>① 컨트롤러 + 그리퍼</strong></p>
+<p>T1:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_controller fr3_action_controller.launch.py robot_side:=dual load_gripper:=true command_interface:=effort</span></code></pre></div>
+<ul>
+<li>launch 로그에
+<code>[left_franka_gripper]: Connected to gripper</code>와
+<code>[right_franka_gripper]: Connected to gripper</code>가 나와야
+한다.</li>
+</ul>
+<p>T2 (그리퍼 action이 떴는지):</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action list <span class="kw">|</span> <span class="fu">grep</span> right_franka_gripper</span></code></pre></div>
+<p>→ 네 줄: <code>/right_franka_gripper/grasp</code>,
+<code>/right_franka_gripper/gripper_action</code>,
+<code>/right_franka_gripper/homing</code>,
+<code>/right_franka_gripper/move</code></p>
+<p><strong>② R0으로 이동</strong></p>
+<p>T2:</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.5236 <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854</span></code></pre></div>
+<ul>
+<li>양팔이 멈추면 끝이다. <strong>T1은 끄지 않는다</strong>(그리퍼
+서버가 T1 안에 있다).</li>
+</ul>
+<p><strong>③ 오른팔만 책상 위 쥐는 자세로 (W1 → W2 → W3, 한
+블록씩)</strong></p>
+<p>오른팔의 방향(손이 아래, 손가락은 base y로 닫힘)은 R0 그대로 두고
+손끝 위치만 옮긴다. 왼팔은 R0 그대로다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>자세</th>
+<th>TCP (base x, y, z)</th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>R0</td>
+<td>0.307, −0.215, 0.413</td>
+<td>책상 앞(앞 모서리 x 0.40 바깥)</td>
+</tr>
+<tr class="even">
+<td>W1</td>
+<td>0.307, −0.215, 0.500</td>
+<td>R0에서 위로 9 cm</td>
+</tr>
+<tr class="odd">
+<td>W2</td>
+<td>0.470, −0.215, 0.495</td>
+<td>책상 위로 앞으로, 책상 윗면에서 15 cm</td>
+</tr>
+<tr class="even">
+<td>W3</td>
+<td>0.470, −0.215, 0.395</td>
+<td>아래로 10 cm. 책상 윗면에서 5 cm = 선 큐브 중심 높이</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>move_to_joint</code>는 MoveIt으로 경로를 계획한다(속도 0.1배).
+MoveIt은 책상을 모르므로 경로가 직선에서 벗어날 수 있다. 자세마다 블록을
+따로 보내고, 손이 책상 쪽으로 내려가면 비상정지한다.</li>
+</ul>
+<p>T2 (W1: 위로):</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.5236 <span class="at">-0.7021</span> 0.0 <span class="at">-2.0737</span> 0.0 1.3716 0.7854</span></code></pre></div>
+<p>T2 (W2: 책상 위로):</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.5236 <span class="at">-0.2309</span> 0.0 <span class="at">-1.7031</span> 0.0 1.4722 0.7854</span></code></pre></div>
+<p>T2 (W3: 쥐는 높이로):</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.5236 <span class="at">-0.2868</span> 0.0 <span class="at">-2.0183</span> 0.0 1.7316 0.7854</span></code></pre></div>
+<ul>
+<li>W3에서 손가락 끝이 책상에 닿지 않고 떠 있어야 한다. 닿았거나 1
+cm보다 가까우면 W2로 돌아가(위 W2 블록) 책상 높이를 확인한다.</li>
+</ul>
+<p><strong>④ 오른손 열기, 폭 토픽 확인</strong></p>
+<p>T2:</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/move franka_msgs/action/Move <span class="st">&quot;{width: 0.08, speed: 0.1}&quot;</span></span></code></pre></div>
+<p>→ <code>Goal finished with status: SUCCEEDED</code></p>
+<p>T2:</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic echo /right_franka_gripper/joint_states <span class="at">--once</span></span></code></pre></div>
+<p>→ <code>position</code>의 두 값이 약 0.0375–0.0382 (다 연 폭 75–76.5
+mm)</p>
+<p><strong>⑤ 큐브 넣기, 쥔 폭 확인 (한 번)</strong></p>
+<ul>
+<li>큐브를 책상 위에 세워, 열린 손가락 사이로 <strong>x 방향(로봇 쪽
+또는 먼 쪽)에서 밀어 넣는다.</strong> 손가락은 base y 방향으로 닫히므로
+그 사이 틈은 x 방향으로 열려 있다.</li>
+<li>큐브 면이 손가락 패드와 평행하게, 두 패드 사이 가운데에 둔다. 큐브
+중심은 base (0.47, −0.215)다.</li>
+<li>넣은 뒤 손을 뗀다. 그리퍼가 닫힐 때 사람 손이 근처에 없게 한다.</li>
+</ul>
+<p>T2:</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/grasp franka_msgs/action/Grasp <span class="st">&quot;{width: 0.0, speed: 0.1, force: 30.0, epsilon: {inner: 0.08, outer: 0.08}}&quot;</span></span></code></pre></div>
+<p>→ <code>Goal finished with status: SUCCEEDED</code></p>
+<p>T2:</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic echo /right_franka_gripper/joint_states <span class="at">--once</span></span></code></pre></div>
+<p>→ <code>position</code> 두 값이 <strong>0.0205–0.0240</strong>(쥔 폭
+41–48 mm. 12-08은 41.7 mm, 11-09는 47 mm)</p>
+<ul>
+<li>이 범위 밖이면 큐브가 패드 가운데에 없거나 손끝이 다르다. 열고(아래
+블록) 큐브를 다시 세운 뒤 이 grasp를 다시 한다.</li>
+</ul>
+<p>T2 (다시 열기):</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/move franka_msgs/action/Move <span class="st">&quot;{width: 0.08, speed: 0.1}&quot;</span></span></code></pre></div>
+<h2 id="2-probe-큐브는-책상-위-손가락-사이에-세워-둔다">2. probe (큐브는
+책상 위 손가락 사이에 세워 둔다)</h2>
+<ul>
+<li>팔은 W3에 그대로 있고 오른손 그리퍼만 열고 닫는다. 열려도(75 mm)
+큐브(50 mm)는 책상 위에 서 있으니 시험 동안 손대지 않는다.</li>
+<li>시험 사이에 큐브가 쓰러졌거나 한쪽 패드에 붙어 있으면 다시 가운데에
+세운다.</li>
+<li>질문
+<code>right gripper will ... Fingers clear (nothing between them unless intended)? [y/N]</code>에
+큐브가 가운데 서 있고 손이 떨어져 있으면 <code>y</code>를 친다.</li>
+<li>저장 위치:
+<code>~/jw_ws/src/fr3_husky/data/gripper_latency/&lt;날짜&gt;_&lt;시험 이름&gt;/&lt;시각&gt;/</code>
+(명령이 날짜를 채운다)</li>
+</ul>
+<p>overlap·cancel 출력 읽기</p>
+<ul>
+<li>한 쌍마다 한 줄:
+<code>  overlap delay 1.60 s cycle 0: grasp ... A succeeded (2700 ms), B open succeeded (1500 ms), width now 75.6 mm</code>
+<ul>
+<li><code>A ...</code>: 먼저 보낸 goal의 끝 상태(<code>succeeded</code>
+/ <code>canceled</code> / <code>aborted</code>)와 보낸 뒤 결과까지 걸린
+시간.</li>
+<li><code>B ...</code>: 나중 goal의 끝 상태와 시간.</li>
+</ul></li>
+<li>끝나면 delay마다 한 줄씩 표가 나온다. 열은
+<code>A status</code>(개수), <code>A result s</code>,
+<code>B onset s</code>(B를 보낸 뒤 손가락이 B 방향으로 돌기까지),
+<code>B start - A result s</code>(0보다 작으면 A 결과 전에 B를 시작),
+<code>verdicts</code>다.</li>
+<li><code>verdicts</code>의 뜻</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>verdict</th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>B waited for A's result</code></td>
+<td>A가 정상으로 끝난 뒤 B를 시작했다. 손 안에서도 차례를 지킨다
+(b)</td>
+</tr>
+<tr class="even">
+<td><code>A cut short</code></td>
+<td>A가 <code>aborted</code>/<code>canceled</code>로 끝났다. B가 A를
+끊었다 (a)</td>
+</tr>
+<tr class="odd">
+<td><code>A ended at B's send</code></td>
+<td>A가 <code>succeeded</code>인데 B를 보낸 뒤 0.3 s 안에 끝났다. 끊긴
+것일 수 있다</td>
+</tr>
+<tr class="even">
+<td><code>B started before A's result</code></td>
+<td>손가락은 이미 B를 하는데 A 결과는 나중에 왔다. (a)와 같은 뜻</td>
+</tr>
+<tr class="odd">
+<td><code>B refused</code></td>
+<td>B가 받아들여지지 않았거나 움직임 없이 <code>aborted</code>로 끝났다
+(c)</td>
+</tr>
+<tr class="even">
+<td><code>B no motion</code></td>
+<td>B가 할 일이 없었다(예: 아직 안 닫힌 손에 open)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2-①-overlap-큐브-grasp-중에-open-취소-없이">2-① overlap: 큐브
+grasp 중에 open (취소 없이)</h3>
+<p>큐브가 손가락 사이 가운데에 서 있는지 본다. 손가락은 열려 있다.</p>
+<p>T3:</p>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="va">DAY</span><span class="op">=</span><span class="va">$(</span><span class="fu">date</span> +%Y%m%d<span class="va">)</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy gripper_latency_probe <span class="at">--side</span> right <span class="at">--mode</span> overlap <span class="at">--pair</span> grasp-open <span class="dt">\</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--delays</span> 0.3 0.9 1.6 2.3 <span class="at">--cycles</span> 3 <span class="at">--speeds</span> 0.1 <span class="at">--force</span> 30 <span class="at">--grasp-width</span> 0.0 <span class="at">--epsilon</span> 0.08 <span class="at">--open-width</span> 0.08 <span class="dt">\</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--out</span> ~/jw_ws/src/fr3_husky/data/gripper_latency/<span class="va">${DAY}</span>_O1_overlap_grasp_open_cube</span></code></pre></div>
+<p>→ 질문:
+<code>right gripper will run 12 grasp-open pairs (B sent while A runs, no cancel). ...</code>
+→ <code>y</code> → 쌍 12개, 각각 앞에 <code>cycle -1 open ...</code> 한
+줄(열어서 시작) → 끝에 표 4줄(delay 0.30 / 0.90 / 1.60 / 2.30)</p>
+<ul>
+<li>2분 안에 끝난다. 한 쌍이 <code>(timeout)</code>으로 끝나면 손이 멈춘
+것이다. "문제 생길 때"의 복구를 하고 이 시험을 다시 한다.</li>
+</ul>
+<h3 id="2-②-cancel-큐브-grasp를-취소하고-바로-open">2-② cancel: 큐브
+grasp를 취소하고 바로 open</h3>
+<p>T3:</p>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="va">DAY</span><span class="op">=</span><span class="va">$(</span><span class="fu">date</span> +%Y%m%d<span class="va">)</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy gripper_latency_probe <span class="at">--side</span> right <span class="at">--mode</span> cancel <span class="at">--pair</span> grasp-open <span class="dt">\</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--delays</span> 0.3 0.9 1.6 2.3 <span class="at">--cycles</span> 3 <span class="at">--speeds</span> 0.1 <span class="at">--force</span> 30 <span class="at">--grasp-width</span> 0.0 <span class="at">--epsilon</span> 0.08 <span class="at">--open-width</span> 0.08 <span class="dt">\</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--out</span> ~/jw_ws/src/fr3_husky/data/gripper_latency/<span class="va">${DAY}</span>_C1_cancel_grasp_open_cube</span></code></pre></div>
+<p>→ 질문:
+<code>right gripper will run 12 grasp-open pairs (A cancelled, then B). ...</code>
+→ <code>y</code> → A는 <code>canceled</code>로 끝나야 한다. delay
+0.9에서는 손가락이 닫히다 멈춘 자리에서 열린다.</p>
+<h3 id="2-③-overlap-open-중에-다시-grasp">2-③ overlap: open 중에 다시
+grasp</h3>
+<p>손을 닫았다 여는 중에 다시 닫으라고 하는 경우다(정책이 놓으려다
+마음을 바꿈). 시작할 때 probe가 큐브를 먼저 쥔다.</p>
+<p>T3:</p>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="va">DAY</span><span class="op">=</span><span class="va">$(</span><span class="fu">date</span> +%Y%m%d<span class="va">)</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy gripper_latency_probe <span class="at">--side</span> right <span class="at">--mode</span> overlap <span class="at">--pair</span> open-grasp <span class="dt">\</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--delays</span> 0.3 0.7 1.0 1.4 <span class="at">--cycles</span> 3 <span class="at">--speeds</span> 0.1 <span class="at">--force</span> 30 <span class="at">--grasp-width</span> 0.0 <span class="at">--epsilon</span> 0.08 <span class="at">--open-width</span> 0.08 <span class="dt">\</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--out</span> ~/jw_ws/src/fr3_husky/data/gripper_latency/<span class="va">${DAY}</span>_O2_overlap_open_grasp_cube</span></code></pre></div>
+<p>→ 질문:
+<code>right gripper will run 12 open-grasp pairs (B sent while A runs, no cancel). ...</code>
+→ <code>y</code> → 쌍마다 앞에 <code>cycle -1 grasp ...</code> 한
+줄(쥐어서 시작), 끝나면 손이 큐브를 쥐고 있다.</p>
+<p>T2 (다음 시험 전에 열기):</p>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/move franka_msgs/action/Move <span class="st">&quot;{width: 0.08, speed: 0.1}&quot;</span></span></code></pre></div>
+<h3 id="2-④-random노드-규칙-무작위-요청-120-s">2-④ random(노드 규칙):
+무작위 요청 120 s</h3>
+<p>정책처럼 20 Hz로 열기/닫기 요청을 무작위로 바꾸고, pick-place 노드와
+같은 규칙(한 번에 goal 하나, 결과 뒤에 마지막 요청)으로 보낸다. 이것을
+5070에서 sim 그리퍼에 그대로 재생한다.</p>
+<p>T3:</p>
+<div class="sourceCode" id="cb21"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="va">DAY</span><span class="op">=</span><span class="va">$(</span><span class="fu">date</span> +%Y%m%d<span class="va">)</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy gripper_latency_probe <span class="at">--side</span> right <span class="at">--mode</span> random <span class="at">--queue</span> latest <span class="at">--duration</span> 120 <span class="at">--seed</span> 1 <span class="dt">\</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--speeds</span> 0.1 <span class="at">--force</span> 30 <span class="at">--grasp-width</span> 0.0 <span class="at">--epsilon</span> 0.08 <span class="at">--open-width</span> 0.08 <span class="dt">\</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--out</span> ~/jw_ws/src/fr3_husky/data/gripper_latency/<span class="va">${DAY}</span>_R1_random_latest_cube</span></code></pre></div>
+<p>→ 질문:
+<code>right gripper will open/close at random for 120 s (queue latest). ...</code>
+→ <code>y</code> → 끝 줄:
+<code>run ...: queue latest, 약 100–130 request changes, 약 35–55 goals (succeeded ...); 0 sent while another goal ran</code></p>
+<ul>
+<li>마지막 <code>0 sent while another goal ran</code>이 노드 규칙대로
+보냈다는 뜻이다.</li>
+</ul>
+<h3 id="2-⑤-선택-random바로-보내기-60-s">2-⑤ (선택) random(바로 보내기):
+60 s</h3>
+<p><strong>2-①의 T1에 <code>[ERROR]</code>가 없고, 2-① 표에
+<code>(timeout)</code>이 없을 때만 한다.</strong> 요청이 바뀔 때마다 앞
+goal이 끝났는지 보지 않고 바로 보낸다. 노드 규칙을 바꾸면 실물에서 생길
+일이다.</p>
+<p>T3:</p>
+<div class="sourceCode" id="cb22"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="va">DAY</span><span class="op">=</span><span class="va">$(</span><span class="fu">date</span> +%Y%m%d<span class="va">)</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy gripper_latency_probe <span class="at">--side</span> right <span class="at">--mode</span> random <span class="at">--queue</span> preempt <span class="at">--duration</span> 60 <span class="at">--seed</span> 2 <span class="dt">\</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--speeds</span> 0.1 <span class="at">--force</span> 30 <span class="at">--grasp-width</span> 0.0 <span class="at">--epsilon</span> 0.08 <span class="at">--open-width</span> 0.08 <span class="dt">\</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--out</span> ~/jw_ws/src/fr3_husky/data/gripper_latency/<span class="va">${DAY}</span>_R2_random_preempt_cube</span></code></pre></div>
+<p>→ 끝 줄의
+<code>... sent while another goal ran: previous goal ended ...</code>가
+앞 goal이 어떻게 끝났는지다(<code>aborted</code>가 많으면 끊긴 것).</p>
+<h3 id="2-⑥-큐브-빼고-overlap-빈손-grasp-중에-open">2-⑥ 큐브 빼고:
+overlap 빈손 grasp 중에 open</h3>
+<p><strong>큐브를 손가락 사이에서 x 방향으로 빼내 책상 밖에
+둔다</strong>(손가락은 열려 있다). 빈손 grasp는 약 1.9 s에 결과가 오므로
+delay를 조금 당긴다.</p>
+<p>T3:</p>
+<div class="sourceCode" id="cb23"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="va">DAY</span><span class="op">=</span><span class="va">$(</span><span class="fu">date</span> +%Y%m%d<span class="va">)</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy gripper_latency_probe <span class="at">--side</span> right <span class="at">--mode</span> overlap <span class="at">--pair</span> grasp-open <span class="dt">\</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--delays</span> 0.3 0.9 1.4 1.8 <span class="at">--cycles</span> 3 <span class="at">--speeds</span> 0.1 <span class="at">--force</span> 30 <span class="at">--grasp-width</span> 0.0 <span class="at">--epsilon</span> 0.08 <span class="at">--open-width</span> 0.08 <span class="dt">\</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--out</span> ~/jw_ws/src/fr3_husky/data/gripper_latency/<span class="va">${DAY}</span>_O3_overlap_grasp_open_empty</span></code></pre></div>
+<p>→ 질문에 <code>y</code>. 손가락끼리 닿을 때까지 닫힌다.</p>
+<h3 id="2-⑦-선택-빈손-속도-02-ms">2-⑦ (선택) 빈손 속도 0.2 m/s</h3>
+<p>노드는 0.1 m/s로 보낸다. Franka Hand 사양은 손가락 하나 50 mm/s(폭
+0.1 m/s)다. 0.2를 줘도 0.1로 잘리는지 본다. 큐브는 빠져 있다.</p>
+<p>T3:</p>
+<div class="sourceCode" id="cb24"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="va">DAY</span><span class="op">=</span><span class="va">$(</span><span class="fu">date</span> +%Y%m%d<span class="va">)</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy gripper_latency_probe <span class="at">--side</span> right <span class="at">--cycles</span> 3 <span class="at">--speeds</span> 0.1 0.2 <span class="at">--force</span> 30 <span class="dt">\</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--grasp-width</span> 0.0 <span class="at">--epsilon</span> 0.08 <span class="at">--open-width</span> 0.08 <span class="dt">\</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--out</span> ~/jw_ws/src/fr3_husky/data/gripper_latency/<span class="va">${DAY}</span>_S1_speed_empty</span></code></pre></div>
+<p>→ 끝 표의 <code>speed m/s</code> 열: 0.100 줄과 0.200 줄. 0.200 줄의
+값이 약 0.10이면 0.1이 최대다.</p>
+<h3 id="2-⑧-끝-열고-w2--w1--r0">2-⑧ 끝: 열고, W2 → W1 → R0</h3>
+<p>T2 (열어 두기):</p>
+<div class="sourceCode" id="cb25"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/move franka_msgs/action/Move <span class="st">&quot;{width: 0.08, speed: 0.1}&quot;</span></span></code></pre></div>
+<p>큐브가 손가락 사이에 있으면 x 방향으로 빼낸다.</p>
+<p>T2 (W2: 위로):</p>
+<div class="sourceCode" id="cb26"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.5236 <span class="at">-0.2309</span> 0.0 <span class="at">-1.7031</span> 0.0 1.4722 0.7854</span></code></pre></div>
+<p>T2 (W1: 책상 앞으로):</p>
+<div class="sourceCode" id="cb27"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.5236 <span class="at">-0.7021</span> 0.0 <span class="at">-2.0737</span> 0.0 1.3716 0.7854</span></code></pre></div>
+<p>T2 (R0):</p>
+<div class="sourceCode" id="cb28"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.5236 <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854</span></code></pre></div>
+<p>그 다음 <strong>T1 Ctrl+C</strong>.</p>
+<h3 id="기록-표">기록 표</h3>
+<p>overlap·cancel은 delay마다 표의 <code>verdicts</code>를 그대로 옮겨
+적는다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>시험</th>
+<th>delay 0.3</th>
+<th>delay 0.9 (2-③ 0.7)</th>
+<th>delay 1.6 (2-③ 1.0, 2-⑥ 1.4)</th>
+<th>delay 2.3 (2-③ 1.4, 2-⑥ 1.8)</th>
+<th>T1 에러 줄</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>2-① overlap 큐브 grasp→open</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>2-② cancel 큐브 grasp→open</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>2-③ overlap 큐브 open→grasp</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>2-⑥ overlap 빈손 grasp→open</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr class="header">
+<th>시험</th>
+<th>끝 줄</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>2-④ random latest</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>2-⑤ random preempt (선택)</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>2-⑦ 속도 0.2 (선택)</td>
+<td>0.200 줄의 speed m/s:</td>
+</tr>
+</tbody>
+</table>
+<h3
+id="결과-읽는-법-2-①의-delay-1623이-핵심-큐브를-쥔-뒤-결과를-기다리는-동안-open">결과
+읽는 법 (2-①의 delay 1.6·2.3이 핵심: 큐브를 쥔 뒤 결과를 기다리는 동안
+open)</h3>
+<table>
+<thead>
+<tr class="header">
+<th>2-① delay 1.6·2.3</th>
+<th>뜻</th>
+<th>다음 (5070)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>A cut short</code> / <code>A ended at B's send</code> /
+<code>B started before A's result</code>가 대부분, T1 에러 없음</td>
+<td>(a) 손이 새 명령으로 앞 명령을 끊는다</td>
+<td>노드에 "바로 보내기" 옵션을 넣고, sim 그리퍼에 같은 모델을 넣어 지금
+정책(7998)을 재학습 없이 평가한다</td>
+</tr>
+<tr class="even">
+<td><code>B waited for A's result</code>가 대부분</td>
+<td>(b) 손이 차례를 지킨다</td>
+<td>지금 노드 규칙과 결과가 같다. 2-②(cancel)의 B onset이 짧으면 "취소
+후 보내기"만 후보로 남는다</td>
+</tr>
+<tr class="odd">
+<td><code>B refused</code>가 있거나 T1에 에러</td>
+<td>(c) 겹쳐 보내면 안 된다</td>
+<td>지금 규칙이 맞다. 2-②로 취소 후 보내기만 본다</td>
+</tr>
+</tbody>
+</table>
+<p>2-②(cancel)에서 볼 것</p>
+<ul>
+<li><code>A status</code>가 <code>canceled</code>이고
+<code>B onset s</code>가 2-①의 정상 open 시작(약 0.6–0.8 s)과 비슷하면,
+취소 후 바로 보내는 데 추가 비용이 없다.</li>
+<li><code>B onset s</code>가 1 s를 넘으면 stop 자체가 시간을
+먹는다.</li>
+</ul>
+<h2 id="3-5070으로-옮기기">3. 5070으로 옮기기</h2>
+<p>ssh 연결을 하나 열어 둔다(비밀번호 한 번, 30분 유지).</p>
+<div class="sourceCode" id="cb29"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ssh</span> <span class="at">-p</span> 50020 <span class="at">-o</span> ControlMaster=auto <span class="at">-o</span> ControlPath=<span class="va">$HOME</span>/.ssh/cm-%r@%h:%p <span class="at">-o</span> ControlPersist=30m dyros@147.46.148.135 echo ok</span></code></pre></div>
+<p>→ <code>ok</code></p>
+<p>오늘 probe 결과와 launch 로그(그리퍼 서버가 남긴
+<code>Received ... request</code>, 에러 줄)를 보낸다.</p>
+<div class="sourceCode" id="cb30"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="va">DAY</span><span class="op">=</span><span class="va">$(</span><span class="fu">date</span> +%Y%m%d<span class="va">)</span><span class="kw">;</span> <span class="va">RD</span><span class="op">=</span><span class="va">$(</span><span class="fu">date</span> +%Y-%m-%d<span class="va">)</span><span class="kw">;</span> <span class="va">D</span><span class="op">=</span>dyros@147.46.148.135</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a><span class="va">S</span><span class="op">=</span><span class="st">&quot;ssh -p 50020 -o ControlPath=</span><span class="va">$HOME</span><span class="st">/.ssh/cm-%r@%h:%p&quot;</span></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a><span class="va">E</span><span class="op">=</span>/home/dyros/etri_ws/src/fr3_husky_etri/data</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a><span class="va">$S</span> <span class="va">$D</span> <span class="st">&quot;mkdir -p </span><span class="va">$E</span><span class="st">/gripper_latency </span><span class="va">$E</span><span class="st">/ros_logs/gripper_overlap_</span><span class="va">${DAY}</span><span class="st">&quot;</span></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-av</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$S</span><span class="st">&quot;</span> data/gripper_latency/<span class="va">${DAY}</span>_<span class="pp">*</span> <span class="va">$D</span>:<span class="va">$E</span>/gripper_latency/</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-av</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$S</span><span class="st">&quot;</span> ~/.ros/log/<span class="va">${RD}</span>-<span class="pp">*</span> <span class="va">$D</span>:<span class="va">$E</span>/ros_logs/gripper_overlap_<span class="va">${DAY}</span>/</span></code></pre></div>
+<p>→ 마지막 두 rsync가 <code>sent ... received ...</code>로 끝난다.</p>
+<p>확인 (양쪽 목록이 같으면 다 간 것이다):</p>
+<div class="sourceCode" id="cb31"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="kw">(</span><span class="bu">cd</span> ~/jw_ws/src/fr3_husky/data/gripper_latency <span class="kw">&amp;&amp;</span> <span class="fu">find</span> <span class="va">${DAY}</span>_<span class="pp">*</span> <span class="at">-type</span> f <span class="at">-printf</span> <span class="st">&quot;%p %s\n&quot;</span> <span class="kw">|</span> <span class="fu">sort</span> <span class="kw">|</span> <span class="fu">md5sum</span><span class="kw">)</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="va">$S</span> <span class="va">$D</span> <span class="st">&quot;cd </span><span class="va">$E</span><span class="st">/gripper_latency &amp;&amp; find </span><span class="va">${DAY}</span><span class="st">_* -type f -printf &#39;%p %s\n&#39; | sort | md5sum&quot;</span></span></code></pre></div>
+<hr />
+<h1 id="상세">상세</h1>
+<h2 id="문제-생길-때">문제 생길 때</h2>
+<table>
+<thead>
+<tr class="header">
+<th>증상</th>
+<th>조치</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>T3:
+<code>/right_franka_gripper/move action server not available (robot launch with load_gripper:=true?)</code></td>
+<td>T1 launch에 <code>load_gripper:=true</code>가 있는지, T1 로그에
+<code>[right_franka_gripper]: Connected to gripper</code>가 있는지 본다.
+없으면 T1을 껐다 다시 띄운다</td>
+</tr>
+<tr class="even">
+<td>T3: <code>error: argument --mode: invalid choice</code> 또는
+<code>unrecognized arguments: --mode</code></td>
+<td>0절의 pull·빌드가 안 됐다. 0절을 다시 하고
+<code>source ~/jw_ws/install/setup.bash</code>를 한다</td>
+</tr>
+<tr class="odd">
+<td>한 쌍이 <code>(timeout)</code>으로 끝남</td>
+<td>손이 멈췄다. T2에서
+<code>ros2 service call /right_franka_gripper/stop std_srvs/srv/Trigger {}</code>
+→
+<code>ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"</code>.
+그래도 안 되면
+<code>ros2 action send_goal /right_franka_gripper/homing franka_msgs/action/Homing {}</code>.
+그 뒤 그 시험을 처음부터 다시 한다(새 폴더가 생긴다). 처음 것도 지우지
+않는다</td>
+</tr>
+<tr class="even">
+<td>T1에 <code>[right_franka_gripper]</code> 이름으로
+<code>[ERROR]</code> 줄이 나옴</td>
+<td>줄을 복사해 기록 표에 적는다(결과다). 다음 시험 전에 위의 stop →
+move 열기를 한 번 한다. homing이 필요할 만큼 멈췄으면 2-⑤(바로 보내기)는
+하지 않는다</td>
+</tr>
+<tr class="odd">
+<td>W3에서 손가락 끝이 책상에 닿음 / 1 cm보다 가까움</td>
+<td>W2 블록으로 올린다. 책상 윗면이 base z 0.345인지, 75 cm 책상인지
+본다</td>
+</tr>
+<tr class="even">
+<td>큐브가 쓰러졌거나 한쪽 패드에 붙음</td>
+<td>열린 상태에서 다시 가운데 세운다. 시험 도중이면 끝나고 그 시험을
+다시 한다</td>
+</tr>
+<tr class="odd">
+<td>1-⑤ 쥔 폭이 0.0205–0.0240 밖</td>
+<td>큐브를 다시 가운데 세우고 다시 쥔다. 계속 밖이면 손끝·큐브를
+사진으로 남기고 2절을 그대로 한다(결과에는 영향이 작다)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="분석-다시-돌리기-로봇-pc">분석 다시 돌리기 (로봇 PC)</h2>
+<div class="sourceCode" id="cb32"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="va">D</span><span class="op">=</span>~/jw_ws/src/fr3_husky/data/gripper_latency/<span class="va">$(</span><span class="fu">date</span> +%Y%m%d<span class="va">)</span>_O1_overlap_grasp_open_cube</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy gripper_latency_probe <span class="at">--analyze</span> <span class="va">$D</span>/<span class="va">$(</span><span class="fu">ls</span> <span class="va">$D</span> <span class="kw">|</span> <span class="fu">tail</span> <span class="at">-n</span> 1<span class="va">)</span></span></code></pre></div>
+<ul>
+<li>overlap·cancel 폴더에는 <code>pairs.csv</code>(쌍마다
+상태·시각·verdict), random 폴더에는 <code>random_goals.csv</code>와
+<code>requests.csv</code>(20 Hz 요청)가 생긴다.
+<code>widths.csv</code>는 받은 폭 전부, <code>events.csv</code>는
+goal마다 send·accept·result·cancel 시각(ns)과 상태다.</li>
+</ul>
+<h2 id="변경-기록">변경 기록</h2>
+<ul>
+<li>261208: 처음 씀. 노드의 "결과까지 기다림" 규칙의 근거를 재는
+절차(overlap / cancel / open 중 grasp / 빈손), sim 재생 검증용 무작위
+요청(노드 규칙), 선택으로 바로 보내기·속도 0.2.</li>
+</ul>
+</main>
+</body>
+</html>

@@ -20,6 +20,20 @@ Grasp latency. Output: ``<out>/<stamp>/{widths.csv, events.csv, summary.csv, sum
 
     ros2 run fr3_husky_nn_policy gripper_latency_probe --side right --cycles 10 --speeds 0.05 0.1
     ros2 run fr3_husky_nn_policy gripper_latency_probe --analyze data/gripper_latency/<stamp>
+
+Other modes (12-08: what does the hand do with a new goal while one is running? The pick-place node never lets that
+happen, ``GripperCommandQueue``; the franka_gripper server would accept the goal and run it in its own thread):
+
+- ``--mode overlap``: per delay d in ``--delays`` and cycle, goal A (grasp; ``--pair open-grasp``: open) without waiting,
+  then after d s goal B (the other command), no cancel. Logs both goals' accept / result / status.
+- ``--mode cancel``: the same, but A is cancelled at d s (the server calls ``Gripper::stop()``) and B is sent at once
+  (``--cancel-then result``: after A's result).
+- ``--mode random``: a random 20 Hz open/close request stream for ``--duration`` s, sent by ``--queue``: ``latest``
+  (the node's ``GripperCommandQueue``: one goal at a time, the latest request after the result), ``preempt`` (send on
+  every change, no cancel) or ``cancel`` (cancel the running goal, then send). Also writes requests.csv (per tick). The
+  ``latest`` runs are what dual_fr3_lab scripts/tools/gripper_replay.py replays through the sim gripper model.
+
+``--analyze`` picks the analysis from the run's metadata (pairs.csv for overlap/cancel, random_goals.csv for random).
 """
 
 from __future__ import annotations
@@ -35,7 +49,11 @@ from pathlib import Path
 import numpy as np
 
 EVENT_FIELDS = ("index", "cycle", "command", "speed_mps", "target_width_m", "send_ns", "accept_ns", "result_ns",
-                "accepted", "success", "error", "width_at_send_m", "width_at_result_m")
+                "accepted", "success", "error", "width_at_send_m", "width_at_result_m",
+                # 12-08 overlap / cancel / random modes (empty in sequence runs)
+                "mode", "delay_s", "status", "cancel_ns", "cancel_done_ns", "cancel_code", "in_flight_at_send")
+REQUEST_FIELDS = ("tick", "t_ns", "request_close", "sent_close", "in_flight")
+GOAL_STATUS = {0: "unknown", 1: "accepted", 2: "executing", 3: "canceling", 4: "succeeded", 5: "canceled", 6: "aborted"}
 WIDTH_FIELDS = ("recv_ns", "stamp_ns", "width_m")
 
 
@@ -111,7 +129,7 @@ def _stats(values):
             "std": statistics.pstdev(v) if len(v) > 1 else 0.0}
 
 
-def analyze_run(run_dir: Path, motion_threshold_m=0.001, quiet=False):
+def analyze_sequence(run_dir: Path, motion_threshold_m=0.001, quiet=False):
     t, w, recv, events = _load(run_dir)
     per = [m for m in (analyze_command(t, w, e, motion_threshold_m) for e in events) if m]
     keys = ("accept_s", "onset_s", "motion_s", "t90_s", "speed_mps_measured", "result_s", "settle_s",
@@ -163,6 +181,181 @@ def analyze_run(run_dir: Path, motion_threshold_m=0.001, quiet=False):
               f"{1e3 * motion_threshold_m:.0f} mm (upper bound); onset = motion extrapolated back with the speed; "
               "speed and end width are total finger width (finger_joint1 = width / 2)")
     return summary
+
+
+def reversal_onset(t, w, t_send_ns, t_end_ns, opening: bool, threshold_m=0.001, speed_mps=0.1):
+    """Send -> start of the motion a goal asks for (s), also when the fingers still move the other way at the send.
+
+    Opening: first width sample more than ``threshold_m`` above the lowest width since the send, extrapolated back to
+    that minimum at ``speed_mps``. Closing: the same below the highest width. NaN when the fingers never turn.
+    """
+    i0 = int(np.searchsorted(t, t_send_ns, side="right")) - 1
+    if i0 < 0:
+        return float("nan")
+    idx = np.r_[i0, np.nonzero((t > t_send_ns) & (t <= t_end_ns))[0]]
+    ws, ts = w[idx], t[idx]
+    ext = np.minimum.accumulate(ws) if opening else np.maximum.accumulate(ws)
+    dev = ws - ext if opening else ext - ws
+    k = np.nonzero(dev > threshold_m)[0]
+    if len(k) == 0:
+        return float("nan")
+    return float((ts[k[0]] - t_send_ns) * 1e-9 - dev[k[0]] / speed_mps)
+
+
+def _ns(row, key):
+    return int(row[key]) if row.get(key) else None
+
+
+def pair_metrics(t, w, a, b, motion_threshold_m=0.001) -> dict:
+    """Goal A, then goal B (the other command) sent ``delay`` s later while A may still run (overlap / cancel)."""
+    a_send, b_send = int(a["send_ns"]), int(b["send_ns"])
+    a_res, b_res = _ns(a, "result_ns"), _ns(b, "result_ns")
+    end = (b_res or b_send + int(6e9)) + int(0.3e9)
+    out = {"mode": a.get("mode", ""), "delay_s": float(a.get("delay_s") or "nan"), "cycle": int(a["cycle"]),
+           "a_cmd": a["command"], "b_cmd": b["command"],
+           "a_status": a.get("status", ""), "a_success": a.get("success", ""),
+           "a_result_s": (a_res - a_send) * 1e-9 if a_res else float("nan"),
+           "b_accepted": b.get("accepted", ""), "b_status": b.get("status", ""), "b_success": b.get("success", ""),
+           "b_error": b.get("error", ""),
+           "b_accept_s": (_ns(b, "accept_ns") - b_send) * 1e-9 if _ns(b, "accept_ns") else float("nan"),
+           "b_result_s": (b_res - b_send) * 1e-9 if b_res else float("nan"),
+           "a_result_after_b_send_s": (a_res - b_send) * 1e-9 if a_res else float("nan"),
+           "cancel_ack_s": ((_ns(a, "cancel_done_ns") - _ns(a, "cancel_ns")) * 1e-9
+                            if _ns(a, "cancel_done_ns") and _ns(a, "cancel_ns") else float("nan")),
+           "cancel_code": a.get("cancel_code", "")}
+    # did A move before B was sent?
+    before = np.nonzero(t <= a_send)[0]
+    w_a0 = w[before[-1]] if len(before) else float("nan")
+    at_b = np.nonzero(t <= b_send)[0]
+    out["width_at_a_send_mm"] = 1e3 * w_a0
+    out["width_at_b_send_mm"] = 1e3 * w[at_b[-1]] if len(at_b) else float("nan")
+    onset = reversal_onset(t, w, b_send, end, opening=b["command"] == "open", threshold_m=motion_threshold_m)
+    out["b_onset_s"] = onset
+    out["b_start_minus_a_result_s"] = (onset - out["a_result_after_b_send_s"]) if a_res else float("nan")
+    sel = (t > b_send) & (t <= end)
+    out["width_end_mm"] = 1e3 * w[sel][-1] if sel.any() else float("nan")
+    # how far A's motion went on after B was sent (within 1.5 s): closing for a grasp, opening for an open
+    seg = w[(t >= b_send) & (t <= b_send + int(1.5e9))]
+    if len(seg):
+        kept = seg[0] - seg.min() if a["command"] == "grasp" else seg.max() - seg[0]
+        out["a_kept_moving_mm"] = 1e3 * float(kept)
+    else:
+        out["a_kept_moving_mm"] = float("nan")
+    # order matters: a hand that drops A when B arrives ends A right at B's send and starts B after that result, which
+    # would otherwise read as "waited"
+    a_ended_at_b = a_res is not None and (a_res - b_send) * 1e-9 < 0.3
+    if b.get("accepted") in ("False", False) or (np.isnan(onset) and b.get("status") == "aborted"):
+        verdict = "B refused"
+    elif a.get("status") in ("aborted", "canceled"):
+        verdict = "A cut short" + (" (B no motion)" if np.isnan(onset) else "")
+    elif a_ended_at_b:
+        verdict = "A ended at B's send" + (" (B no motion)" if np.isnan(onset) else "")
+    elif np.isnan(onset):
+        verdict = "B no motion"
+    elif a_res and out["b_start_minus_a_result_s"] < -0.15:
+        verdict = "B started before A's result"
+    else:
+        verdict = "B waited for A's result"
+    out["verdict"] = verdict
+    return out
+
+
+def analyze_pairs(run_dir: Path, motion_threshold_m=0.001, quiet=False) -> list[dict]:
+    t, w, _, events = _load(run_dir)
+    rows = [e for e in events if e.get("mode") in ("overlap", "cancel")]
+    pairs = []
+    by_key = {}
+    for e in rows:
+        by_key.setdefault((e["cycle"], e["delay_s"]), []).append(e)
+    for key, es in by_key.items():
+        es = sorted(es, key=lambda e: int(e["send_ns"]))
+        if len(es) >= 2:
+            pairs.append(pair_metrics(t, w, es[0], es[1], motion_threshold_m))
+    pairs.sort(key=lambda p: (p["delay_s"], p["cycle"]))
+    if pairs:
+        with (run_dir / "pairs.csv").open("w", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=list(pairs[0].keys()))
+            writer.writeheader()
+            writer.writerows(pairs)
+    if not quiet:
+        print(f"run {run_dir}: {len(pairs)} pairs")
+        print(f"{'mode':7s} {'A->B':11s} {'delay':>5s} {'n':>2s}  {'A status':22s} {'A result s':>10s} "
+              f"{'B onset s':>9s} {'B start - A result s':>20s}  verdicts")
+        groups = {}
+        for p in pairs:
+            groups.setdefault((p["mode"], p["a_cmd"] + "->" + p["b_cmd"], p["delay_s"]), []).append(p)
+        med = lambda ps, k: float(np.nanmedian([p[k] for p in ps])) if any(np.isfinite(p[k]) for p in ps) else float("nan")
+        for (mode, ab, delay), ps in sorted(groups.items()):
+            status = ", ".join(f"{k} {v}" for k, v in sorted(_count(p["a_status"] for p in ps).items()))
+            verdicts = ", ".join(f"{k} {v}" for k, v in sorted(_count(p["verdict"] for p in ps).items()))
+            print(f"{mode:7s} {ab:11s} {delay:5.2f} {len(ps):2d}  {status:22s} {med(ps, 'a_result_s'):10.2f} "
+                  f"{med(ps, 'b_onset_s'):9.2f} {med(ps, 'b_start_minus_a_result_s'):20.2f}  {verdicts}")
+        print("A status: franka_gripper goal status (succeeded / canceled / aborted). B onset: B send -> fingers turn to "
+              "B's direction (extrapolated at 0.1 m/s). B start - A result < 0: the hand started B before A ended.")
+    return pairs
+
+
+def _count(items):
+    out = {}
+    for x in items:
+        out[x] = out.get(x, 0) + 1
+    return out
+
+
+def analyze_random(run_dir: Path, motion_threshold_m=0.001, quiet=False) -> list[dict]:
+    t, w, _, events = _load(run_dir)
+    events = sorted([e for e in events if e.get("mode") == "random"], key=lambda e: int(e["send_ns"]))
+    meta = json.loads((run_dir / "metadata.json").read_text()).get("args", {})
+    out = []
+    for i, e in enumerate(events):
+        send, res = int(e["send_ns"]), _ns(e, "result_ns")
+        nxt = int(events[i + 1]["send_ns"]) if i + 1 < len(events) else send + int(6e9)
+        end = (res or nxt) + int(0.3e9)
+        prev = out[-1] if out else None
+        row = {"goal": i, "command": e["command"], "status": e.get("status", ""), "success": e.get("success", ""),
+               "in_flight_at_send": e.get("in_flight_at_send", ""),
+               "result_s": (res - send) * 1e-9 if res else float("nan"),
+               "onset_s": reversal_onset(t, w, send, end, opening=e["command"] == "open", threshold_m=motion_threshold_m),
+               "prev_status": prev["status"] if prev else "",
+               "prev_result_after_send_s": ((_ns(events[i - 1], "result_ns") - send) * 1e-9
+                                            if i > 0 and _ns(events[i - 1], "result_ns") else float("nan"))}
+        out.append(row)
+    if out:
+        with (run_dir / "random_goals.csv").open("w", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=list(out[0].keys()))
+            writer.writeheader()
+            writer.writerows(out)
+    if not quiet:
+        req_path = run_dir / "requests.csv"
+        n_changes = 0
+        if req_path.exists():
+            with req_path.open() as f:
+                req = [int(r["request_close"]) for r in csv.DictReader(f)]
+            n_changes = int(np.sum(np.diff(req) != 0)) if len(req) > 1 else 0
+        overl = [r for r in out if r["in_flight_at_send"] in ("True", "1", True)]
+        print(f"run {run_dir}: queue {meta.get('queue')}, {n_changes} request changes, {len(out)} goals "
+              f"({', '.join(f'{k} {v}' for k, v in sorted(_count(r['status'] for r in out).items()))}); "
+              f"{len(overl)} sent while another goal ran")
+        for cmd in ("grasp", "open"):
+            rs = [r for r in out if r["command"] == cmd]
+            if rs:
+                print(f"  {cmd:5s} n {len(rs):3d}: onset {np.nanmedian([r['onset_s'] for r in rs]):.2f} s, "
+                      f"result {np.nanmedian([r['result_s'] for r in rs]):.2f} s (median)")
+        if overl:
+            print(f"  goals sent while another ran: previous goal ended {', '.join(f'{k} {v}' for k, v in sorted(_count(r['prev_status'] for r in overl).items()))}; "
+                  f"previous result came {np.nanmedian([r['prev_result_after_send_s'] for r in overl]):.2f} s after the new send "
+                  f"(median), new goal onset {np.nanmedian([r['onset_s'] for r in overl]):.2f} s")
+    return out
+
+
+def analyze_run(run_dir: Path, motion_threshold_m=0.001, quiet=False):
+    meta = json.loads((run_dir / "metadata.json").read_text()) if (run_dir / "metadata.json").exists() else {}
+    mode = meta.get("args", {}).get("mode", "sequence")
+    if mode in ("overlap", "cancel"):
+        return analyze_pairs(run_dir, motion_threshold_m, quiet)
+    if mode == "random":
+        return analyze_random(run_dir, motion_threshold_m, quiet)
+    return analyze_sequence(run_dir, motion_threshold_m, quiet)
 
 
 # --------------------------------------------------------------------------- probe (ROS)
@@ -227,19 +420,21 @@ def run_probe(args) -> Path:
         while time.monotonic() < end:
             rclpy.spin_once(node, timeout_sec=0.01)
 
-    def send(cycle, command, speed, width):
+    def make_goal(command, speed, width):
         if command == "grasp":
             goal = Grasp.Goal()
             goal.width, goal.speed, goal.force = width, speed, args.force
             goal.epsilon.inner = goal.epsilon.outer = args.epsilon
-            client = grasp_client
-        else:
-            goal = Move.Goal()
-            goal.width, goal.speed = width, speed
-            client = move_client
+            return goal, grasp_client
+        goal = Move.Goal()
+        goal.width, goal.speed = width, speed
+        return goal, move_client
+
+    def send(cycle, command, speed, width, mode="sequence"):
+        goal, client = make_goal(command, speed, width)
         row = {"index": counter["i"], "cycle": cycle, "command": command, "speed_mps": speed, "target_width_m": width,
                "width_at_send_m": f"{latest['width']:.6f}", "accept_ns": "", "result_ns": "", "accepted": "",
-               "success": "", "error": "", "width_at_result_m": ""}
+               "success": "", "error": "", "width_at_result_m": "", "mode": mode}
         counter["i"] += 1
         print(f"  cycle {cycle} {command:5s} speed {speed:.3f} -> width {width:.3f} ...", end="", flush=True)
         row["send_ns"] = node.get_clock().now().nanoseconds
@@ -255,6 +450,7 @@ def run_probe(args) -> Path:
                 result = result_future.result().result
                 row["result_ns"] = node.get_clock().now().nanoseconds
                 row["success"], row["error"] = bool(result.success), str(result.error)
+                row["status"] = GOAL_STATUS.get(result_future.result().status, result_future.result().status)
             else:
                 row["error"] = f"no result within {args.timeout:.0f} s"
         row["width_at_result_m"] = f"{latest['width']:.6f}"
@@ -267,19 +463,175 @@ def run_probe(args) -> Path:
               + (f"  ({row['error']})" if row["error"] else ""))
         wait(args.settle)
 
+    # ---- goals that do not block (overlap / cancel / random): callbacks fill the row, written once both ends are in
+    pending = []
+
+    def now_ns():
+        return node.get_clock().now().nanoseconds
+
+    def send_async(cycle, command, width, mode, delay="", on_done=None, in_flight=""):
+        goal, client = make_goal(command, args.speeds[0], width)
+        row = {"index": counter["i"], "cycle": cycle, "command": command, "speed_mps": args.speeds[0],
+               "target_width_m": width, "width_at_send_m": f"{latest['width']:.6f}", "accept_ns": "", "result_ns": "",
+               "accepted": "", "success": "", "error": "", "width_at_result_m": "", "mode": mode, "delay_s": delay,
+               "status": "", "cancel_ns": "", "cancel_done_ns": "", "cancel_code": "", "in_flight_at_send": in_flight,
+               "_handle": None, "_done": False}
+        counter["i"] += 1
+
+        def on_result(future):
+            response = future.result()
+            row["result_ns"] = now_ns()
+            row["status"] = GOAL_STATUS.get(response.status, response.status)
+            row["success"], row["error"] = bool(response.result.success), str(response.result.error)
+            row["width_at_result_m"] = f"{latest['width']:.6f}"
+            row["_done"] = True
+            if on_done:
+                on_done(row)
+
+        def on_goal(future):
+            handle = future.result()
+            row["accept_ns"] = now_ns()
+            row["accepted"] = bool(handle is not None and handle.accepted)
+            if row["accepted"]:
+                row["_handle"] = handle
+                handle.get_result_async().add_done_callback(on_result)
+            else:
+                row["_done"] = True
+                if on_done:
+                    on_done(row)
+
+        row["send_ns"] = now_ns()
+        client.send_goal_async(goal).add_done_callback(on_goal)
+        pending.append(row)
+        return row
+
+    def cancel(row):
+        row["cancel_ns"] = now_ns()
+        if row["_handle"] is None:  # not accepted yet: cancel as soon as it is
+            row["cancel_code"] = "before accept"
+            return
+
+        def on_cancel(future):
+            row["cancel_done_ns"] = now_ns()
+            row["cancel_code"] = str(future.result().return_code)
+
+        row["_handle"].cancel_goal_async().add_done_callback(on_cancel)
+
+    def wait_until(cond, timeout):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end and not cond():
+            rclpy.spin_once(node, timeout_sec=0.01)
+        return cond()
+
+    def write_done(force=False):
+        for row in [r for r in pending if r["_done"] or force]:
+            event_writer.writerow({k: row.get(k, "") for k in EVENT_FIELDS})
+            pending.remove(row)
+        event_file.flush()
+        flush_samples()
+
+    def ensure(command):
+        """Sequential goal to the start state of a pair (logged as mode 'reset')."""
+        width = args.grasp_width if command == "grasp" else args.open_width
+        send(-1, command, args.speeds[0], width, mode="reset")
+
+    def run_pairs():
+        a_cmd, b_cmd = ("grasp", "open") if args.pair == "grasp-open" else ("open", "grasp")
+        width = {"grasp": args.grasp_width, "open": args.open_width}
+        for delay in args.delays:
+            for cycle in range(args.cycles):
+                ensure(b_cmd)  # A starts from B's state (grasp-open: from open)
+                print(f"  {args.mode} delay {delay:.2f} s cycle {cycle}: {a_cmd} ...", end="", flush=True)
+                a = send_async(cycle, a_cmd, width[a_cmd], args.mode, delay)
+                wait(delay)
+                if args.mode == "cancel":
+                    cancel(a)
+                    if args.cancel_then == "result":
+                        wait_until(lambda: a["_done"], args.timeout)
+                b = send_async(cycle, b_cmd, width[b_cmd], args.mode, delay, in_flight=str(not a["_done"]))
+                ok = wait_until(lambda: a["_done"] and b["_done"], 2 * args.timeout)
+                wait(0.3)
+                ms = lambda r: f"{(int(r['result_ns']) - int(r['send_ns'])) * 1e-6:.0f} ms" if r["result_ns"] else "-"
+                print(f" A {a['status'] or 'no result'} ({ms(a)}), B {b_cmd} {b['status'] or 'no result'} ({ms(b)}), "
+                      f"width now {latest['width'] * 1e3:.1f} mm" + ("" if ok else "  (timeout)"))
+                write_done(force=True)
+                wait(args.settle)
+
+    def run_random():
+        from fr3_husky_nn_policy.pickplace_cube_core import GripperCommandQueue
+
+        rng = np.random.default_rng(args.seed)
+        ensure("open")
+        req_file = (out_dir / "requests.csv").open("w", newline="")
+        req_writer = csv.writer(req_file)
+        req_writer.writerow(REQUEST_FIELDS)
+        queue = GripperCommandQueue()  # latest: exactly the pick-place node's rule
+        state = {"request": False, "sent": False, "current": None}
+
+        def hold():
+            lo, hi = args.hold_short if rng.random() < args.short_prob else args.hold_long
+            return float(rng.uniform(lo, hi))
+
+        def done(row):
+            if state["current"] is row:
+                queue.on_result()
+
+        period, start = 0.05, time.monotonic()
+        next_tick, next_flip, tick = start, start + hold(), 0
+        print(f"  random requests for {args.duration:.0f} s, queue {args.queue}")
+        try:
+            while time.monotonic() - start < args.duration:
+                t_now = time.monotonic()
+                if t_now < next_tick:
+                    rclpy.spin_once(node, timeout_sec=min(0.005, next_tick - t_now))
+                    continue
+                next_tick += period
+                if t_now >= next_flip:
+                    state["request"] = not state["request"]
+                    next_flip += hold()
+                cur = state["current"]
+                busy = cur is not None and not cur["_done"]
+                command = None
+                if args.queue == "latest":
+                    sent = queue.update(-1.0 if state["request"] else 1.0)
+                    command = None if sent is None else ("grasp" if sent else "open")
+                elif state["request"] != state["sent"]:
+                    if args.queue == "cancel" and busy:
+                        cancel(cur)
+                    command = "grasp" if state["request"] else "open"
+                if command:
+                    state["sent"] = command == "grasp"
+                    width = args.grasp_width if command == "grasp" else args.open_width
+                    state["current"] = send_async(tick, command, width, "random", on_done=done, in_flight=str(busy))
+                req_writer.writerow([tick, now_ns(), int(state["request"]), int(state["sent"]),
+                                     int(any(not r["_done"] for r in pending))])
+                tick += 1
+                if tick % 20 == 0:
+                    write_done()
+                    req_file.flush()
+            wait_until(lambda: all(r["_done"] for r in pending), 2 * args.timeout)
+        finally:
+            req_file.close()
+            write_done(force=True)
+
     try:
-        for speed in args.speeds:
-            print(f"speed {speed} m/s")
-            send(-1, "open", speed, args.open_width)  # start from open
-            for cycle in range(args.cycles):
-                send(cycle, "grasp", speed, args.grasp_width)
-                send(cycle, "open", speed, args.open_width)
-                if args.move_close:
-                    send(cycle, "close", speed, args.move_close_width)
+        if args.mode in ("overlap", "cancel"):
+            run_pairs()
+        elif args.mode == "random":
+            run_random()
+        else:
+            for speed in args.speeds:
+                print(f"speed {speed} m/s")
+                send(-1, "open", speed, args.open_width)  # start from open
+                for cycle in range(args.cycles):
+                    send(cycle, "grasp", speed, args.grasp_width)
                     send(cycle, "open", speed, args.open_width)
-        if args.idle_open:  # Move to the current width: pure command overhead
-            for cycle in range(args.cycles):
-                send(cycle, "open", args.speeds[-1], args.open_width)
+                    if args.move_close:
+                        send(cycle, "close", speed, args.move_close_width)
+                        send(cycle, "open", speed, args.open_width)
+            if args.idle_open:  # Move to the current width: pure command overhead
+                for cycle in range(args.cycles):
+                    send(cycle, "open", args.speeds[-1], args.open_width)
     except KeyboardInterrupt:
         print("\ninterrupted; analysing what was recorded (the last command may still be running on the gripper)")
     finally:
@@ -287,6 +639,7 @@ def run_probe(args) -> Path:
             wait(0.3)
         except Exception:  # never lose the recorded data over the final spin
             pass
+        write_done(force=True)
         flush_samples()
         event_file.close()
         width_file.close()
@@ -314,12 +667,35 @@ def main(argv=None):
     parser.add_argument("--out", default=str(_default_out_dir()))
     parser.add_argument("--yes", action="store_true", help="skip the 'fingers clear?' prompt")
     parser.add_argument("--analyze", metavar="RUN_DIR", help="only re-analyse a recorded run")
+    # 12-08: a new goal while one runs
+    parser.add_argument("--mode", choices=("sequence", "overlap", "cancel", "random"), default="sequence",
+                        help="sequence: wait for every result (default); overlap/cancel: goal B d s after goal A; "
+                             "random: random 20 Hz request stream")
+    parser.add_argument("--delays", type=float, nargs="+", default=[0.3, 0.9, 1.6, 2.3],
+                        help="overlap/cancel: s from goal A to goal B (A = grasp on the cube: onset ~0.7, contact ~1.1, "
+                             "result ~2.7 s)")
+    parser.add_argument("--pair", choices=("grasp-open", "open-grasp"), default="grasp-open",
+                        help="overlap/cancel: A then B")
+    parser.add_argument("--cancel-then", choices=("now", "result"), default="now",
+                        help="cancel: send B right after the cancel request, or after A's result")
+    parser.add_argument("--duration", type=float, default=60.0, help="random: s of requests")
+    parser.add_argument("--queue", choices=("latest", "preempt", "cancel"), default="latest",
+                        help="random: latest = pick-place node (one goal at a time, latest after the result); "
+                             "preempt = send on every change; cancel = cancel the running goal, then send")
+    parser.add_argument("--hold-short", type=float, nargs=2, default=[0.05, 0.4], help="random: short hold range s")
+    parser.add_argument("--hold-long", type=float, nargs=2, default=[0.4, 3.0], help="random: long hold range s")
+    parser.add_argument("--short-prob", type=float, default=0.5, help="random: probability of a short hold")
+    parser.add_argument("--seed", type=int, default=0, help="random: request stream seed")
     args = parser.parse_args(argv)
     if args.analyze:
         analyze_run(Path(args.analyze), args.motion_threshold)
         return
     if not args.yes:
-        answer = input(f"{args.side} gripper will open/close {args.cycles} x {len(args.speeds)} times. "
+        what = {"sequence": f"open/close {args.cycles} x {len(args.speeds)} times",
+                "overlap": f"run {len(args.delays) * args.cycles} {args.pair} pairs (B sent while A runs, no cancel)",
+                "cancel": f"run {len(args.delays) * args.cycles} {args.pair} pairs (A cancelled, then B)",
+                "random": f"open/close at random for {args.duration:.0f} s (queue {args.queue})"}[args.mode]
+        answer = input(f"{args.side} gripper will {what}. "
                        "Fingers clear (nothing between them unless intended)? [y/N] ")
         if answer.strip().lower() != "y":
             return

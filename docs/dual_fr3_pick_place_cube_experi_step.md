@@ -265,7 +265,7 @@ mkdir -p ~/jw_ws/bags/pickplace_cube && ros2 bag record --include-hidden-topics 
 
 ## 6. 38D in-flight 모델 (ft42 model_7998, 2026-12-08)
 
-**실물 세션 순서(그리퍼 grasp 폭 probe → 7998 shadow → 명령 모드 → 갈림길 → 옮기기)는 `docs/dual_fr3_cube_inflight_session_experi_step.md` 한 문서에 터미널별 복사·붙여넣기 명령으로 있다.** 이 절은 38D 모델 설명과 요약이다.
+**실물 세션 순서(팔로 R1–R5 자리 표시·비전 확인 → 7998 shadow → 명령 모드 → FastOnset → 옮기기, 12-08 probe·shadow 결과 포함)는 `docs/dual_fr3_cube_inflight_session_experi_step.md` 한 문서에 터미널별 복사·붙여넣기 명령으로 있다.** 이 절은 38D 모델 설명과 요약이다.
 
 노드는 actor 입력 크기를 보고 관측을 고른다. 37D 모델은 위 1~5절 그대로다. 38D 모델은 아래만 다르다.
 

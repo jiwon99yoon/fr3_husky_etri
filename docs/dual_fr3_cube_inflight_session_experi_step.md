@@ -1,55 +1,77 @@
-# 실물 세션: 큐브 pick-place 38D 모델(ft42 model_7998) — 그리퍼 grasp 폭 probe, shadow, 명령 모드
+# 실물 세션 2: 큐브 pick-place 38D 모델(ft42 model_7998) — 팔로 자리 표시·비전 확인, 명령 모드
 
-updated : 261208
+updated : 261208 (2차: 12-08 probe·shadow 결과 반영)
 
 **이 문서만 보고 한다.** 명령은 모두 그대로 복사해 붙여 넣으면 된다. `<...>` 같은 빈칸은 없다.
-- 터미널 이름(T1~T4)은 블록 위에 적혀 있다.
+- 터미널 이름(T1~T5)은 블록 위에 적혀 있다.
 - 블록 하나를 통째로 붙여 넣는다.
 - 시작(`start_policy`)과 정지(`stop_policy`)는 **따로** 붙여 넣는다.
-- 비전 노드(`/cube_tf`)를 띄우는 명령만 이 저장소에 없다. 11-09 세션과 같은 방법으로 띄운다.
+- 비전 노드(`/cube_tf`)를 띄우는 명령만 이 저장소에 없다. 12-08 세션과 같은 방법으로 띄운다.
 
-## 왜 하나
+## 12-08(1차)에 알게 된 것
 
-12-08 sim 후보 **ft42 model_7998**(38D in-flight 관측)을 실물에 처음 올린다. 같은 세션에서 그리퍼 probe를 먼저 해서 아래 세 가지를 본다.
+**그리퍼 probe** (오른손 UMI 팁, 큐브 50 mm, 30 N, 0.1 m/s, 중앙값 [최소–최대]):
 
-1. **grasp를 큐브에 막혔을 때 결과가 늦는 1 s는 노드 설정 탓인가.** 11-09에는 손가락이 큐브에 막혀 멈춘 뒤 결과까지 1.0–1.2 s, 빈손이면 0.10–0.26 s였다. 노드가 grasp 목표 폭을 0.0으로 보내서 생긴 대기라면, 목표 폭을 큐브 폭(0.047)으로 주면 줄어든다(1절 G0–G4).
-2. **오늘 그리퍼의 시작 지연(명령 → 손가락 움직임)이 0.3 s 밑으로 내려가는가.**
-   - 7998은 시작 0.05–0.2 s에 grasp를 보내고, 시작 지연이 지나 손이 큐브에 닿을 때 닫히도록 타이밍을 맞춘다. 11-09 실물 model_4000도 0.06 s에 보냈다.
-   - 그래서 시작 지연이 학습(0.42–0.9 s)보다 짧으면 손이 닿기 전에 닫힌다. sim(128 env) 성공 수는 시작 지연별로 0.3 s 123, 0.2 s 112, 0.1 s 17, 0 s 2다.
-   - 1절 probe 표의 `onset ms`로 본다. 0.3 s 밑이 나오면 예비 모델 FastOnset(4-B)도 시험한다. FastOnset은 0 s에서도 99, 0.1 s 119다.
-3. **7998이 실물에서 되는가, 놓기 전에 팔이 떠는가(3절).**
-   - sim 영상에서는 큐브를 목표에 내려놓은 뒤 손이 실제로 열릴 때까지 1.0–1.4 s 동안 쥔 채 기다리고, 그동안 팔이 조금씩 떤다.
-   - 기다리는 이유: 처음 보낸 grasp의 결과(위 1번의 1 s)가 와야 열기를 보낼 수 있고, 열기에도 시작 지연이 있다.
-   - 실물에서도 떠는지는 bag으로 남긴다. 5070의 sim 떨림 측정과 같은 방법으로 비교한다.
+| | 손가락 움직임 처음 보임 | grasp 결과 | 손가락 멈춤 → 결과 | 쥔 폭 |
+|---|---|---|---|---|
+| 11-09 | 0.68 s | 2.05 s | 1.0–1.2 s | 47.0 mm |
+| 12-08 G0–G3 (목표 폭 0.000–0.047) | 0.78–0.97 s [0.64–1.09] | 2.66–2.76 s | **1.43–1.51 s** [0.79–2.27] | **41.7 mm** |
+| 12-08 open | 0.92–1.00 s | 1.51–1.57 s | — | 76.4 mm |
 
-sim 결과(실물 배치 범위, 실측 그리퍼·비전 지연, 128 env, 결정적)
+- 손가락이 큐브에 막힌 뒤 결과까지의 대기(1.4–1.5 s)는 grasp 목표 폭·ε와 관계없다. 노드 설정으로 줄일 수 없으니 **4-A(목표 폭 0.047)는 없앴다.**
+- 시작 지연 최소가 0.3 s 이상이다. 7998이 약한 0.2 s 밑은 나오지 않았으니 **FastOnset은 3절에서 "먼저 닫힘"이 두 번 나올 때만** 한다.
+- 쥔 폭이 11-09보다 5 mm 좁다(UMI 팁이 더 휜다). 그래서 정책이 보는 손가락 관측은 손가락 하나당 3.3 mm 작아진다.
 
-| 모델 | 실측 | 느린 시작 0.9–1.5 s | 짧은 grasp 결과 0.1–0.3 s | 빠른 시작 0.2–0.42 s | 빠른 시작 0–0.2 s | 쥘 때 큐브 기울기 | 손가락-책상 접촉 |
-|---|---|---|---|---|---|---|---|
-| ft42 model_7998 (**1순위**) | 125 | 126 | 125 | 122 | 47 | 3° | 14 env, 최대 37 N |
-| FastOnset model_9997 (예비) | 128 | 120 | 128 | 125 | 119 | 10–16° | 62 env, 최대 97 N |
-| 이전 37D 모델 (11-13 model_5999, 실물 미시험, 비교용) | 112 | 59 | 108 | 68 | — | 5° | 93 env, 최대 106 N |
+**오늘 그리퍼로 sim을 다시 돌렸다** (5070, 128 env, 결정적, 실물 배치 범위, 실측 비전 지연·끊김):
+
+| 모델 | 학습 조건 | 오늘 시간(시작 지연 0.3–1.1 s, 막힌 grasp 결과 1.3–2.3 s) | 손가락 관측 −3.3 mm | 둘 다 | 둘 다, 손가락 −6 mm |
+|---|---|---|---|---|---|
+| ft42 model_7998 (**1순위**) | 125 | 127 | 123 | 126 | 127 |
+| ft43 model_7998 (참고) | 127 | — | — | 125 | — |
+| FastOnset model_9997 (예비) | 128 | — | — | 126 | — |
+
+→ 오늘 그리퍼에서도 7998을 그대로 쓴다. 재학습하지 않는다. 오늘 시간에서 sim은 큐브를 내려놓은 뒤 손이 열릴 때까지 **중앙 1.8 s** 쥔 채 기다린다(학습 조건 1.2 s).
+
+**shadow R1** (팔은 움직이지 않음):
+- 관측 배치·비전 나이(stamp 71 ms)는 정상이다. 정지 큐브의 흔들림은 x 표준편차 4.5 mm로 학습 잡음(1 cm) 안이다.
+- 그리퍼 이벤트가 없던 것은 정상이다. 정책은 큐브가 손끝에서 약 0.2 m 안으로 들어와야 닫기를 요청한다(실물 관측으로 확인). shadow에서는 팔이 다가가지 않아 큐브가 37 cm 떨어져 있었다.
+- **큐브가 R1 (0.50, −0.05)이 아니라 (0.569, 0.046)으로 보였다.** 놓은 자리가 틀렸는지 비전 보정이 틀렸는지 알 수 없다.
+  - +y는 로봇의 **왼팔 쪽**이다. 책상 건너편에서 로봇을 마주 보면 +y가 내 오른쪽이다.
+  - 그래서 이번에는 **팔 손끝으로 자리를 잡고**(1절), 그 자리에서 비전 pose를 잰다.
+- R4는 비전이 튀어서(같은 큐브가 6–10 cm씩 다른 곳, 기울기 21–55°) 시작하지 못했다.
+
+**카메라 TF** (5070에서 URDF와 대조):
+- 12-08에 준 static TF `mobile_base → base_link`(항등)는 맞다. husky URDF의 `base_link`(카메라 보정 `TF_base2cam.yaml`의 기준)와 jw_ws URDF의 `mobile_base`는 같은 자리다. 두 URDF 모두 팔 받침 `base`가 그 점에서 (0.345, 0, 0.26)에 있다. 12-08에 큐브 z가 0.396으로 맞게 나온 것도 이와 맞는다.
+- 로봇 PC의 커밋 안 된 `TF_base2cam.yaml`(translation x 약 +0.32 m)을 **그대로 쓴다.**
+  - 카메라 위치만 0.32 m 다르면 보이는 모든 점이 x로 0.32 m 옮겨진다.
+  - 저장소 값이었다면 12-08 R1 큐브가 x 약 0.25로 보였을 것이다. 책상 앞 모서리(x 0.40)보다 로봇 쪽, 즉 책상 밖이다. 그래서 저장소 값은 오늘 카메라 자리와 맞지 않는다.
+  - 남은 어긋남(x +6.9 cm, y +9.6 cm)은 1절에서 팔로 놓은 큐브로 잰다.
+
+## 이번 세션에서 볼 것
+
+1. **비전이 큐브 위치를 1.5 cm 안으로 맞게 내는가(1절).** 팔로 큐브를 R1–R5 자리에 가운데 맞춰 놓고, 비전 pose와 비교한다. 자리마다 테이프로 표시한다.
+2. **7998이 실물에서 되는가(3절).** sim에서는 시작 0.05–0.2 s에 grasp를 보내고(미리 닫기), 시작 지연 동안 손이 내려가 큐브에 닿을 때 닫힌다.
+3. **놓기 전에 쥔 채 기다리는 약 2 s 동안 팔이 떠는가(3절).** sim에서는 큐브가 책상에 닿은 채 쥐고 기다리는 동안 팔 행동이 step마다 25–28 % 뒤집힌다. TCP 흔들림은 약 0.8 mm다. 실물에서 같은지 bag으로 남긴다.
 
 ## 한눈에 보기
 
 | 순서 | 무엇 | T1 | 시간 |
 |---|---|---|---|
-| 0 | pull, 빌드, 시험, 모델 확인 | — | 10분 |
-| 1 | 그리퍼 probe G0–G4 (+ 선택 G5): 책상 위 grasp 자세에서 오른손만 열고 닫기 | 컨트롤러 + 그리퍼 | 35분 |
-| 2 | 7998 shadow (명령 안 나감): R1, R4 | pick-place launch, shadow | 10분 |
-| 3 | 7998 명령 모드: R1–R5 × 2회, 시도마다 bag | pick-place launch, 명령 | 50분 |
-| 4-A | (G1 결과가 짧을 때) 7998 + grasp 목표 폭 0.047: R1–R5 × 1회 | 그대로 | 20분 |
-| 4-B | (grasp 시작 지연 최소가 0.3 s 밑일 때) FastOnset: R1–R5 × 1회 | FastOnset launch | 25분 |
+| 0 | pull, 빌드, 시험, TF 변경 기록 | — | 10분 |
+| 1 | 팔로 R1–R5 자리 잡기 → 큐브 가운데 맞추기 → 비전 비교 → 테이프 표시, 마지막에 판정(`--report`) | pick-place launch (shadow) | 30분 |
+| 2 | 7998 shadow R1: 노드가 보는 큐브 위치 확인 | 그대로 | 5분 |
+| 3 | 7998 명령 모드: R1–R5 × 2회, 시도마다 bag | pick-place launch (명령) | 50분 |
+| 4 | (3절에서 "먼저 닫힘" 두 번일 때만) FastOnset: R1–R5 × 1회 | FastOnset launch | 25분 |
 | 5 | 5070으로 옮기기 | — | 10분 |
 
-**1절이 끝나면 4절 갈림길을 정한다.**
+**1절 판정(`--report` 마지막 줄)으로 다음을 정한다.**
 
-| 1절 결과 | 할 것 |
+| `--report` 마지막 줄 | 할 것 |
 |---|---|
-| ② G1 grasp `settle ms` ≤ 400 이고 ① G0 약 1000 | 3절 뒤 4-A |
-| ②–④가 ①과 비슷(약 1000) | 4-A 하지 않음(설정으로 못 줄임) |
-| ①–④ grasp `onset ms` 최소 < 300 | 3절 뒤 4-B. 3절에서 손이 큐브에 닿기 전에 닫히면 3절을 멈추고 바로 4-B |
-| ①–④ grasp `onset ms` 최소 ≥ 300 | 4-B 하지 않음 |
+| `RESULT ALL OK` | 2절 |
+| `RESULT CONSTANT OFFSET` (모든 자리에서 같은 방향·크기로 어긋남) | 2절. 노드가 보정값을 쓴다 |
+| `RESULT POSITION-DEPENDENT OFFSET` (자리마다 다르게 어긋남) | 카메라 보정(회전)이 틀렸다. **정책을 돌리지 않는다.** 1-5로 팔을 치우고 5절로 데이터만 옮긴다. 카메라를 다시 보정한 뒤 1절부터 다시 한다 |
+| 위 줄 앞에 `VISION UNSTABLE at R4` 같은 줄 | 그 자리는 비전이 흔들린다. 마커·조명을 고쳐 그 자리만 다시 재거나, 3절에서 그 쌍을 뺀다 |
 
 ## 시험 쌍 (큐브 → 목표, 모두 학습 범위 안, 목표와 10 cm 이상)
 
@@ -61,8 +83,9 @@ sim 결과(실물 배치 범위, 실측 그리퍼·비전 지연, 128 env, 결�
 | R4 | 0.53, 0.04 | [0.53, −0.25] | 29 cm |
 | R5 | 0.46, −0.06 | [0.46, −0.45] | 39 cm |
 
-- 학습 범위: 큐브 x 0.44–0.56, y −0.14–0.06 (노드가 ±1 cm까지 받음), 목표 x 0.44–0.56, y −0.47–−0.21. 노드가 38D 모델을 읽으면 이 범위로 검사한다(`trained_region: auto`).
-- 큐브는 세워서(50 × 50 mm 면이 바닥) yaw 0°(면이 base x축과 평행)로 놓는다. 학습은 yaw ±45°까지 했다.
+- base 원점은 두 팔 받침 사이 가운데다. +x는 책상 쪽(앞), **+y는 왼팔 쪽**이다. 오른팔 받침은 y −0.215에 있다.
+- 학습 범위: 큐브 x 0.44–0.56, y −0.14–0.06 (노드가 ±1 cm까지 받음), 목표 x 0.44–0.56, y −0.47–−0.21.
+- 큐브는 세워서(50 × 50 mm 면이 바닥) 놓는다. 면이 base x축과 평행(yaw 0°)이다. 1절에서 팔로 맞추면 저절로 그렇게 된다.
 - 책상: 캐비닛 75 cm 책상, 앞 모서리 base x 0.40, 윗면 base z 0.345.
 
 ---
@@ -71,10 +94,11 @@ sim 결과(실물 배치 범위, 실측 그리퍼·비전 지연, 128 env, 결�
 
 | 터미널 | 하는 일 |
 |---|---|
-| T1 | 1절: 컨트롤러 + 그리퍼 서버. 2절부터: pick-place launch(컨트롤러 + 정책 노드) |
-| T2 | 짧은 명령: 자세 이동, 그리퍼 열기, 목표, 시작·정지, 확인 |
-| T3 | 1절: probe(시험마다 새로). 3절부터: bag(시도마다 새로) |
-| T4 | 비전 노드(`/cube_tf`), 2절부터 |
+| T1 | pick-place launch (컨트롤러 + 그리퍼 + MoveIt + 정책 노드). 1–2절은 shadow, 3절부터 명령 |
+| T2 | 짧은 명령: 자세 이동, 그리퍼, 비전 확인, 목표, 시작·정지 |
+| T3 | 3절: bag(시도마다 새로) |
+| T4 | 비전 노드(`/cube_tf`) |
+| T5 | (12-08처럼 필요할 때만) `mobile_base → base_link` static TF |
 
 **모든 터미널 공통 (터미널을 열 때마다 한 번)**
 
@@ -84,7 +108,7 @@ source ~/jw_ws/install/setup.bash
 cd ~/jw_ws/src/fr3_husky
 ```
 
-**명령 모드 시도 하나의 흐름:** T2 ready·열기 → 큐브 세우기 → T3 bag → T2 목표·시작 → (14 s 안에 끝남) T1에 `Session result appended to ...` → T3 Ctrl+C → 기록 표.
+**명령 모드 시도 하나의 흐름:** T2 ready·열기 → 큐브를 테이프 자리에 → T3 bag → T2 목표·시작 → (14 s 안에 끝남) T1에 `Session result appended to ...` → T3 Ctrl+C → 기록 표.
 
 정책을 중간에 멈출 때 (T2):
 ```bash
@@ -100,208 +124,92 @@ cd ~/jw_ws/src/fr3_husky
 git status --short | grep -v '^??'
 git pull
 ```
-- 첫 명령은 아무것도 출력하지 않아야 한다(로컬 변경 없음).
+- 첫 명령은 아무것도 출력하지 않거나, 12-08의 `M fr3_husky_description/config/TF_base2cam.yaml` 한 줄만 출력해야 한다.
 - `M` 줄이 나왔거나 pull이 `Your local changes ... would be overwritten`으로 멈추면, 아래를 쓴다.
   ```bash
   git stash && git pull && git stash pop
   ```
-- pull 출력에 `pickplace_cube_core.py`, `dual_fr3_pick_place_cube_inflight_tight15_ft42_model7998.npz`, `dual_fr3_cube_inflight_session_experi_step.md`가 보여야 한다.
+- pull 출력에 `cube_pose_check.py`, `dual_fr3_cube_inflight_session_experi_step.md`가 보여야 한다.
 
 ```bash
 cd ~/jw_ws && colcon build --symlink-install --packages-select fr3_husky_nn_policy && source install/setup.bash
 cd ~/jw_ws/src/fr3_husky
-python3 -m pytest -q fr3_husky_nn_policy/test/test_pickplace_cube_core.py
+python3 -m pytest -q fr3_husky_nn_policy/test/test_pickplace_cube_core.py fr3_husky_nn_policy/test/test_cube_pose_check.py
 ls fr3_husky_nn_policy/models/ | grep inflight
-ros2 pkg executables fr3_husky_nn_policy | grep gripper_latency_probe
+ros2 pkg executables fr3_husky_nn_policy | grep cube_pose_check
 df -h ~
 ```
 → `Finished <<< fr3_husky_nn_policy`
 
-→ `10 passed`
+→ `15 passed`
 
 → 모델 네 줄: `dual_fr3_pick_place_cube_inflight_fastonset_model9997.npz`, `...fastonset_model9997.yaml`, `...tight15_ft42_model7998.npz`, `...tight15_ft42_model7998.yaml`
 
-→ `fr3_husky_nn_policy gripper_latency_probe`
+→ `fr3_husky_nn_policy cube_pose_check`
+
+카메라 보정 파일 기록 (오늘 쓰는 값을 5070으로 보낸다):
+```bash
+cd ~/jw_ws/src/fr3_husky
+mkdir -p data/cube_pose_check
+rm -f data/cube_pose_check/object_position_offset_m.txt
+cp fr3_husky_description/config/TF_base2cam.yaml data/cube_pose_check/TF_base2cam_used_$(date +%Y%m%d).yaml
+git diff fr3_husky_description/config/TF_base2cam.yaml > data/cube_pose_check/TF_base2cam_local_$(date +%Y%m%d).diff
+git diff --quiet fr3_husky_description/config/TF_base2cam.yaml && echo "TF: repo version" || echo "TF: LOCAL CHANGE"
+```
+→ `TF: LOCAL CHANGE` (12-08과 같은 로컬 값)
+- `TF: repo version`이 나오면 12-08의 로컬 수정이 없어진 것이다. 그대로 1절을 하면 큐브가 로봇 쪽으로 약 30 cm 당겨져 보이고, `--report`가 큰 보정값을 낸다. 그 경우 1절 R1 비전 블록까지만 하고 5070에 알린다.
 
 - [ ] 남은 공간 10 GB 이상 (bag 시도 하나 약 20 s, 수십 MB)
-- [ ] 오른손 손끝이 **UMI 팁**이다(11-09와 같음)
+- [ ] 오른손 손끝이 **UMI 팁**이다. 12-08에 쥔 폭이 11-09보다 5 mm 좁았다. 팁이 휘었거나 헐거우면 사진을 찍어 둔다
 - [ ] 책상이 pick-place 배치 그대로다: 캐비닛 75 cm 책상, 수납장 치움, 앞 모서리 base x 0.40, 윗면 base z 0.345
-- [ ] 11-09 큐브(50 × 50 × 100 mm, 90 g)와 비전 마커
+- [ ] 큐브(50 × 50 × 100 mm, 90 g)와 비전 마커
+- [ ] 테이프(마스킹 테이프)와 펜: 1절에서 R1–R5 자리를 책상에 표시한다
 - [ ] 비상정지
 
-## 1. 그리퍼 probe (35분)
+## 1. 팔로 자리 표시 + 비전 확인 (30분)
 
-팔은 처음에 책상 위 grasp 자세로 옮긴 뒤 움직이지 않는다. 오른손 그리퍼만 열고 닫는다.
+자리마다 팔이 손끝을 그 자리 위에 내린다. 열린 손가락 사이에 큐브를 세우고, 그리퍼로 한 번 쥐었다 놓아 가운데에 맞춘다(손가락이 닫히며 큐브를 손가락 사이 가운데로 민다). 팔을 치운 뒤 비전 pose를 그 자리와 비교한다.
 
-### 1-1. 컨트롤러 + 그리퍼 서버
+### 1-1. launch, 비전
 
 T1:
 ```bash
-ros2 launch fr3_husky_controller fr3_action_controller.launch.py robot_side:=dual load_gripper:=true command_interface:=effort
+ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=true launch_move_group:=true \
+  goal_xy_m:="[0.50, -0.34]" \
+  model_path:=$PWD/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_inflight_tight15_ft42_model7998.npz
 ```
-- launch 로그에 `[left_franka_gripper]: Connected to gripper`와 `[right_franka_gripper]: Connected to gripper`가 나와야 한다.
+- `Loaded .../dual_fr3_pick_place_cube_inflight_tight15_ft42_model7998.npz (38->8 tanh, in-flight obs, real region, source 21cbff07b2e7...)`
+- `mode=SHADOW`
+- launch 로그에 `[right_franka_gripper]: Connected to gripper`
 
-T2 (그리퍼 action이 떴는지):
+T4: 비전 노드(`/cube_tf`)를 12-08처럼 띄운다.
+
+T5 (12-08처럼 `mobile_base → base_link` static TF가 필요할 때만):
 ```bash
-ros2 action list | grep right_franka_gripper
+ros2 run tf2_ros static_transform_publisher --frame-id mobile_base --child-frame-id base_link
 ```
-→ 네 줄: `/right_franka_gripper/grasp`, `/right_franka_gripper/gripper_action`, `/right_franka_gripper/homing`, `/right_franka_gripper/move`
 
-### 1-2. R0 → 책상 위 grasp 자세 (W1 → W2 → W3, 한 블록씩)
+T2:
+```bash
+ros2 topic hz /cube_tf
+```
+→ 꾸준히 나오면 Ctrl+C
+
+### 1-2. R0 → W1, 그리퍼 열기
 
 | 자세 | 오른손 TCP (base x, y, z) | 뜻 |
 |---|---|---|
-| R0 | 0.307, −0.215, 0.413 | 책상 앞(앞 모서리 x 0.40 바깥). 학습 ready 자세와 같다 |
-| W1 | 0.307, −0.215, 0.500 | R0에서 위로 9 cm |
-| W2 | 0.470, −0.215, 0.495 | 책상 위로 앞으로, 책상 윗면에서 15 cm |
-| W3 | 0.470, −0.215, 0.395 | 아래로 10 cm. 책상 윗면에서 5 cm = 선 큐브 중심 높이 |
+| R0 | 0.307, −0.215, 0.413 | 학습 ready 자세. 책상 앞(앞 모서리 x 0.40 바깥) |
+| W1 | 0.307, −0.215, 0.500 | R0에서 위로 9 cm. 비전 잴 때 팔을 여기 둔다 |
+| Rn 위 | 큐브 자리 x, y, 0.495 | 큐브 자리 위, 손끝이 책상 윗면에서 15 cm |
+| Rn 아래 | 큐브 자리 x, y, 0.395 | 손끝 = 선 큐브 중심 높이(책상에서 5 cm) |
 
-- 손 방향(손이 아래, 손가락은 base y로 닫힘)은 R0 그대로다. j2·j4·j6만 바뀐다. 왼팔은 R0 그대로다.
-- `move_to_joint`는 MoveIt으로 경로를 계획한다(속도 0.1배). MoveIt은 책상을 모르므로 자세마다 블록을 따로 보내고, 손이 책상 쪽으로 내려가면 비상정지한다.
+- 손 방향(손이 아래, 손가락은 base y로 닫힘)은 R0과 같다. 왼팔은 R0 그대로다.
+- `move_to_joint`는 MoveIt으로 경로를 계획한다(속도 0.1배). MoveIt은 책상을 모른다. 자세마다 블록을 따로 보내고, 손이 책상 쪽으로 내려가면 비상정지한다. 위 자세 사이 이동에서 손끝은 0.495 아래로 내려가지 않는다(관절 직선 보간으로 계산).
 
-T2 (R0):
+T2 (R0, ready):
 ```bash
-ros2 run fr3_husky_task_manager move_to_joint \
-  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
-  --right-target-positions 0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854
-```
-
-T2 (W1: 위로):
-```bash
-ros2 run fr3_husky_task_manager move_to_joint \
-  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
-  --right-target-positions 0.5236 -0.7021 0.0 -2.0737 0.0 1.3716 0.7854
-```
-
-T2 (W2: 책상 위로):
-```bash
-ros2 run fr3_husky_task_manager move_to_joint \
-  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
-  --right-target-positions 0.5236 -0.2309 0.0 -1.7031 0.0 1.4722 0.7854
-```
-
-T2 (W3: 쥐는 높이로):
-```bash
-ros2 run fr3_husky_task_manager move_to_joint \
-  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
-  --right-target-positions 0.5236 -0.2868 0.0 -2.0183 0.0 1.7316 0.7854
-```
-- W3에서 손가락 끝이 책상에 닿지 않고 떠 있어야 한다. 닿았거나 1 cm보다 가까우면 W2 블록으로 올려 책상 높이를 확인한다.
-
-### 1-3. 오른손 열기, 큐브 넣기, 쥔 폭 확인 (한 번)
-
-T2:
-```bash
-ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
-```
-→ `Goal finished with status: SUCCEEDED`
-
-T2:
-```bash
-ros2 topic echo /right_franka_gripper/joint_states --once
-```
-→ `position`의 두 값이 약 0.0375–0.0378 (다 연 폭 75–75.5 mm)
-
-큐브를 책상 위에 세워, 열린 손가락 사이로 **x 방향(로봇 쪽 또는 먼 쪽)에서 밀어 넣는다.** 큐브 면을 손가락 패드와 평행하게, 두 패드 사이 가운데에 둔다(큐브 중심 base 0.47, −0.215). 넣은 뒤 손을 뗀다.
-
-T2:
-```bash
-ros2 action send_goal /right_franka_gripper/grasp franka_msgs/action/Grasp "{width: 0.0, speed: 0.1, force: 30.0, epsilon: {inner: 0.08, outer: 0.08}}"
-```
-→ `Goal finished with status: SUCCEEDED`
-
-T2:
-```bash
-ros2 topic echo /right_franka_gripper/joint_states --once
-```
-→ `position` 두 값이 **0.0233–0.0239** (쥔 폭 46.6–47.8 mm, 11-09는 0.0235). 이 범위 밖이면 ②–④·⑥은 하지 않고 ①·⑤만 한다.
-
-T2 (다시 열기):
-```bash
-ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
-```
-
-### 1-4. probe (시험마다 1분)
-
-- 각 시험은 열기 → (grasp → 1 s → 열기 → 1 s) × 회수다. 열려도(75 mm) 큐브(50 mm)는 서 있으니 시험 동안 손대지 않는다.
-- 질문 `right gripper will open/close 10 x 1 times. Fingers clear (nothing between them unless intended)? [y/N]`에 큐브가 가운데 서 있고 손이 떨어져 있으면 `y`.
-- 끝나면 표가 나온다. **grasp 줄과 open 줄**의 `onset ms`, grasp 줄의 `result ms`, `settle ms`(폭이 마지막으로 바뀐 때 → 결과), `end width mm`를 기록 표에 적는다.
-- 시험 사이에 큐브가 쓰러졌거나 한쪽 패드에 붙어 있으면 다시 가운데에 세운다.
-
-T3 (① G0: 지금 노드 설정, 목표 0.000 ε 0.080):
-```bash
-DAY=$(date +%Y%m%d)
-ros2 run fr3_husky_nn_policy gripper_latency_probe --side right --cycles 10 --speeds 0.1 --force 30 \
-  --grasp-width 0.0 --epsilon 0.08 --open-width 0.08 \
-  --out ~/jw_ws/src/fr3_husky/data/gripper_latency/${DAY}_G0_w000_e080
-```
-→ grasp 줄 10개 모두 `success True`, 약 1900–2300 ms, `width 75.x -> 47.x mm`. 표의 grasp `settle ms` 약 1000–1200 (11-09와 같으면)
-
-T3 (② G1: 목표 = 큐브 폭, 0.047 ε 0.010):
-```bash
-DAY=$(date +%Y%m%d)
-ros2 run fr3_husky_nn_policy gripper_latency_probe --side right --cycles 10 --speeds 0.1 --force 30 \
-  --grasp-width 0.047 --epsilon 0.01 --open-width 0.08 \
-  --out ~/jw_ws/src/fr3_husky/data/gripper_latency/${DAY}_G1_w047_e010
-```
-→ grasp 줄 10개 모두 `success True`, `width 75.x -> 47.x mm`. 가설이 맞으면 grasp `settle ms`가 약 100–300으로 줄고 `result ms`가 약 1000 ms 짧아진다.
-
-T3 (③ G2: 차이 7 mm, 목표 0.040 ε 0.010):
-```bash
-DAY=$(date +%Y%m%d)
-ros2 run fr3_husky_nn_policy gripper_latency_probe --side right --cycles 10 --speeds 0.1 --force 30 \
-  --grasp-width 0.040 --epsilon 0.01 --open-width 0.08 \
-  --out ~/jw_ws/src/fr3_husky/data/gripper_latency/${DAY}_G2_w040_e010
-```
-
-T3 (④ G3: 차이 27 mm, 목표 0.020 ε 0.030):
-```bash
-DAY=$(date +%Y%m%d)
-ros2 run fr3_husky_nn_policy gripper_latency_probe --side right --cycles 10 --speeds 0.1 --force 30 \
-  --grasp-width 0.020 --epsilon 0.03 --open-width 0.08 \
-  --out ~/jw_ws/src/fr3_husky/data/gripper_latency/${DAY}_G3_w020_e030
-```
-
-⑤ G4 빈손: **큐브를 손가락 사이에서 x 방향으로 빼내 책상 밖에 둔다.**
-
-T3:
-```bash
-DAY=$(date +%Y%m%d)
-ros2 run fr3_husky_nn_policy gripper_latency_probe --side right --cycles 5 --speeds 0.1 --force 30 \
-  --grasp-width 0.0 --epsilon 0.08 --open-width 0.08 \
-  --out ~/jw_ws/src/fr3_husky/data/gripper_latency/${DAY}_G4_empty_w000_e080
-```
-→ grasp 줄 5개 `success True`, `width 75.x -> 0.x mm`, grasp `settle ms` 약 100–300 (11-08과 같으면)
-
-⑥ G5 (선택, ②–④에서 settle이 줄었을 때만): 큐브를 1-3처럼 다시 손가락 사이에 세운다.
-
-T3:
-```bash
-DAY=$(date +%Y%m%d)
-ros2 run fr3_husky_nn_policy gripper_latency_probe --side right --cycles 10 --speeds 0.1 --force 60 \
-  --grasp-width 0.047 --epsilon 0.01 --open-width 0.08 \
-  --out ~/jw_ws/src/fr3_husky/data/gripper_latency/${DAY}_G5_w047_e010_f60
-```
-
-probe 중간에 멈출 때: T3에서 **Ctrl+C**. 손가락이 닫힌 채 멈췄으면 T2에서:
-```bash
-ros2 service call /right_franka_gripper/stop std_srvs/srv/Trigger {}
-ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
-```
-
-### 1-5. 끝: 열고, 큐브 빼고, R0으로
-
-T2 (열기):
-```bash
-ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
-```
-큐브가 손가락 사이에 있으면 x 방향으로 빼낸다.
-
-T2 (W2):
-```bash
-ros2 run fr3_husky_task_manager move_to_joint \
-  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
-  --right-target-positions 0.5236 -0.2309 0.0 -1.7031 0.0 1.4722 0.7854
+ros2 run fr3_husky_task_manager move_to_joint
 ```
 
 T2 (W1):
@@ -311,62 +219,268 @@ ros2 run fr3_husky_task_manager move_to_joint \
   --right-target-positions 0.5236 -0.7021 0.0 -2.0737 0.0 1.3716 0.7854
 ```
 
-T2 (R0):
+T2 (열기):
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ `Goal finished with status: SUCCEEDED`
+
+### 1-3. 자리 하나의 순서 (R1부터 R5까지 같다)
+
+1. 큐브를 책상에서 치운다(손에 든다).
+2. T2 **Rn 위** 블록.
+3. T2 **Rn 아래** 블록. 손끝이 책상에 닿지 않고 떠 있어야 한다.
+4. 큐브를 세워 열린 손가락 사이로 **x 방향(로봇 쪽 또는 먼 쪽)에서 밀어 넣는다.** 큐브 면을 손가락 패드와 평행하게 두고, x로는 패드 가운데에 맞춘다. 넣은 뒤 손을 뗀다.
+5. T2 **쥐었다 놓기** 블록. 손가락이 닫히며 큐브를 y로 가운데에 맞추고, 다시 연다.
+6. T2 **Rn 위 → W1** 블록. 큐브는 그 자리에 서 있어야 한다. 쓰러졌으면 4로 돌아간다.
+7. T2 **Rn 비전** 블록(10 s, 큐브를 건드리지 않는다).
+8. 큐브 밑면 모서리 두 곳(대각선)에 ㄱ자로 테이프를 붙이고 `Rn`이라 쓴다. 3절에서는 이 테이프에 맞춰 큐브를 놓는다.
+
+T2 (쥐었다 놓기, 모든 자리 공통):
+```bash
+ros2 action send_goal /right_franka_gripper/grasp franka_msgs/action/Grasp "{width: 0.0, speed: 0.1, force: 30.0, epsilon: {inner: 0.08, outer: 0.08}}"
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ `Goal finished with status: SUCCEEDED` 두 번
+
+**비전 블록의 기대 출력** (모든 자리 공통):
+```
+== R1: 2xx poses
+  TF base <- (비전 프레임): xyz [...], quat xyzw [...]
+  x    mean +0.5xxx ...
+OK   noise: xy std x.x mm (<= 5), xy range xx mm (<= 30), max jump x.x cm
+OK   tilt: mean x.x, max x.x deg (<= 10 ...)
+OK   dropouts: 0 gaps > 0.2 s, longest xx ms, rate xx.x Hz
+OK   vs expected: dx +x.x, dy +x.x, dz +x.x cm (|dxy| x.x <= 1.5, |dz| <= 1.5)
+OK   yaw vs expected: +x.x deg (<= 5, folded to +-45)
+saved .../data/cube_pose_check/2026xxxx/R1_xxxxxx.csv (+ a line in summary.csv)
+```
+- `FAIL`이 있어도 다음 자리로 넘어간다. 판정은 1-4에서 한 번에 한다.
+- `FAIL NO POSES`면 비전 노드·마커를 본다. `poses skipped: no TF base <- ...`면 T5 블록을 띄우고 그 자리의 비전 블록만 다시 한다.
+- TF 줄(`TF base <- 프레임: xyz ...`)의 프레임 이름과 xyz를 적어 둔다.
+  - 프레임이 `base_link`면 xyz가 약 [-0.345, 0.0, -0.26]이어야 한다(팔 받침에서 본 Husky 본체 기준점).
+  - `pose already in base`면 비전 노드가 base pose를 직접 낸 것이다.
+
+**R1** (0.50, −0.05)
+
+T2 (R1 위):
 ```bash
 ros2 run fr3_husky_task_manager move_to_joint \
   --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
-  --right-target-positions 0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854
+  --right-target-positions 0.8423 -0.0495 0.0 -1.5035 0.0 1.4540 1.1041
 ```
-그 다음 **T1 Ctrl+C**.
 
-### 1-6. 기록 표 (probe)
-
-| 시험 | 성공 / 회수 | grasp onset ms (중앙 [최소–최대]) | open onset ms (중앙 [최소–최대]) | grasp result ms | grasp settle ms | end width mm |
-|---|---|---|---|---|---|---|
-| ① G0 목표 0.000 ε 0.080 | / 10 | | | | | |
-| ② G1 목표 0.047 ε 0.010 | / 10 | | | | | |
-| ③ G2 목표 0.040 ε 0.010 | / 10 | | | | | |
-| ④ G3 목표 0.020 ε 0.030 | / 10 | | | | | |
-| ⑤ G4 빈손 | / 5 | | | | | |
-| ⑥ G5 60 N (선택) | / 10 | | | | | |
-
-이 표로 **4절 갈림길**(한눈에 보기 아래 표)을 정한다.
-
-## 2. 7998 shadow (10분, 팔·그리퍼 명령 안 나감)
-
-T1:
+T2 (R1 아래):
 ```bash
-ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=true launch_move_group:=true \
-  goal_xy_m:="[0.50, -0.34]" \
-  model_path:=$PWD/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_inflight_tight15_ft42_model7998.npz
+ros2 run fr3_husky_task_manager move_to_joint \
+  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
+  --right-target-positions 0.8423 -0.1127 0.0 -1.8362 0.0 1.7235 1.1041
 ```
-기대 출력:
-- `Loaded .../dual_fr3_pick_place_cube_inflight_tight15_ft42_model7998.npz (38->8 tanh, in-flight obs, real region, source 21cbff07b2e7...)`
-- `mode=SHADOW`
-- RViz의 `~/range_markers`(학습 영역)가 실물 배치 범위(큐브 x 0.44–0.56, y −0.14–0.06)로 보인다.
 
-T4: 비전 노드(`/cube_tf`)를 11-09처럼 띄운다. 그 다음 T2에서 확인한다.
+큐브 넣기 → T2 쥐었다 놓기 블록.
+
+T2 (R1 위 → W1):
+```bash
+ros2 run fr3_husky_task_manager move_to_joint \
+  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
+  --right-target-positions 0.8423 -0.0495 0.0 -1.5035 0.0 1.4540 1.1041
+ros2 run fr3_husky_task_manager move_to_joint \
+  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
+  --right-target-positions 0.5236 -0.7021 0.0 -2.0737 0.0 1.3716 0.7854
+```
+
+T2 (R1 비전):
+```bash
+ros2 run fr3_husky_nn_policy cube_pose_check --seconds 10 --expect 0.50 -0.05 0.395 --expect-yaw 0 --label R1
+```
+
+테이프 `R1`.
+
+**R2** (0.47, 0.00)
+
+T2 (R2 위):
+```bash
+ros2 run fr3_husky_task_manager move_to_joint \
+  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
+  --right-target-positions 0.9526 -0.0818 0.0 -1.5411 0.0 1.4593 1.2144
+```
+
+T2 (R2 아래):
+```bash
+ros2 run fr3_husky_task_manager move_to_joint \
+  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
+  --right-target-positions 0.9526 -0.1428 0.0 -1.8695 0.0 1.7267 1.2144
+```
+
+큐브 넣기 → T2 쥐었다 놓기 블록.
+
+T2 (R2 위 → W1):
+```bash
+ros2 run fr3_husky_task_manager move_to_joint \
+  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
+  --right-target-positions 0.9526 -0.0818 0.0 -1.5411 0.0 1.4593 1.2144
+ros2 run fr3_husky_task_manager move_to_joint \
+  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
+  --right-target-positions 0.5236 -0.7021 0.0 -2.0737 0.0 1.3716 0.7854
+```
+
+T2 (R2 비전):
+```bash
+ros2 run fr3_husky_nn_policy cube_pose_check --seconds 10 --expect 0.47 0.00 0.395 --expect-yaw 0 --label R2
+```
+
+테이프 `R2`.
+
+**R3** (0.50, −0.10)
+
+T2 (R3 위):
+```bash
+ros2 run fr3_husky_task_manager move_to_joint \
+  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
+  --right-target-positions 0.7497 -0.0943 0.0 -1.5554 0.0 1.4611 1.0115
+```
+
+T2 (R3 아래):
+```bash
+ros2 run fr3_husky_task_manager move_to_joint \
+  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
+  --right-target-positions 0.7497 -0.1545 0.0 -1.8823 0.0 1.7277 1.0115
+```
+
+큐브 넣기 → T2 쥐었다 놓기 블록.
+
+T2 (R3 위 → W1):
+```bash
+ros2 run fr3_husky_task_manager move_to_joint \
+  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
+  --right-target-positions 0.7497 -0.0943 0.0 -1.5554 0.0 1.4611 1.0115
+ros2 run fr3_husky_task_manager move_to_joint \
+  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
+  --right-target-positions 0.5236 -0.7021 0.0 -2.0737 0.0 1.3716 0.7854
+```
+
+T2 (R3 비전):
+```bash
+ros2 run fr3_husky_nn_policy cube_pose_check --seconds 10 --expect 0.50 -0.10 0.395 --expect-yaw 0 --label R3
+```
+
+테이프 `R3`.
+
+**R4** (0.53, 0.04) — 12-08에 비전이 튄 자리
+
+T2 (R4 위):
+```bash
+ros2 run fr3_husky_task_manager move_to_joint \
+  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
+  --right-target-positions 0.9720 0.1781 0.0 -1.2125 0.0 1.3905 1.2338
+```
+
+T2 (R4 아래):
+```bash
+ros2 run fr3_husky_task_manager move_to_joint \
+  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
+  --right-target-positions 0.9720 0.0859 0.0 -1.5980 0.0 1.6839 1.2338
+```
+
+큐브 넣기 → T2 쥐었다 놓기 블록.
+
+T2 (R4 위 → W1):
+```bash
+ros2 run fr3_husky_task_manager move_to_joint \
+  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
+  --right-target-positions 0.9720 0.1781 0.0 -1.2125 0.0 1.3905 1.2338
+ros2 run fr3_husky_task_manager move_to_joint \
+  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
+  --right-target-positions 0.5236 -0.7021 0.0 -2.0737 0.0 1.3716 0.7854
+```
+
+T2 (R4 비전):
+```bash
+ros2 run fr3_husky_nn_policy cube_pose_check --seconds 10 --expect 0.53 0.04 0.395 --expect-yaw 0 --label R4
+```
+
+테이프 `R4`.
+
+**R5** (0.46, −0.06)
+
+T2 (R5 위):
+```bash
+ros2 run fr3_husky_task_manager move_to_joint \
+  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
+  --right-target-positions 0.8486 -0.1829 0.0 -1.6531 0.0 1.4702 1.1104
+```
+
+T2 (R5 아래):
+```bash
+ros2 run fr3_husky_task_manager move_to_joint \
+  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
+  --right-target-positions 0.8486 -0.2396 0.0 -1.9715 0.0 1.7319 1.1104
+```
+
+큐브 넣기 → T2 쥐었다 놓기 블록.
+
+T2 (R5 위 → W1):
+```bash
+ros2 run fr3_husky_task_manager move_to_joint \
+  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
+  --right-target-positions 0.8486 -0.1829 0.0 -1.6531 0.0 1.4702 1.1104
+ros2 run fr3_husky_task_manager move_to_joint \
+  --left-target-positions -0.5236 -0.7854 0.0 -2.3562 0.0 1.5708 0.7854 \
+  --right-target-positions 0.5236 -0.7021 0.0 -2.0737 0.0 1.3716 0.7854
+```
+
+T2 (R5 비전):
+```bash
+ros2 run fr3_husky_nn_policy cube_pose_check --seconds 10 --expect 0.46 -0.06 0.395 --expect-yaw 0 --label R5
+```
+
+테이프 `R5`.
+
+### 1-4. 판정
 
 T2:
 ```bash
-ros2 topic hz /cube_tf
+ros2 run fr3_husky_nn_policy cube_pose_check --report
 ```
-→ 꾸준히 나오면 Ctrl+C
+기대 출력:
+```
+label   dx    dy    dz cm | noise tilt gaps yaw | offset applied
+R1      +x.x  +x.x  +x.x | ok ok ok ok | 0.0000 0.0000 0.0000
+...
+mean offset dx ..., dy ..., dz ... cm; largest |dxy| x.x cm; spread around the mean x.x cm
+RESULT ...
+wrote [..., ..., ...] to .../data/cube_pose_check/object_position_offset_m.txt
+```
+- 마지막 `RESULT` 줄로 한눈에 보기 아래의 판정 표를 따른다.
+- `RESULT ALL OK`, `RESULT CONSTANT OFFSET`이면 노드가 쓸 보정값이 `object_position_offset_m.txt`에 적힌다(ALL OK면 `[0.000, 0.000, 0.000]`). 2·3절은 이 파일을 읽는다.
+- `RESULT POSITION-DEPENDENT OFFSET`이면 이 파일을 지운다. 그러면 3절 launch가 실패해 정책이 돌지 않는다.
+- 같은 자리를 다시 재면(같은 `--label`) 마지막 것만 쓴다. 다시 잰 뒤 이 블록을 다시 붙여 넣는다.
+
+### 1-5. 팔을 ready로
 
 T2:
 ```bash
 ros2 run fr3_husky_task_manager move_to_joint
+```
+
+## 2. 7998 shadow R1 (5분, 팔·그리퍼 명령 안 나감)
+
+노드가 보정값을 쓰는지, 노드가 보는 큐브 위치가 R1인지 본다.
+
+T2 (보정값을 노드에 넣기):
+```bash
+OFS=$(cat ~/jw_ws/src/fr3_husky/data/cube_pose_check/object_position_offset_m.txt) && echo "offset $OFS" && \
+  ros2 param set /ppo_pickplace_cube_policy_node object_position_offset_m "$OFS"
+```
+→ `offset [...]`(1-4 `wrote` 줄과 같은 값), `Set parameter successful`
+
+T2 (ready, 열기):
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
 ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
 ```
-- `move_to_joint` 기본값이 학습 ready 자세다(오른팔 0.5236 −0.7854 0 −2.3562 0 1.5708 0.7854).
 
-큐브를 **R1 (x 0.50, y −0.05)**에 세운다.
-
-T2:
-```bash
-ros2 topic echo /cube_tf --once
-```
-→ 세운 큐브면 base z ≈ 0.395. 0.445 근처면 큐브 중심이 아니라 마커 윗면 pose를 내는 것이다(비전을 고치거나 T1을 `object_position_offset_m:="[0.0, 0.0, -0.05]"`를 붙여 다시 띄운다).
+큐브를 **R1 테이프**에 세운다.
 
 T2 (R1 shadow 시작):
 ```bash
@@ -379,38 +493,34 @@ ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trig
 
 T2 (확인):
 ```bash
-cd ~/jw_ws/src/fr3_husky/data/dual_fr3_pick_place_cube && D=$(ls -t | head -n 1) && echo $D
-head -n 3 $D/gripper_events.csv
-python3 -c "import csv; r=next(csv.DictReader(open('$D/trace.csv'))); print({k: round(float(r[k]), 4) for k in r if k.startswith('obs_') and 28 <= int(k[4:]) <= 37})"
+cd ~/jw_ws/src/fr3_husky/data/dual_fr3_pick_place_cube && D=$(ls -td 2*/ | head -n 1) && echo $D
+python3 -c "import csv; r=next(csv.DictReader(open('$D/trace.csv'))); print('cube', [round(float(r[f'obs_{i}']), 3) for i in (15, 16, 17)], 'obs35-37', [round(float(r[f'obs_{i}']), 3) for i in (35, 36, 37)])"
 cd ~/jw_ws/src/fr3_husky
 ```
-→ `gripper_events.csv` 첫 이벤트가 시작 0.05–0.2 s 근처의 `would_send` `grasp`(sim과 같은 미리 닫기)
+→ `cube [0.50, -0.05, 0.395]`에서 각 1.5 cm 안, `obs35-37 [1.0, 0.0, 0.0]`
 
-→ 첫 행 `obs_28`–`obs_34`는 0 근처, `obs_35` = 1.0, `obs_36` = 0.0, `obs_37` = 0.0
-
-- shadow에서는 팔이 움직이지 않는다. 그래서 2번째 tick부터 `obs_28`–`obs_34`(보낸 목표 − q)가 0.1·행동 크기로 남는다. sim과 다른 것이 정상이고, shadow에서는 처음 1–3 tick의 행동 방향(큐브 쪽인지)만 본다.
-- shadow는 그리퍼 goal을 보내지 않고 바로 끝난 것으로 친다. 그래서 `obs_36`, `obs_37`은 계속 0이다.
-
-큐브를 **R4 (x 0.53, y 0.04)**에 세운다. 학습 범위의 y 끝(0.06) 근처라 노드가 받는지 본다.
-
-T2 (R4 shadow 시작):
-```bash
-ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.53, -0.25]"
-ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
-```
-→ `shadow session started`. `cube (...) outside the trained ...`로 거부되면 큐브를 y 0.03 쪽으로 1 cm 옮겨 다시 보낸다.
+- shadow에서는 팔이 다가가지 않으므로 그리퍼 이벤트(`gripper_events.csv`)가 비어 있는 것이 정상이다. 정책은 큐브가 손끝에서 약 0.2 m 안에 들어와야 닫기를 요청한다.
 
 ## 3. 7998 명령 모드 (50분, R1–R5 × 2회, 시도마다 bag)
 
 **비상정지를 손에 둔다.** 관절이 sim처럼 최대 약 2 rad/s로 움직인다.
 
-T1: **Ctrl+C**로 shadow를 끄고 다시 띄운다.
+T1: **Ctrl+C**로 shadow를 끄고 명령 모드로 다시 띄운다(보정값 파일을 읽는다).
 ```bash
 ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=false launch_move_group:=true \
   goal_xy_m:="[0.50, -0.34]" \
+  object_position_offset_m:="$(cat ~/jw_ws/src/fr3_husky/data/cube_pose_check/object_position_offset_m.txt)" \
   model_path:=$PWD/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_inflight_tight15_ft42_model7998.npz
 ```
 → `Loaded ...model7998.npz (38->8 tanh, in-flight obs, real region, ...)`, `mode=COMMAND`
+
+- `cat: ... No such file or directory`로 launch가 실패하면 1-4 판정이 `POSITION-DEPENDENT`였거나 1-4를 하지 않은 것이다. 명령 모드를 하지 않는다.
+
+T2 (보정값 확인):
+```bash
+ros2 param get /ppo_pickplace_cube_policy_node object_position_offset_m
+```
+→ 1-4 `wrote` 줄과 같은 값
 
 T3 (처음 한 번, bag 토픽이 다 있는지):
 ```bash
@@ -426,7 +536,7 @@ ros2 run fr3_husky_task_manager move_to_joint
 ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
 ```
 
-**② 큐브를 쌍의 시작 위치에 세운다** (R1 x 0.50 y −0.05, R2 0.47 0.00, R3 0.50 −0.10, R4 0.53 0.04, R5 0.46 −0.06).
+**② 큐브를 쌍의 테이프 자리에 세운다** (R1–R5, 1절에서 붙인 테이프).
 
 **③ T3: bag 켜기 (start 전에)**
 ```bash
@@ -470,12 +580,13 @@ ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trig
 
 **⑤ 끝나면** T1에 `Success at x.xx s`(성공 때), `Final cube vs goal: ...`, `Session result appended to ...`가 나온다. 그때 **T3 Ctrl+C**로 bag을 끈다. 기록 표에 적는다.
 
-### 볼 것 (sim에서 정상인 동작)
+### 볼 것 (sim에서 정상인 동작, 오늘 그리퍼 시간 기준)
 
-- **시작하자마자 grasp를 보낸다.** sim에서 시작 0.05–0.2 s에 보내고, 시작 지연 뒤 손이 큐브에 닿을 때 닫힌다. 정상이다.
-  - 손가락이 큐브에 닿기 전에 닫혀 큐브를 밀거나 놓치면 시작 지연이 학습보다 짧은 것이다. 메모에 "먼저 닫힘"이라 적고, 두 번 나오면 3절을 멈추고 4-B로 간다.
-- **운반 중 열기 요청:** grasp 결과를 받기 전에 열기를 요청해 두고 결과 직후 연다(노드 큐). 그래서 큐브를 목표에 내려놓은 뒤 손이 약 1–1.4 s 멈췄다가 연다. 정상이다.
-- **그 멈춤 동안 팔이 떠는지** 본다(sim에서는 조금 떤다). 기록 표의 "놓기 전 떨림"에 없음 / 조금 / 큼으로 적는다. 크면(큐브가 쓰러질 정도) 비상정지한다.
+- **시작하자마자 grasp를 보낸다.** sim에서 시작 0.05–0.2 s에 보내고, 시작 지연(오늘 0.5–1.0 s) 동안 손이 내려가 큐브에 닿을 때 닫힌다. 정상이다.
+  - 손가락이 큐브에 닿기 전에 닫혀 큐브를 밀거나 놓치면 메모에 "먼저 닫힘"이라 적는다. 두 번 나오면 3절을 멈추고 4절로 간다.
+- **쥔 채 들어 옮긴다.** grasp 결과(보낸 뒤 약 2.7 s)를 받기 전에 들기 시작하는 것이 정상이다.
+- **내려놓은 뒤 쥔 채 약 2 s 기다렸다가 연다.** 열기 요청은 미리 해 두지만, grasp 결과가 와야 열기를 보낼 수 있고 열기에도 시작 지연이 있다. sim(오늘 그리퍼)에서 내려놓은 뒤 열릴 때까지 중앙 1.8 s다.
+- **그 기다림 동안 팔이 떠는지** 본다(sim에서는 조금 떤다). 기록 표의 "놓기 전 떨림"에 없음 / 조금 / 큼으로 적는다. 크면(큐브가 쓰러질 정도) 비상정지한다.
 - **낮게 쥐기:** 책상 가까이 내려가 쥔다. 손가락과 책상 사이를 본다(sim 최대 37 N).
 - **끝:** 성공이 0.5 s 이어지면 노드가 팔을 그 자세로 세운다(`stop_on_success_s`). 성공한 순간 공중에서 그리퍼를 다시 닫는 경우가 있다. 다음 시도 전에 ①로 연다.
 - 그 밖에는 14 s, `stop_policy`, joint state 끊김, 그리퍼 goal 거부에서 멈춘다.
@@ -497,45 +608,23 @@ ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trig
 
 `Final cube vs goal`과 `results.csv`의 `error_xy_norm`, `tilt_deg`를 적는다.
 
-## 4. 갈림길 (1절 결과로 정한 것만)
-
-### 4-A. 7998 + grasp 목표 폭 0.047 (G1 settle이 ≤ 400 ms일 때, R1–R5 × 1회)
-
-T1은 3절 그대로 둔다. 노드는 그리퍼 goal을 보낼 때마다 파라미터를 다시 읽는다.
-
-T2:
-```bash
-ros2 param set /ppo_pickplace_cube_policy_node grasp_width_m 0.047
-ros2 param set /ppo_pickplace_cube_policy_node grasp_epsilon_m 0.01
-```
-→ `Set parameter successful` 두 번
-
-3절 "시도마다" ①–⑤를 R1–R5로 한 번씩 한다(bag 포함). 기록 표 모델 칸에 `7998 w047`.
-- 기대: 큐브를 내려놓은 뒤 손이 멈추는 시간이 1–1.4 s에서 약 0.3–0.5 s로 준다. sim은 grasp 결과 0.1 s에서도 125/128이다(학습 DR 0.1–1.25 s).
-- 볼 것: 들어 올릴 때 큐브가 손가락 사이에서 미끄러지지 않는지. 미끄러지면 그 시도를 메모하고 4-A를 멈춘다.
-
-끝나면 원래대로 (T2):
-```bash
-ros2 param set /ppo_pickplace_cube_policy_node grasp_width_m 0.0
-ros2 param set /ppo_pickplace_cube_policy_node grasp_epsilon_m 0.08
-```
-
-### 4-B. FastOnset (grasp 시작 지연 최소가 300 ms 밑이거나 3절에서 "먼저 닫힘"이 나왔을 때, R1–R5 × 1회)
+## 4. FastOnset (3절에서 "먼저 닫힘"이 두 번 나왔을 때만, R1–R5 × 1회)
 
 T1: **Ctrl+C**로 끄고 FastOnset으로 다시 띄운다.
 ```bash
 ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=false launch_move_group:=true \
   goal_xy_m:="[0.50, -0.34]" \
+  object_position_offset_m:="$(cat ~/jw_ws/src/fr3_husky/data/cube_pose_check/object_position_offset_m.txt)" \
   model_path:=$PWD/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_inflight_fastonset_model9997.npz
 ```
 → `Loaded .../dual_fr3_pick_place_cube_inflight_fastonset_model9997.npz (38->8 tanh, in-flight obs, real region, source e6f5856cee56...)`, `mode=COMMAND`
 
 3절 "시도마다" ①–⑤를 R1–R5로 한 번씩 한다(bag 포함). 기록 표 모델 칸에 `FastOnset`.
-- FastOnset은 쥘 때 큐브를 7998보다 많이 기울이고(sim 10–16°) 손가락이 책상에 더 자주 닿는다(sim 최대 97 N). 손가락-책상 사이를 더 지켜본다.
+- FastOnset은 grasp를 7998보다 늦게(sim 0.25–0.3 s) 보내서 시작 지연이 짧아도 손이 먼저 닫히지 않는다. 대신 쥘 때 큐브를 더 기울이고(sim 10–16°) 손가락이 책상에 더 자주 닿는다(sim 최대 97 N). 손가락-책상 사이를 더 지켜본다.
 
 ## 5. 5070으로 옮기기 (세션 끝)
 
-**자정을 넘기면 `DAY`가 바뀐다.** 그때는 첫 줄의 `DAY=$(date +%Y%m%d)`를 세션 날짜 숫자로 바꾸지 말고, 두 날짜에 대해 한 번씩 돌린다(`DAY=$(date -d yesterday +%Y%m%d)`로 한 번 더).
+**자정을 넘기면 `DAY`가 바뀐다.** 그때는 블록을 두 번 돌린다. 한 번은 그대로, 한 번은 첫 줄을 `DAY=$(date -d yesterday +%Y%m%d); RD=$(date -d yesterday +%Y-%m-%d); D=dyros@147.46.148.135`로 바꿔서.
 
 ssh 연결을 하나 열어 둔다(비밀번호 한 번, 30분 유지).
 ```bash
@@ -548,8 +637,8 @@ DAY=$(date +%Y%m%d); RD=$(date +%Y-%m-%d); D=dyros@147.46.148.135
 S="ssh -p 50020 -o ControlPath=$HOME/.ssh/cm-%r@%h:%p"
 E=/home/dyros/etri_ws/src/fr3_husky_etri/data
 cd ~/jw_ws/src/fr3_husky
-$S $D "mkdir -p $E/gripper_latency $E/dual_fr3_pick_place_cube $E/ros_logs/pickplace_cube_${DAY} /home/dyros/bags/pickplace_cube_${DAY}"
-rsync -av -e "$S" data/gripper_latency/${DAY}_* $D:$E/gripper_latency/
+$S $D "mkdir -p $E/cube_pose_check $E/dual_fr3_pick_place_cube $E/ros_logs/pickplace_cube_${DAY} /home/dyros/bags/pickplace_cube_${DAY}"
+rsync -av -e "$S" data/cube_pose_check/ $D:$E/cube_pose_check/
 rsync -av -e "$S" data/dual_fr3_pick_place_cube/${DAY}_* $D:$E/dual_fr3_pick_place_cube/
 rsync -av -e "$S" experi_result/dual_fr3_pick_place_cube/results.csv $D:$E/dual_fr3_pick_place_cube/results_${DAY}.csv
 rsync -av -e "$S" ~/.ros/log/${RD}-* $D:$E/ros_logs/pickplace_cube_${DAY}/
@@ -568,7 +657,7 @@ $S $D "cd /home/dyros/bags/pickplace_cube_${DAY} && find . -type f -printf '%P %
 rm -rf ~/jw_ws/bags/pickplace_cube
 ```
 
-기록 표 두 개(1-6, 3절)는 사진이나 텍스트로 5070에 보낸다.
+3절 기록 표와 0절 `TF:` 줄을 사진이나 텍스트로 5070에 보낸다.
 
 ---
 
@@ -578,27 +667,46 @@ rm -rf ~/jw_ws/bags/pickplace_cube
 
 | 증상 | 조치 |
 |---|---|
-| T3 probe: `/right_franka_gripper/move action server not available` 또는 `no /right_franka_gripper/joint_states ...` | T1 launch에 `load_gripper:=true`가 있는지, T1 로그에 `[right_franka_gripper]: Connected to gripper`가 있는지 본다. 없으면 T1을 껐다 다시 띄운다 |
-| probe grasp 줄 `success False`, `width ... -> 0.x mm` | 큐브가 손가락 사이에 없었거나 쓰러졌다. 다시 세우고 그 시험을 처음부터(같은 명령, 새 폴더) |
-| probe grasp 줄 `success False`, `width ... -> 47.x mm` (②–④, ⑥) | 쥔 폭이 성공 범위 밖이다. 1-3의 쥔 폭을 다시 본다 |
-| probe `(no result within 6 s)` / T1에 `[right_franka_gripper]` `[ERROR]` | T2: `ros2 service call /right_franka_gripper/stop std_srvs/srv/Trigger {}` → `ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"`. 그래도 안 되면 `ros2 action send_goal /right_franka_gripper/homing franka_msgs/action/Homing {}` |
-| W3에서 손가락 끝이 책상에 닿음 | W2 블록으로 올린다. 책상 윗면이 base z 0.345인지 본다 |
+| `cube_pose_check`가 `FAIL NO POSES` | 비전 노드가 떴는지(T4), 마커가 카메라에 보이는지. 팔이 W1이 아니면 W1 블록 |
+| `cube_pose_check`가 `poses skipped: no TF base <- ...` | T5 static TF 블록을 띄우고 다시 |
+| 비전 블록 `FAIL noise` / `FAIL tilt` / `FAIL dropouts` | 그 자리에서 비전이 흔들린다(12-08 R4). 조명·마커 각도를 바꿔 그 자리만 다시 잰다. 안 되면 3절에서 그 쌍을 뺀다 |
+| 비전 블록 `FAIL yaw` | 큐브가 손가락에 맞춰 돌지 않았거나(1-3의 4–5 다시) 마커가 큐브 면과 어긋나 붙어 있다. yaw만 틀리면 정책은 돈다(학습 ±45°) |
+| Rn 아래에서 손끝이 책상에 닿음 | Rn 위 블록으로 올린다. 책상 윗면이 base z 0.345인지 본다 |
+| 쥐었다 놓기에서 큐브가 쓰러짐 | 열기 블록 뒤 1-3의 4부터 다시 |
 | T1 pick-place launch가 `goal ... outside` 류로 뜨지 않음 | `goal_xy_m:="[0.50, -0.34]"`가 launch 줄에 있는지 본다(기본 [0.50, −0.20]은 38D 학습 범위 밖) |
-| start 거부 `cube (...) outside the trained x (0.44, 0.56), y (-0.14, 0.06)` | 큐브 위치(±1 cm까지 받음) |
+| T1 명령 모드 launch가 `cat: ... No such file`로 실패 | 1-4 판정이 `POSITION-DEPENDENT`였거나 1-4를 하지 않았다 |
+| start 거부 `cube (...) outside the trained x (0.44, 0.56), y (-0.14, 0.06)` | 큐브가 테이프 자리인지, 2절 보정값이 들어갔는지(`ros2 param get ... object_position_offset_m`) |
 | start 거부 `goal is ... m from the cube (trained >= 0.1 m)` | 시험 쌍의 큐브·목표인지 본다 |
 | start 거부 `cube centre z ... is not a standing cube` | 책상 높이, 또는 비전이 마커 pose를 냄(0.445 근처) |
-| start 거부 `cube tilt ... deg (> 20)` | 큐브를 세운다 |
+| start 거부 `cube tilt ... deg (> 20)` | 큐브를 세운다. 서 있는데도 나오면 그 자리 비전이 흔들린다 |
 | start 거부 `right arm is not at the training ready pose` | T2 `ros2 run fr3_husky_task_manager move_to_joint` |
 | start 거부 `open the right gripper first` | T2 `ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"` |
 | start 거부 `waiting for the cube pose` / `cube pose is stale` | 비전 노드, 마커 가림 |
 | start 거부 `FK link7 is ... mm from TF link7` | URDF·TF 확인 |
 | start 거부 `franka gripper grasp/move action servers are not ready` | 그리퍼 노드가 떴는지(T1 로그) |
+| 그리퍼가 `[ERROR]`로 멈춤 | T2: `ros2 service call /right_franka_gripper/stop std_srvs/srv/Trigger {}` → `ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"`. 그래도 안 되면 `ros2 action send_goal /right_franka_gripper/homing franka_msgs/action/Homing {}` |
+| launch 직후 `communication_constraints_violation` reflex (12-08에 두 번, 움직이기 전) | T1 Ctrl+C 후 다시 띄운다. 움직이는 중에 나면 기록한다 |
+
+## 1절 자세의 관절값
+
+- 손이 아래를 보고 손가락이 base y로 닫히도록 j6 = j2 − j4, j7 = j1 + 0.2618로 두었다. j3 = j5 = 0이다.
+- 오른팔 받침(base (0, −0.215, 0), yaw −30°)과 FR3 FK, UMI TCP 0.2844로 계산했다. 노드의 TCP 계산과 같다.
+- R0(ready)은 TCP (0.307, −0.215, 0.413)이다.
+
+| 자세 | 오른팔 j1–j7 | TCP (base) |
+|---|---|---|
+| W1 | 0.5236 −0.7021 0 −2.0737 0 1.3716 0.7854 | 0.307, −0.215, 0.500 |
+| R1 위 / 아래 | 0.8423 −0.0495 / −0.1127 0 −1.5035 / −1.8362 0 1.4540 / 1.7235 1.1041 | 0.50, −0.05, 0.495 / 0.395 |
+| R2 위 / 아래 | 0.9526 −0.0818 / −0.1428 0 −1.5411 / −1.8695 0 1.4593 / 1.7267 1.2144 | 0.47, 0.00 |
+| R3 위 / 아래 | 0.7497 −0.0943 / −0.1545 0 −1.5554 / −1.8823 0 1.4611 / 1.7277 1.0115 | 0.50, −0.10 |
+| R4 위 / 아래 | 0.9720 0.1781 / 0.0859 0 −1.2125 / −1.5980 0 1.3905 / 1.6839 1.2338 | 0.53, 0.04 |
+| R5 위 / 아래 | 0.8486 −0.1829 / −0.2396 0 −1.6531 / −1.9715 0 1.4702 / 1.7319 1.1104 | 0.46, −0.06 |
 
 ## 38D 관측 (노드가 actor 입력 크기를 보고 고른다)
 
 | 번호 | 37D (model_4000) | 38D (7998, FastOnset) |
 |---|---|---|
-| 0–27 | 같음: 관절 위치 − ready, 손가락 폭, 관절 속도, 큐브 위치·quat, 큐브 − TCP, 목표 | 같음 |
+| 0–27 | 같음: 관절 위치 − ready 7, 손가락 폭 1, 관절 속도 7, 큐브 위치 3(15–17)·quat 4, 큐브 − TCP 3, 목표 3 | 같음 |
 | 28–34 | 이전 행동 팔 7 | 지난 tick에 보낸 팔 목표 − 지금 q (시작 때 0) |
 | 35 | 이전 행동 그리퍼 | 마지막으로 보낸 그리퍼 goal (grasp −1, open +1, 첫 전송 전 +1) |
 | 36 | 그리퍼 진행 중 | 같음 |
@@ -608,10 +716,20 @@ sim 대조(12-08): 노드 코드로 만든 38D 관측과 sim 관측의 차이는
 
 ## 5070에서 볼 것 (데이터가 오면)
 
-- probe: G0–G4의 grasp settle, grasp·open 시작 지연 분포 → sim 그리퍼 모델(시작 지연 0.42–0.9 s, 막힌 grasp 결과 0.8–1.25 s)과 비교.
-- 명령 모드 trace·bag: 큐브를 내려놓은 뒤 열릴 때까지의 시간, 그동안 TCP 흔들림(2차 차분 RMS, 방향 바뀜 횟수), 비전 pose 나이 → 같은 지표의 sim 값과 비교.
+- `cube_pose_check`: 자리별 어긋남과 흔들림. 어긋남이 자리마다 다르면 카메라 보정을 5070에서 다시 맞춰 본다.
+- 명령 모드 trace·bag:
+  - 큐브를 내려놓은 뒤 열릴 때까지의 시간.
+  - 그동안 TCP 흔들림(행동이 step마다 뒤집히는 비율, 고주파 TCP 흔들림).
+  - 비전 pose 나이.
+  - 위 셋을 같은 지표의 sim 값과 비교한다.
 - 시작 직후 grasp 전송 시각, 손가락이 큐브에 닿은 시각 → 미리 닫기 타이밍이 실물에서도 맞는지.
 
 ## 변경 기록
 
 - 261208: 처음 씀. 그리퍼 grasp 폭 probe(261207 절차)와 큐브 38D 모델(ft42 model_7998) shadow·명령 모드, 예비 FastOnset(model_9997)을 한 세션으로 묶음.
+- 261208 (2차): 12-08 결과 반영.
+  - 그리퍼 probe 절을 뺐다(결과는 위 표, 절차는 이 파일의 이전 판).
+  - 4-A(목표 폭)를 없앴고, 4-B(FastOnset)를 "먼저 닫힘" 조건만 남겼다.
+  - 팔로 R1–R5 자리를 잡고 비전을 재는 1절과 `cube_pose_check`를 넣었다. 보정값은 파일로 노드에 넘긴다.
+  - 카메라 TF: `mobile_base → base_link` 별칭이 맞음을 확인했고, 로봇 PC의 로컬 `TF_base2cam.yaml`을 그대로 쓴다(저장소 값으로 바꿔 보는 단계는 넣지 않음).
+  - 오늘 그리퍼로 다시 돌린 sim 평가를 넣고, 놓기 전 기다림을 약 2 s로 고쳤다.
