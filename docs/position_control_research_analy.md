@@ -12,6 +12,7 @@ updated : 261130
 - **sim 위치 정책이 접촉 중에 보이는 10 Hz 떨림은 다른 현상이다.** 정책과 강한 K 사이 고리의 이득이 원인이고, 고칠 곳은 K와 정책 주기다.
 - **K를 사용자에게 여는 것은 Franka뿐이다.** UR·RB는 내부 강성을 열지 않고, 궤적 층(UR `lookahead_time`·`gain`)으로 매끄럽게 만든다. 우리 추종기가 그 층에 해당한다.
 - **논문들도 같은 방향이다.** 강한 관절 위치 제어는 sim2real이 나쁘고, 주된 실패는 고주파 진동이다. 해결책은 강성 낮추기, 정책 주기 낮추기, 필터다. Tune to Learn(RSS 2026, FR3)은 stiff 이득이 SysID 오차는 가장 작은데 transfer는 가장 나쁘다고 보고했다.
+- **sim 액추에이터가 모드마다 다르다(12-08).** 토크 모드는 explicit PD로, 실물 C++과 같은 이산 식이다. 위치 모드는 implicit drive로, 펌웨어 임피던스이고 K3000을 100 Hz에서도 버틴다. implicit의 `applied_torque`는 Isaac Lab이 다시 계산한 추정값이라 위치 모드 sim의 토크 벌점·지표는 근사다(움직일 때 K·q̇·Δt 정도). 자세한 것은 dual_fr3_lab `docs/dual_fr3_joint_dynamics.md` 1.3절.
 - **실로봇에서 할 것.**
   - 토크 모드: 정책 5개 비교([dual_fr3_box_torque_eval_experi_step.md](dual_fr3_box_torque_eval_experi_step.md))
   - 위치 모드: K 넣기(K-0) → 손으로 밀어 K 추정(K-1) → 누르기(K-2) → K 낮추기 sweep(K-3) ([8절](#8-실로봇에서-할-것))

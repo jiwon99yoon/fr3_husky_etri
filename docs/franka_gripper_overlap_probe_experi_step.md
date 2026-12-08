@@ -88,6 +88,7 @@ git pull
   git stash && git pull && git stash pop
   ```
 - pull 출력에 `gripper_latency_probe.py`, `test_gripper_latency_probe.py`, `franka_gripper_overlap_probe_experi_step.md`가 보여야 한다.
+- 오늘 큐브 세션 2차를 먼저 해서 이미 pull했으면 `Already up to date.`가 나온다. 정상이다. 아래 블록은 그대로 다 한다.
 
 ```bash
 cd ~/jw_ws && colcon build --symlink-install --packages-select fr3_husky_nn_policy && source install/setup.bash
@@ -444,3 +445,4 @@ ros2 run fr3_husky_nn_policy gripper_latency_probe --analyze $D/$(ls $D | tail -
 ## 변경 기록
 
 - 261208: 처음 씀. 노드의 "결과까지 기다림" 규칙의 근거를 재는 절차(overlap / cancel / open 중 grasp / 빈손), sim 재생 검증용 무작위 요청(노드 규칙), 선택으로 바로 보내기·속도 0.2.
+- 261208 (2): 0절에 큐브 세션 2차와 어느 쪽을 먼저 해도 되게 pull 출력(`Already up to date.`)을 적었다.

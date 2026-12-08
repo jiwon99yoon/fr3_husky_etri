@@ -510,6 +510,9 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="
 <li>pull 출력에 <code>cube_pose_check.py</code>,
 <code>dual_fr3_cube_inflight_session_experi_step.md</code>가 보여야
 한다.</li>
+<li>오늘 그리퍼 겹침 probe를 먼저 해서 이미 pull했으면
+<code>Already up to date.</code>가 나온다. 정상이다. 아래 블록은 그대로
+다 한다(빌드는 다시 해도 된다, 카메라 보정 파일 기록은 꼭 한다).</li>
 </ul>
 <div class="sourceCode" id="cb5"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws <span class="kw">&amp;&amp;</span> <span class="ex">colcon</span> build <span class="at">--symlink-install</span> <span class="at">--packages-select</span> fr3_husky_nn_policy <span class="kw">&amp;&amp;</span> <span class="bu">source</span> install/setup.bash</span>
@@ -1384,6 +1387,8 @@ FastOnset 6.1e-5다.</p>
 <li>팔로 R1–R5 자리를 잡고 비전을 재는 1절과
 <code>cube_pose_check</code>를 넣었다. 보정값은 파일로 노드에
 넘긴다.</li>
+<li>0절: 그리퍼 겹침 probe를 먼저 했을 때 pull
+출력(<code>Already up to date.</code>)을 적었다.</li>
 <li>카메라 TF: <code>mobile_base → base_link</code> 별칭이 맞음을
 확인했고, 로봇 PC의 로컬 <code>TF_base2cam.yaml</code>을 그대로
 쓴다(저장소 값으로 바꿔 보는 단계는 넣지 않음).</li>

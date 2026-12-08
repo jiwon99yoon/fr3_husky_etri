@@ -130,6 +130,7 @@ git pull
   git stash && git pull && git stash pop
   ```
 - pull 출력에 `cube_pose_check.py`, `dual_fr3_cube_inflight_session_experi_step.md`가 보여야 한다.
+- 오늘 그리퍼 겹침 probe를 먼저 해서 이미 pull했으면 `Already up to date.`가 나온다. 정상이다. 아래 블록은 그대로 다 한다(빌드는 다시 해도 된다, 카메라 보정 파일 기록은 꼭 한다).
 
 ```bash
 cd ~/jw_ws && colcon build --symlink-install --packages-select fr3_husky_nn_policy && source install/setup.bash
@@ -731,5 +732,6 @@ sim 대조(12-08): 노드 코드로 만든 38D 관측과 sim 관측의 차이는
   - 그리퍼 probe 절을 뺐다(결과는 위 표, 절차는 이 파일의 이전 판).
   - 4-A(목표 폭)를 없앴고, 4-B(FastOnset)를 "먼저 닫힘" 조건만 남겼다.
   - 팔로 R1–R5 자리를 잡고 비전을 재는 1절과 `cube_pose_check`를 넣었다. 보정값은 파일로 노드에 넘긴다.
+  - 0절: 그리퍼 겹침 probe를 먼저 했을 때 pull 출력(`Already up to date.`)을 적었다.
   - 카메라 TF: `mobile_base → base_link` 별칭이 맞음을 확인했고, 로봇 PC의 로컬 `TF_base2cam.yaml`을 그대로 쓴다(저장소 값으로 바꿔 보는 단계는 넣지 않음).
   - 오늘 그리퍼로 다시 돌린 sim 평가를 넣고, 놓기 전 기다림을 약 2 s로 고쳤다.

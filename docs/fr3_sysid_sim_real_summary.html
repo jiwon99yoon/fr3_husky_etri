@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>FR3 토크 모드 SysID 정리: 실물에서 무엇을 쟀고, sim에 어떻게
-넣었나 (11-17 – 11-30)</title>
+  <title>FR3 Sim2Real 관절 동역학 정리: 토크 모드 SysID와 위치 모드
+(11-17 – 12-08)</title>
   <style>
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
@@ -107,69 +107,293 @@
 </head>
 <body>
 <main>
-<p class="src-note">원본: fr3_sysid_sim_real_summary.md (이 html은 dual_fr3_lab 저장소 scripts/tools/md_to_html.sh로 만든 것)</p>
+<p class="src-note">원본: fr3_sysid_sim_real_summary.md (이 html은 scripts/tools/md_to_html.sh로 만든 것)</p>
 <h1
-id="fr3-토크-모드-sysid-정리-실물에서-무엇을-쟀고-sim에-어떻게-넣었나-11-17--11-30">FR3
-토크 모드 SysID 정리: 실물에서 무엇을 쟀고, sim에 어떻게 넣었나 (11-17 –
-11-30)</h1>
-<p>토크 모드(PD Kp 80, Kd 4) box lift에 쓰는 관절 동역학 값을 어떻게
-정했는지 한곳에 모은다. 실물 쪽(실험, 신호, 측정값)과 sim 쪽(식, 재생,
-fit, 학습 task)을 나눠서 쓴다.</p>
+id="fr3-sim2real-관절-동역학-정리-토크-모드-sysid와-위치-모드-11-17--12-08">FR3
+Sim2Real 관절 동역학 정리: 토크 모드 SysID와 위치 모드 (11-17 –
+12-08)</h1>
+<p>FR3 양팔 박스 들기에서 sim과 실물의 관절 응답 차이(sim2real gap)를
+줄인 작업을 한곳에 모은다.</p>
+<ul>
+<li><strong>토크 모드</strong>(PD Kp 80, Kd 4): 관절 동역학(관성, 마찰,
+중력 보상 잔차)을 실물에서 식별(SysID)해 sim에 넣었다. 1–3절.</li>
+<li><strong>위치 모드</strong>: Franka 내부 관절 임피던스 제어기의 식을
+실물에서 재서 sim에 넣었다. 4절.</li>
+</ul>
+<p>읽는 사람은 교수님 보고와 과제 보고서 "1. 가상환경에서 학습된
+로봇/이동체 모델 실환경 전이 기술"의 가.·나. 작성이다. 보고서 문안
+초안이 바로 아래에 있다.</p>
 <ul>
 <li>자세한 절차와 표: <a
 href="fr3_dual_sysid_261126_experi_step.md">fr3_dual_sysid_261126_experi_step.md</a>,
 <a
 href="fr3_dual_sysid_261126_results.md">fr3_dual_sysid_261126_results.md</a>,
 <a href="control.md">control.md</a></li>
-<li>식과 11-17 값: lab <code>docs/dual_fr3_joint_dynamics.md</code></li>
+<li>위치 모드 실물: <a
+href="fr3_position_stiffness_K_dual_results.md">fr3_position_stiffness_K_dual_results.md</a>(12-01),
+<a
+href="dual_fr3_1202_filter_gain_results.md">dual_fr3_1202_filter_gain_results.md</a>(12-02)</li>
+<li>식과 값: lab <code>docs/dual_fr3_joint_dynamics.md</code>. PACE와
+방법 비교: lab <code>docs/pace_vs_fr3_sysid.md</code></li>
 <li>c(q) 모델과 정책 평가:
 <code>data/fr3_dual_sysid_20261126/analysis/load_model/README.md</code></li>
+<li>sim 정책 평가(지연 ablation, 위치 모드): lab
+<code>docs/box_delay_ablation_results.md</code></li>
 </ul>
+<h2
+id="보고서-문안-초안-1-가상환경에서-학습된-로봇이동체-모델-실환경-전이-기술">보고서
+문안 초안 (1. 가상환경에서 학습된 로봇/이동체 모델 실환경 전이
+기술)</h2>
+<p>전년도 연차 보고서 양식(□ 항목, "- 연구개요 / - 연구내용", ◦ 문장은
+"~임/~함", ":" 설명, "·" 세부)에 맞춘 초안이다. 숫자의 근거는 이 문서
+1–4절에 있다.</p>
+<ul>
+<li><strong>가.와 전년도의 연결.</strong> 전년도에는 실로봇과 MuJoCo를
+ROS2로 동시에 구동하고, 실로봇 상태로 시뮬레이터를 동기화하며 데이터를
+모으는 구조를 만들었다. 올해는 그 동기화 방식(실로봇 상태로 다시 맞추고
+구간 재생)을 학습 시뮬레이터 Isaac Sim으로 옮겨 관절 동역학 식별에 썼다.
+그래서 가.의 부제를 "실로봇 데이터 기반 시뮬레이터 관절 동역학 식별"로
+달았다.</li>
+<li><strong>나.의 주장 범위.</strong> 정밀 식별과 측정 근거 랜덤화를 둘
+다 했고 비교했다. 관절 동역학 랜덤화(SysID2)가 자세 의존 고정
+모델(SysID3)보다 sim에서 낫지는 않았다(3-4). 그래서 "랜덤화 폭을
+측정에서 정했다"로 썼다. 랜덤화의 효과는 접촉 마찰과 지연에서
+보인다(3-7). SysID2와 SysID3는 모델과 DR이 같이 달라서, DR만 더한
+<code>-RealDrop-SysID3-DR</code>을 만들었다(2-4). 그 결과가 나오면 이
+문장을 고친다.</li>
+<li>마지막 ◦(그리퍼)는 이 문서 범위 밖이라 필요할 때만 쓴다.</li>
+</ul>
+<pre class="text"><code>□ 실로봇 데이터 기반 시뮬레이터 관절 동역학 식별 기술 개발
+  (가. 시뮬레이션 및 실로봇 데이터 동시 수집 기술 개발)
+
+- 연구개요
+ ◦ 전년도에는 실로봇과 MuJoCo 시뮬레이터를 ROS2 기반으로 연동하여 동일한 제어 입력을 넣고,
+   실로봇 상태로 시뮬레이터를 동기화하며 두 환경의 피드백 데이터를 수집하는 구조를 구축함
+ ◦ 시뮬레이션 학습 정책은 계산량 때문에 실로봇 제어 주기보다 낮은 주기로 학습함. 본 연구의 정책은
+   20 Hz, 물리 엔진은 100 Hz로 동작하나 실로봇 FR3는 1 kHz 제어 루프로 구동되므로, 20 Hz 목표가
+   1 kHz 명령으로 바뀌는 경로와 그 명령에 대한 관절 응답이 두 환경에서 같아야 정책이 학습한 대로 동작함
+ ◦ FR3는 토크 모드와 위치 모드를 모두 지원하며, 모드에 따라 시뮬레이터에서 맞춰야 할 대상이 다름
+  · 토크 모드: 사용자 제어기가 1 kHz로 토크를 명령하고, 로봇은 내부 중력·마찰 보상 후 관절을 구동함.
+    제어기는 알고 있으므로 관절 동역학(회전자 관성, 마찰, 중력 보상 잔차)을 식별해야 함
+  · 위치 모드: 사용자가 1 kHz 위치 명령을 연속적으로 생성해야 하며(불연속 시 로봇 안전 정지),
+    비공개 내부 관절 임피던스 제어기가 이를 추종함. 내부 제어기 식(강성, 감쇠, 앞먹임)을 식별해야 함
+ ◦ 기존 학습 시뮬레이터의 관절 파라미터는 다른 시뮬레이터(MuJoCo) 모델 값을 옮긴 것으로,
+   실측 대비 마찰이 3–5배, 점성이 수백 배 작았음
+ ◦ 본 연구에서는 전년도의 데이터 수집·동기화 구조를 학습용 시뮬레이터(Isaac Sim)로 확장하고,
+   실로봇 데이터로 시뮬레이터 관절 동역학을 식별하여 두 환경의 응답 차이를 정량적으로 줄이고자 함
+
+- 연구내용
+ ◦ 실로봇 관절 명령·응답 데이터 수집
+   : 정책과 같은 명령 경로(20 Hz 목표 → 1 kHz 제어기)로 시험 파형을 입력하는 시험 노드를 운용하고,
+     1 kHz 로봇 상태(명령 토크, 측정 토크, 관절 위치·속도, 모터 각)를 기록함
+  · 시험 구성: 양팔 4개 자세(준비, 중간, 호버, 파지 직전) × 4종 시험(등속 왕복, 계단·사인·chirp 응답,
+    짧은 왕복, 왕복 길이 비교). 한 번에 한 관절만 움직이고 나머지 13개 관절은 고정함
+  · 수집 규모: 약 2시간 연속 수집, 재생 구간 24,110개, 폐루프 시행 142개
+  · 명령 지연 실측: 명령 발행 → 토크 반영 중앙값 2.5 ms(최대 3.2 ms)
+ ◦ 동일 명령 재생 기반 시뮬레이션–실로봇 짝 데이터 생성
+   : 실로봇이 받은 명령과 상태를 시뮬레이터에 그대로 재생하여, 같은 명령에 대한 두 환경의 응답을 비교함
+  · 개루프 재생: 실로봇 명령 토크를 시뮬레이터 관절에 그대로 입력하고, 200 ms 구간마다 실로봇 관절 상태로
+    시뮬레이터를 다시 동기화함(전년도 동기화 방식의 확장). 제어기 영향 없이 관절 동역학만 비교할 수 있음
+  · 폐루프 재생: 실로봇과 같은 목표 위치와 같은 PD 제어기(Kp 80, Kd 4, 동일 토크 제한)를 시뮬레이터에서
+    실행하여, 학습 조건과 같은 위치 오차를 비교함
+  · 시뮬레이터 간 비교: 같은 명령을 Isaac Sim과 MuJoCo에 재생함
+  · 제어 주기 검증: 같은 파라미터로 1 kHz와 100 Hz 재생 차이가 ±0.3 mrad로, 100 Hz 학습이 타당함을 확인함
+ ◦ 토크 모드 관절 동역학 식별
+   : 재생 오차를 비용으로 하는 관절별 CMA-ES 최적화로 회전자 관성, 정지/동마찰, 점성 마찰, 하중 토크를 식별함
+  · 재생 오차: 시뮬레이터 기본값 8.0 mrad → 식별값 2.7 mrad(67 % 감소) → 하중 토크 포함 1.8 mrad
+  · MuJoCo 재생: 사인 응답 이득 오차 0.186 → 0.045, 등가 지연 오차 23.6 → 4.8 ms
+  · 자세 의존 모델: 식별값이 자세·하중·팔에 따라 달라짐을 확인함(어깨 관절 중력 보상 잔차가 자세에 따라
+    약 1 Nm 변화, 마찰이 중력 하중에 따라 0.3–0.5 Nm 증가). 중력 보상 잔차를 자세 함수
+    c(q) = b + G(q)·δg로, 마찰을 하중 의존식 F = F0 + μ|τ_hold(q)|로 모델링하여, 한 파라미터 세트로
+    4개 자세 모두에서 자세별 개별 식별과 같은 정확도를 확보함(기존 식별값 대비 오차 ×0.60)
+  · 예측 검증: 식별에 쓰지 않은 토크 게인 5종의 실로봇 추종 성능을 시뮬레이터가 상대값 ±0.1 안에서 예측함
+ ◦ 위치 모드 내부 제어기 식별
+   : 관절 강성(K 80–3000) sweep 시험으로 비공개 내부 제어 식을 실측함
+  · 식별 결과: 감속기 직렬 탄성(유효 강성 = K·k_s/(K + k_s)), 목표 가속도 앞먹임, 감쇠비 약 1
+  · 시뮬레이터 반영: 저강성(K 80) 재생 오차 6 → 1.2 mrad
+  · 떨림 원인 규명: 20 Hz 목표 사이 직선 보간의 50 ms 꺾임이 앞먹임을 거쳐 관절 떨림을 만듦을 실물 A/B
+    시험으로 확인하고, 50 ms 이동평균 출력 필터로 관절 토크 떨림(12–100 Hz)을 ×0.12–0.24로 줄임
+    (대가는 순수 지연 24.5 ms)
+
+&lt; 그림 &gt; 실로봇 데이터 수집 – 시뮬레이터 동일 명령 재생 – 관절 동역학 식별 과정
+&lt; 표 &gt; 식별한 관절 파라미터 (오른팔 j1–j7: 회전자 관성, 정지/동마찰, 점성, 중력 보상 잔차 상수)
+
+□ 학습 기반 Sim2Real Gap 극복 기술 개발
+  (나. 학습 기반 Sim2Real Gap 극복 기술 개발)
+
+- 연구개요
+ ◦ 전년도에는 도메인 랜덤화, 시스템 식별 등 Sim2Real Gap 극복을 위한 핵심 기술을 분석하고 구조화함
+ ◦ 도메인 랜덤화는 모델의 분산을 넓혀 강건성을 얻지만, 실환경과 다른 동역학까지 대비하므로 정밀도가
+   떨어짐. 본 연구의 박스 들기에서도 지연 없는 평가에서 지연 랜덤화 없이 학습한 정책의 5 cm 정밀 성공률이
+   96.9 %, 랜덤화 정책이 81–83 %였음
+ ◦ 시스템 식별은 모델의 편향을 줄이지만, 대부분 관절 파라미터를 상수로 가정함. FR3 실측에서는 관절
+   파라미터가 자세·하중·직전 움직임 방향에 따라 달라 상수 하나로 맞지 않음
+   (예: 정지마찰 문턱이 직전 움직임 방향에 따라 식별값의 18–75 %)
+ ◦ 본 연구에서는 체계적으로 변하는 부분(자세·하중)은 식별 모델로 시뮬레이터에 넣고, 남는 변동(방향·이력·
+   기울기)만 측정한 폭으로 랜덤화하여 정밀도와 강건성을 함께 확보하고, 실로봇 Zero-Shot 전이로 검증하고자 함
+
+- 연구내용
+ ◦ 식별 모델 기반 강화학습 환경 구성
+   : 양팔 FR3 박스 들기 강화학습 환경(Isaac Lab, 정책 20 Hz, 물리 100 Hz, 토크 모드 PD 80/4)에
+     식별 결과를 세 가지 방식으로 넣어 비교함
+  · SysID: 식별값 고정 (모델 편향 감소)
+  · SysID2: 측정 변동 폭 랜덤화. 두 식별 세트(한 팔, 양팔) 사이 보간, 방향 의존 정지마찰 비율 0.18–0.62,
+    로봇 받침 기울기 ±1°, 중력 보상 잔차 상수 ±0.2 Nm
+  · SysID3: 자세 의존 모델 고정. 마찰과 중력 보상 잔차를 매 정책 주기마다 현재 자세로 계산함
+ ◦ 시뮬레이션 평가
+  · 실물 식별 동역학에 마찰 1.5배를 더한 조건의 성공률: SysID 97.8 %, SysID2 98.6 %, SysID3 99.5 %
+  · 기존 값으로 학습한 정책은 실물 식별 동역학에서 들어 올린 뒤 미끄럼(2 cm 초과)이 19 %로,
+    SysID 정책(7 %)의 약 3배임
+  · 자세 의존 모델을 넣으면 동역학 랜덤화 없이도 마찰 변화에 강건함을 확인함
+ ◦ 접촉·지연 랜덤화
+  · 판–박스 접촉 마찰 랜덤화: 기본 마찰 시뮬레이션에서 100 %인 정책이 실물에서 1/12 성공한 반면,
+    낮은 마찰로 랜덤화한 정책은 실물 8/10 성공함
+  · 비전 지연·끊김, 관절 상태·명령 지연 랜덤화: 비전 지연 랜덤화 없이 학습하면 지연 조건 성공률이 약 10 %p 감소함
+ ◦ 실로봇 Zero-Shot 전이 검증 (양팔 박스 들기, 호버 자세 시작, 6 s)
+  · 식별 모델로 학습한 정책의 박스 기울기 중앙값 1.4–2.3°(식별 전 4.4–4.6°),
+    목표 3D 오차 1.6–2.1 cm(식별 전 2.3 cm)
+  · 성공률은 식별 전후 모두 거의 100 %로, 식별 효과는 정밀도와 자세 안정성에서 나타남
+ ◦ 위치 모드 정책 학습
+  · 식별한 내부 제어 식과 출력 필터를 시뮬레이터에 넣어 재학습함
+  · 위치 모드 정책이 판을 토크 모드 정책의 약 5배 힘으로 누르는 문제를 강성 조정과 접촉 힘 벌점으로,
+    정책 출력이 매 주기 뒤집히는 진동(이전 행동 관측을 거친 되먹임)을 남은 명령 관측으로 해결하여
+    시뮬레이션 성공률 97–100 %를 확보함. 실로봇 시험 예정
+ ◦ (선택) 그리퍼 지연 모델: 그리퍼 명령 지연·정착 시간을 실측해 모델링하여, 실물 그리퍼 응답이 모델 범위에
+   드는 비율을 0/40에서 38/40으로 높임
+
+&lt; 그림 &gt; 실로봇 박스 들기 Zero-Shot 전이 장면
+&lt; 표 &gt; 정책별 실로봇 결과 (학습 방식, 시행 수, 성공, 3D 오차, 기울기)</code></pre>
+<p><strong>그림·표 후보</strong> (이미 있는 파일과 새로 만들어야 하는
+것)</p>
+<table>
+<thead>
+<tr class="header">
+<th>자리</th>
+<th>후보</th>
+<th>상태</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>가. 수집–재생–식별 과정</td>
+<td><code>figures/fr3_sysid_pipeline.png</code> (2-2절)</td>
+<td>있음</td>
+</tr>
+<tr class="even">
+<td>가. 식별 파라미터 표</td>
+<td>2-3의 오른팔 값 표</td>
+<td>이 문서에 있음</td>
+</tr>
+<tr class="odd">
+<td>가. 재생 오차 비교</td>
+<td><code>figures/fr3_sysid_replay_error.png</code> (3-3절)</td>
+<td>있음</td>
+</tr>
+<tr class="even">
+<td>가. 위치 모드</td>
+<td><code>figures/fr3_1202_delay_jitter.png</code>(지연 대 떨림),
+<code>figures/fr3_posk_ab_tracker.png</code>(추종기 A/B),
+<code>figures/fr3_1202_position_chain.png</code>(위치 모드 사슬)</td>
+<td>있음</td>
+</tr>
+<tr class="odd">
+<td>가. 게인 예측</td>
+<td><code>figures/fr3_1202_gain_probe_real.png</code></td>
+<td>있음</td>
+</tr>
+<tr class="even">
+<td>나. 실로봇 결과 표</td>
+<td>3-5 표</td>
+<td>이 문서에 있음</td>
+</tr>
+<tr class="odd">
+<td>나. 실로봇 장면</td>
+<td>박스 들기 영상 캡처</td>
+<td>영상에서 골라야 함</td>
+</tr>
+</tbody>
+</table>
 <h2 id="한눈에-보기">한눈에 보기</h2>
 <table>
 <thead>
 <tr class="header">
 <th>날짜</th>
-<th>실물 데이터</th>
-<th>sim에서 한 것</th>
+<th>한 것</th>
 <th>결과</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td>11-17</td>
-<td>오른팔 한 팔, P 시험(계단·사인·chirp)</td>
-<td>100 Hz 폐루프 재생으로 관절별 A, F_s, F_d, c_v, c fit</td>
-<td>θ17. 재생 오차 8.0 → 2.7 mrad(c 넣으면 1.8)</td>
+<td>토크: 오른팔 P 시험, 100 Hz 폐루프 재생으로 관절별 A, F_s, F_d, c_v,
+c fit (θ17)</td>
+<td>재생 오차 8.0 → 2.7 mrad (c 넣으면 1.8)</td>
 </tr>
 <tr class="even">
 <td>11-20</td>
-<td>(없음)</td>
-<td>학습 task <code>-RealDrop-SysID</code>: θ17 고정, <strong>c =
+<td>학습 <code>-RealDrop-SysID</code>: θ17 고정, <strong>c =
 0</strong></td>
 <td>SysID 5999</td>
 </tr>
 <tr class="odd">
 <td>11-26</td>
-<td>양팔, 4자세, S·P·C·T 시험</td>
-<td>PD 없는 재생으로 조건별 fit, 폐루프 재생으로 검증</td>
+<td>토크: 양팔 4자세 S·P·C·T 시험, 조건별 fit</td>
 <td>값이 자세·팔·움직임 종류에 따라 다름. 가장 큰 차이는 j2의 c</td>
 </tr>
 <tr class="even">
 <td>11-29</td>
-<td>11-26 데이터</td>
-<td>c를 자세 함수 c(q) = b + G(q)·δg로 fit, 마찰은 하중 의존</td>
-<td>한 세트가 네 자세 모두에서 각 자세 자체 fit만큼 맞음</td>
+<td>c를 자세 함수 c(q) = b + G(q)·δg로, 마찰을 하중 의존 F(q)로</td>
+<td>한 세트가 네 자세 모두에서 각 자세 자체 fit만큼 맞음 (θ17 대비
+×0.60)</td>
 </tr>
 <tr class="odd">
 <td>11-29, 11-30</td>
-<td>(없음)</td>
-<td>학습 task <code>-RealDrop-SysID2</code>: θ17 ↔︎ θ26 DR, <strong>c(q)
-DR</strong></td>
-<td>s43 5999가 A/B용 2순위 후보</td>
+<td>학습 <code>-RealDrop-SysID2</code>(θ17 ↔︎ θ26 DR, <strong>c(q)
+DR</strong>), <code>-RealDrop-SysID3</code>(11-29 세트 고정, DR
+없음)</td>
+<td>sim 마찰 ×1.5: SysID 97.8, SysID2 s43 98.6, SysID3 s43 99.5 %</td>
+</tr>
+<tr class="even">
+<td>11-23 – 11-30</td>
+<td>실물 토크 정책 6종 비교 (호버 시작)</td>
+<td>성공률은 SysID 전후 모두 거의 100 %. SysID 후 기울기 4.4 → 1.4–2.3°,
+오차 2.3 → 1.6–2.1 cm</td>
+</tr>
+<tr class="odd">
+<td>11-30 – 12-01</td>
+<td>위치: 한 팔 K sweep, 듀얼 K probe, 추종기 A/B</td>
+<td>Franka 내부 식 = 직렬 탄성 K + 관성 feed-forward + ζ ≈ 1. j2·j4 떨림
+원인 = 추종기 50 ms 꺾임</td>
+</tr>
+<tr class="even">
+<td>12-02</td>
+<td>실물: 출력 필터 post50, K 300/100, 토크 게인 probe</td>
+<td>떨림 ×0.12–0.24, 순수 지연 +24.5 ms. 토크 게인은 sim에서 골라도 ±0.1
+안</td>
+</tr>
+<tr class="odd">
+<td>12-01 – 12-07</td>
+<td>위치 sim 재학습 (측정 식 plant + post50, K × 벌점, 관측 e_k)</td>
+<td>sim 97–100 %. 실물 후보 ③-Rep s43 (판 43 N). 실물 정책 시험은
+아직</td>
 </tr>
 </tbody>
 </table>
+<p><strong>결론</strong></p>
+<ol type="1">
+<li>토크 SysID는 plant 오차(같은 명령에 대한 q 차이)를 1/3–1/5로
+줄였다(3-1–3-3).</li>
+<li>정책 성공률은 sim과 실물 모두 SysID 전에도 거의 100 %라, 성공률로는
+효과가 안 보인다. 효과는 정밀도·기울기(실물, 3-5)와 마찰이 커졌을 때의
+강건성(sim, 3-4)에서 보인다.</li>
+<li>값을 정확히 재서 고정하는 방법(SysID3, PACE 방식)과 범위를
+랜덤화하는 방법(SysID2)을 둘 다 해 봤다. sim에서는 고정 세트가 마찰
+×1.5에서도 가장 좋았다. 실물 확인은 아직이다.</li>
+<li>위치 모드는 PACE 가정("제어기는 안다")이 깨지는 경우라, plant보다
+Franka 내부 제어기를 식별하는 문제였다. 식을 재서 sim에 넣고, 출력
+필터로 떨림을 없앤 뒤 재학습했다. 실물 정책 시험이 다음
+단계다(4절).</li>
+</ol>
 <hr />
 <h2 id="0-공통-식-토크를-넣으면-q가-나온다">0. 공통 식: 토크를 넣으면
 q가 나온다</h2>
@@ -262,6 +486,45 @@ q까지"를 이 식 모양으로 가장 잘 맞춘 값이다. 토크 루프 대�
 지연 같은 효과도 섞여 있다.</p>
 <hr />
 <h2 id="1-실물-real-robot">1. 실물 (real robot)</h2>
+<h3 id="1-0-그-전-값은-어디서-왔나">1-0. 그 전 값은 어디서 왔나</h3>
+<table>
+<thead>
+<tr class="header">
+<th>시점</th>
+<th>값</th>
+<th>출처</th>
+<th>문제</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>9월</td>
+<td>모든 관절 A 0.1, F 0.2, c_v 0.003</td>
+<td>MuJoCo MJCF 값을 Isaac에 맞춘 sim-to-sim</td>
+<td>실물 식별이 아니다. 11-17 데이터로 보면 마찰은 3–5배, 점성은 수백 배
+작다</td>
+</tr>
+<tr class="even">
+<td>9/29</td>
+<td>A 0, F_c 0.21–0.60, j1–j4 점성 ≈ 0</td>
+<td>양팔 등속 ramp. 측정 토크 τ_J − 역동역학으로 fit</td>
+<td>τ_J는 감속기 뒤(링크 쪽) 토크라 모터 쪽 마찰이 빠진다</td>
+</tr>
+<tr class="odd">
+<td>11-17 이후</td>
+<td>이 문서의 값</td>
+<td>명령 토크 τ_J,d → q로 fit</td>
+<td>sim은 명령 토크를 관절에 바로 넣으므로 이 방식이 맞다</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>같은 11-17 데이터를 두 방식으로 fit하면 쿨롱 마찰이 τ_J 방식
+0.19–0.40, τ_J,d 방식 0.53–0.97 Nm다. 차이는 모터·감속기 손실이다(11-30
+분석: 마찰 = 모터 쪽 + 링크 쪽).</li>
+<li>문헌 값(Gaz 2019, Panda)도 τ_J로 식별해 링크 쪽 마찰만 담는다.
+그대로 쓰면 sim 마찰이 실제의 1/3–1/2이 된다.</li>
+</ul>
 <h3 id="1-1-신호-흐름">1-1. 신호 흐름</h3>
 <pre><code>[시험 노드]  q_d 파형 (계단·사인·chirp, 등속 왕복)
    │  /policy_joint_command  (P 시험 20 Hz = 정책과 같은 경로, S·C·T 시험 100 Hz)
@@ -527,6 +790,8 @@ q̇_{k+1} = q̇_k + h q̈_k,   q_{k+1} = q_k + h q̇_{k+1}</code></pre>
 c는 명령 제한과 무관한 물리 오차다. 다만 박스 task에서는 87/12 Nm
 제한에도, step당 10 Nm 변화율 제한에도 닿지 않아 영향이 없다.</p>
 <h3 id="2-2-재생-두-가지">2-2. 재생 두 가지</h3>
+<p><img src="figures/fr3_sysid_pipeline.png"
+alt="실로봇 데이터 수집 → 동일 명령 재생 → 관절 동역학 식별 → 학습 환경 반영" /></p>
 <table>
 <thead>
 <tr class="header">
@@ -635,63 +900,185 @@ g_{\text{모델}}
 F_s, F_d = F_0 + \mu\,\lvert \tau_{\text{hold}}(q) \rvert,\qquad \mu
 \approx 0.011 \ (\text{1 kHz fit}),\ 0.0104 \ (\text{100 Hz fit})
 </span></p>
-<h3 id="2-4-학습-task-11-20-대-11-29">2-4. 학습 task: 11-20 대
-11-29</h3>
+<p><strong>11-30 SysID3 세트
+(<code>FR3_ARM_SYSID_1129_SET</code>).</strong> 위 둘을 묶어 폐루프
+재생으로 검증한 한 세트다. 팔·관절별 14개 값이다.</p>
+<ul>
+<li>A·c_v: 1 kHz P fit(R0·H) 평균.</li>
+<li>마찰: F_s = F_0s + 0.011·|τ_hold(q)|, F_d = min(F_0d +
+0.011·|τ_hold(q)|, F_s). τ_hold는 그 관절의 중력 유지 토크(팔 +
+판)다.</li>
+<li>c(q): 위 fit 값 그대로.</li>
+</ul>
+<p>오른팔 값 (왼팔은 <code>robots/dual_fr3.py</code>):</p>
 <table>
 <thead>
 <tr class="header">
-<th>항</th>
-<th>11-20 <code>-RealDrop-SysID</code></th>
-<th>11-29 <code>-RealDrop-SysID2</code></th>
+<th></th>
+<th>j1</th>
+<th>j2</th>
+<th>j3</th>
+<th>j4</th>
+<th>j5</th>
+<th>j6</th>
+<th>j7</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>식</td>
-<td>(M + A) q̈ + C q̇ = τ_cmd + τ_f (c = 0)</td>
-<td>(M + A) q̈ + C q̇ <strong>+ c(q)</strong> = τ_cmd + τ_f</td>
+<td>A [kg m²]</td>
+<td>0.173</td>
+<td>0.098</td>
+<td>0.111</td>
+<td>0.113</td>
+<td>0.064</td>
+<td>0.070</td>
+<td>0.063</td>
 </tr>
 <tr class="even">
-<td>중력 보상 가정</td>
-<td>ĝ = g (완전 상쇄)</td>
-<td>남는 오차 g − ĝ를 넣음</td>
+<td>F_0s [Nm]</td>
+<td>0.744</td>
+<td>0.648</td>
+<td>0.870</td>
+<td>0.841</td>
+<td>1.248</td>
+<td>0.926</td>
+<td>0.895</td>
 </tr>
 <tr class="odd">
-<td>A, F_d, c_v</td>
-<td>θ17 고정, 양팔 같음</td>
-<td>에피소드·팔·관절마다 θ = θ17 + α(θ26 − θ17), α ~ U(−0.25, 1.25)</td>
+<td>F_0d [Nm]</td>
+<td>0.613</td>
+<td>0.492</td>
+<td>0.623</td>
+<td>0.508</td>
+<td>0.992</td>
+<td>0.632</td>
+<td>0.707</td>
 </tr>
 <tr class="even">
-<td>F_s</td>
-<td>θ17 고정</td>
-<td>같은 α로 상한, 거기에 방향 비율 U(ρ_j, 1)을 곱함 (ρ_j
-0.18–0.62)</td>
+<td>c_v [Nm s/rad]</td>
+<td>1.716</td>
+<td>0.748</td>
+<td>1.753</td>
+<td>0.770</td>
+<td>0.462</td>
+<td>0.333</td>
+<td>0.095</td>
 </tr>
 <tr class="odd">
-<td>c</td>
-<td>0</td>
-<td>c(q) = b + G(q)·δg. 정책 step(0.05 s)마다 지금 q로 다시 계산</td>
+<td>b [Nm]</td>
+<td>−0.024</td>
+<td>0.229</td>
+<td>−0.069</td>
+<td>0.437</td>
+<td>−0.042</td>
+<td>0.063</td>
+<td>−0.005</td>
 </tr>
 <tr class="even">
-<td>c DR</td>
-<td>없음</td>
-<td>b ±0.2 Nm, 기울기 ±1°, 중력 배율 ±1 % (에피소드마다)</td>
-</tr>
-<tr class="odd">
-<td>나머지</td>
-<td>보상, 관측(actor 56D, critic 70D), 커리큘럼, 지연 DR 같음</td>
-<td>같음</td>
+<td>(참고) θ17 F_s</td>
+<td>0.621</td>
+<td>0.561</td>
+<td>0.665</td>
+<td>0.756</td>
+<td>1.125</td>
+<td>0.776</td>
+<td>0.641</td>
 </tr>
 </tbody>
 </table>
 <ul>
+<li>오른팔 δg(link0) = (0.097, 0.059, 0.067) m/s². 박스 작업 자세에서 j2
+하중이 약 30 Nm이면 마찰이 0.33 Nm 커진다.</li>
+<li>그 전 학습 값(MuJoCo 정합)은 모든 관절 A 0.1, F 0.2, c_v
+0.003이다.</li>
+</ul>
+<h3 id="2-4-학습-task-네-가지">2-4. 학습 task 네 가지</h3>
+<table>
+<thead>
+<tr class="header">
+<th>항</th>
+<th><code>-RealDrop-SysID</code> (11-20)</th>
+<th><code>-RealDrop-SysID-FsDR</code> (11-26)</th>
+<th><code>-RealDrop-SysID2</code> (11-29)</th>
+<th><code>-RealDrop-SysID3</code> (11-30)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>생각</td>
+<td>식별값 하나로 고정</td>
+<td>정지마찰의 방향 의존만 랜덤화</td>
+<td>값의 범위를 랜덤화</td>
+<td>검증한 한 세트로 고정 (PACE 방식)</td>
+</tr>
+<tr class="even">
+<td>식</td>
+<td>(M + A) q̈ + C q̇ = τ_cmd + τ_f (c = 0)</td>
+<td>같음</td>
+<td>(M + A) q̈ + C q̇ <strong>+ c(q)</strong> = τ_cmd + τ_f</td>
+<td>같음 (SysID2와)</td>
+</tr>
+<tr class="odd">
+<td>A, c_v</td>
+<td>θ17 고정, 양팔 같음</td>
+<td>θ17</td>
+<td>에피소드·팔·관절마다 θ = θ17 + α(θ26 − θ17), α ~ U(−0.25, 1.25)</td>
+<td>11-29 세트 고정, 팔별</td>
+</tr>
+<tr class="even">
+<td>F_s, F_d</td>
+<td>θ17 고정</td>
+<td>F_s ~ U(반대 방향 출발 문턱, θ17), F_d = min(θ17, F_s)</td>
+<td>같은 α로 상한, 방향 비율 U(ρ_j, 1)을 곱함 (ρ_j 0.18–0.62)</td>
+<td>F_0 + 0.011·|τ_hold(q)|, 정책 step마다 지금 q로 다시 씀</td>
+</tr>
+<tr class="odd">
+<td>c</td>
+<td>0</td>
+<td>0</td>
+<td>c(q), 정책 step(0.05 s)마다</td>
+<td>c(q), 정책 step마다</td>
+</tr>
+<tr class="even">
+<td>c DR</td>
+<td>—</td>
+<td>—</td>
+<td>b ±0.2 Nm, 기울기 ±1°, 중력 배율 ±1 % (에피소드마다)</td>
+<td>없음</td>
+</tr>
+<tr class="odd">
+<td>학습</td>
+<td>s42</td>
+<td>안 함</td>
+<td>s42, s43</td>
+<td>s42(커리큘럼 붕괴), s43</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>공통</strong>: 보상, 관측(actor 56D, critic 70D), 커리큘럼,
+100 Hz, 관절 상태 지연 0–10 ms·명령 지연 0/1 step DR, 팔 PD 게인 ±15
+%(env마다), 비전 지연·끊김(실물 노드 기준), 박스 질량·크기·마찰 DR. 즉
+SysID3도 plant DR만 없고 다른 DR은 그대로다.</li>
 <li>θ17: 11-17 오른팔 fit 값(관절 7개, 양팔에 같은 값).</li>
 <li>θ26: 11-26 양팔 값(팔별 14개). A·c_v는 R0·H 두 자세 100 Hz P fit의
 평균이다. F_s·F_d는 F0 + 0.0104·|하중|을 박스 작업 평균 하중(j2 약 30,
-j4 약 14 Nm)에서 계산한 상수다. 하중 의존을 step마다 계산하지는
-않는다.</li>
+j4 약 14 Nm)에서 계산한 상수다.</li>
 <li>값 비교 예 (j2, 11-17 → 11-26 왼팔 / 오른팔): A 0.132 → 0.193 /
 0.159, F_s 0.561 → 1.054 / 0.904, F_d 0.551 → 0.923 / 0.826.</li>
+<li><code>-RealDrop-SysID3-DR</code> (12-09 만듦, 학습 전): SysID3에
+모델 밖 잔차만 DR한다. 마찰 전체(F0 + 0.011·|τ_hold(q)|)에 ×U(0.9, 1.5),
+F_s에 방향 비율 ×U(ρ_j, 1)(F_d는 F_s로 자름), c(q)에 SysID2와 같은 b
+±0.2 Nm·기울기 ±1°·중력 ±1 %. env·관절마다 reset 때 뽑아 에피소드 동안
+유지하고, A·c_v는 고정이다. SysID2 대 SysID3는 모델(θ17–θ26 보간 대
+11-29 세트)과 DR이 섞여 있어, DR 효과만 떼어 보려는 것이다. 플래그
+<code>sysid_1129_dr</code>.</li>
+<li>FsDR은 학습하지 않았다. SysID 5999가 F_s 하한–상한 전 범위에서 이미
+99.4–99.8 %였다.</li>
+<li>SysID3 s42는 첫 성공이 785 it로 늦어 단계 스케줄러가 stage 0에
+고착됐다. 설정 탓이 아니어서 결과는 s43으로 본다. SysID3는 마찰을 매
+step 다시 써서 학습 iteration이 2.58 s다(SysID2 1.82 s).</li>
 <li>정책은 c를 보지 못한다. 관측에도, 행동에도 없다. 실물에서 c는 원래
 있는 것이라 배포 노드는 바꿀 것이 없다.</li>
 </ul>
@@ -731,6 +1118,10 @@ id="3-1-11-17-fit-오른팔-11-17-데이터-100-hz-폐루프-재생-q-rms-mrad">
 </tbody>
 </table>
 <p>사인 등가지연 오차도 22 ms에서 약 5 ms로 줄었다.</p>
+<p>같은 11-17 명령은 MuJoCo(FR3 + hand, 중력 끔)에도 재생했다.
+사인(0.5–3 Hz) 이득 오차 평균이 기존 값 0.186 → 식별값 0.045, 등가지연
+오차 평균이 23.6 → 4.8 ms(최대 70 → 12 ms)다. 이 재생 스크립트는 11-17
+분석 세션의 임시 도구라 남아 있지 않고, 숫자만 기록에 있다.</p>
 <h3
 id="3-2-11-26-데이터로-다시-본-것-1-khz-폐루프-움직인-관절-어깨--손목-평균-mrad">3-2.
 11-26 데이터로 다시 본 것 (1 kHz 폐루프, 움직인 관절 어깨 / 손목 평균,
@@ -785,6 +1176,8 @@ mrad)</h3>
 학습은 100 Hz로 한다.</li>
 </ul>
 <h3 id="3-3-11-29-cq와-fq">3-3. 11-29 c(q)와 F(q)</h3>
+<p><img src="figures/fr3_sysid_replay_error.png"
+alt="재생 오차: 왼쪽 11-17 데이터 절대값(3-1), 오른쪽 11-26 데이터 θ17 대비 비(아래 표)" /></p>
 <p><strong>c fit (CSV 등속 c 58개, RMS Nm)</strong></p>
 <table>
 <thead>
@@ -875,6 +1268,7 @@ task sim, 1024 env, 성공률 %)</h3>
 <th>SysID 5999 (11-20)</th>
 <th>SysID2 s42</th>
 <th>SysID2 s43</th>
+<th>SysID3 s43</th>
 </tr>
 </thead>
 <tbody>
@@ -883,44 +1277,501 @@ task sim, 1024 env, 성공률 %)</h3>
 <td>99.5</td>
 <td>98.9</td>
 <td>99.5</td>
+<td>99.5</td>
 </tr>
 <tr class="even">
 <td>11-26 평균 + F(q) + c(q) (가장 실물에 가까운 조건)</td>
 <td>99.2</td>
 <td>98.7</td>
 <td>99.4</td>
+<td>99.7</td>
 </tr>
 <tr class="odd">
 <td>위 + 마찰 ×1.5</td>
 <td>97.8</td>
 <td>98.0</td>
-<td><strong>98.6</strong></td>
+<td>98.6</td>
+<td><strong>99.5</strong></td>
 </tr>
 <tr class="even">
 <td>위 + c 바이어스 ±0.4 Nm</td>
 <td>98.7</td>
 <td>98.5</td>
-<td><strong>99.1</strong></td>
+<td>99.1</td>
+<td><strong>99.6</strong></td>
 </tr>
 <tr class="odd">
 <td>SysID2 학습 분포</td>
 <td>99.1</td>
 <td>98.4</td>
 <td>99.2</td>
+<td>99.1</td>
+</tr>
+<tr class="even">
+<td>성공까지 중앙값 [s] (θ17 조건)</td>
+<td>2.50</td>
+<td>2.75</td>
+<td>2.60</td>
+<td>2.90</td>
+</tr>
+<tr class="odd">
+<td>들고 나서 미끄럼 &gt; 2 cm (θ17 조건)</td>
+<td>8.1 %</td>
+<td>9.8 %</td>
+<td>6.3 %</td>
+<td>15.6 %</td>
 </tr>
 </tbody>
 </table>
 <ul>
-<li>plant 오차는 많이 줄었지만, 정책 성공률 차이는 1 %p 안이다. SysID
-5999가 이미 새 값과 c(q)에서도 버틴다.</li>
+<li>기본 조건 성공률은 넷 다 99 % 안팎이다. 차이는 마찰을 키웠을 때
+나온다.</li>
+<li>SysID3는 plant DR 없이도 마찰 ×1.5와 c 바이어스에서 가장 좋다. 대신
+느리고(2.9 s) 미끄럼이 가장 많다.</li>
+<li><strong>MuJoCo 값으로 학습한 정책(RealDrop 5999)과 비교</strong>:
+11-26 평균 + F(q) + c(q)에서 97.9 %, 들고 나서 미끄럼 &gt; 2 cm 19.2
+%다(SysID 5999는 99.2 %, 7.0 %). θ17 환경 마찰 ×1.6에서는 93.6 %다(SysID
+5999 98.4 %). 원인은 passive A·F다. c(q)만 바꾸면 ±0.5 %p다.</li>
 <li>SysID2 s42는 판 높이를 3 cm 어긋나게 잡는 해로 갔다(seed 운). s43은
 기본 조건에서 SysID 5999와 같고, 마찰을 키운 조건에서 0.4–0.8 %p
 높다.</li>
-<li>실물 후보: 1순위 SysID 5999, A/B 비교용 2순위 SysID2 s43 5999.</li>
+<li>숫자는 seed 0 평가다. seed 1도 ±0.4 %p 안에서 같다. 로그:
+<code>~/bags/sysid_261126_npz/load_model/sysid2/eval{,_s1}/</code>(5070,
+git 밖), 요약 <code>summarize.py</code>.</li>
+</ul>
+<h3 id="3-5-실물-정책-11-23--11-30-박스-들기-호버-시작">3-5. 실물 정책
+(11-23 – 11-30, 박스 들기, 호버 시작)</h3>
+<p>판정은 학습 기준을 오프라인으로 적용한 것이다. 학습 에피소드 끝(6
+s)에 박스 중심이 목표에서 10 cm 안, 기울기 15° 안이면 성공이다. 박스
+pose는 비전 값이다. fault나 중단으로 끝난 세션은 실패로 센다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>정책</th>
+<th>학습 plant</th>
+<th>회차</th>
+<th>성공 (10 cm)</th>
+<th>3D 오차 중앙값</th>
+<th>기울기 중앙값</th>
+<th>fault</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>v2</td>
+<td>MuJoCo 값</td>
+<td>3</td>
+<td>3/3</td>
+<td>2.3 cm</td>
+<td>4.6°</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>RealDrop</td>
+<td>MuJoCo 값</td>
+<td>11</td>
+<td>11/11</td>
+<td>2.3 cm</td>
+<td>4.4°</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td>RealDrop-SysID (100 Hz)</td>
+<td>θ17</td>
+<td>12</td>
+<td>10/12</td>
+<td>2.1 cm</td>
+<td>2.3°</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>RealDrop-SysID 1 kHz s43</td>
+<td>θ17, 물리·PD 1 kHz, 관절·명령 지연 DR 끔</td>
+<td>9</td>
+<td><strong>9/9</strong></td>
+<td><strong>1.6 cm</strong></td>
+<td><strong>1.4°</strong></td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td>RealDrop-SysID 1 kHz + 지연 DR</td>
+<td>위 + 지연 DR</td>
+<td>4</td>
+<td>3/4</td>
+<td>4.6 cm</td>
+<td>4.3°</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td>RealDrop-SysID2 s43</td>
+<td>θ17 ↔︎ θ26 DR + c(q)</td>
+<td>7</td>
+<td>7/7</td>
+<td>1.7 cm</td>
+<td>2.0°</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td>RealDrop-SysID3 s43</td>
+<td>11-29 세트 고정</td>
+<td>—</td>
+<td>아직</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>성공률은 SysID 전에도 100 %라, 성공률로는 차이가 안 보인다.</li>
+<li><strong>보이는 차이는 기울기다.</strong> SysID로 학습한 정책 세
+개(100 Hz, 1 kHz s43, SysID2 s43)가 1.4–2.3°로, 그 전 정책(4.4–4.6°)의
+절반 이하다. 3D 오차도 2.3 → 1.6–2.1 cm로 줄었다.</li>
+<li>근거는 약하다.
+<ul>
+<li>정책당 3–12회다.</li>
+<li>1 kHz s43은 SysID 말고도 학습 주기와 지연 DR이 달라서 SysID 효과만
+떼어 볼 수 없다.</li>
+<li>지연 DR 변형(4회)은 이 경향을 따르지 않는다.</li>
+</ul></li>
+<li>SysID3 s43은
+export(<code>fr3_husky_nn_policy/models/..._realdrop_sysid3_s43_model5999.npz</code>)까지
+했고 실물 회차가 없다(12-02 세션 3절 미실시).</li>
+<li>집계:
+<code>python3 scripts/tools/summarize_boxlift_real.py experi_result/dual_fr3_boxlift_torque_eval/results*.csv --data_root data/dual_fr3_boxlift_torque_eval</code></li>
+</ul>
+<h3 id="3-6-같은-식별값으로-게인과-지연-예측-12-02-실물">3-6. 같은
+식별값으로 게인과 지연 예측 (12-02 실물)</h3>
+<p>식별값을 fit 없이 그대로 써서, 식별에 쓰지 않은 것을 예측해 봤다(<a
+href="dual_fr3_1202_filter_gain_results.md">dual_fr3_1202_filter_gain_results.md</a>
+4–7절).</p>
+<ul>
+<li><strong>토크 게인</strong>: 다섯 게인(80/4, 150, 300 등)의 추종
+RMS를 같은 날 80/4 대비 비율로 보면, 32칸 모두 sim과 ±0.1 안이다. 실물
+21.6/17.9/16.8/14.6/14.6, sim 21.7/18.2/16.6/14.8/14.1 mrad. → 게인은
+sim에서 골라도 된다.</li>
+<li><strong>지연 식</strong>: 식별값(관성·점성·쿨롱)만으로 응답 지연을
+RMS 7 ms 오차로 맞춘다. 80/4 지연의 절반 가까이가 쿨롱 마찰이다. 쿨롱
+항을 빼면 0.5 Hz 지연이 165 → 101 ms로 틀린다. → <strong>토크 모드에서는
+마찰 DR이 곧 지연 DR이다.</strong></li>
+<li><strong>정책 대역(0.25 Hz) 지연</strong>: 80/4는 158 ms다. 토크
+모드를 계속 쓴다면 Kp 150–200, ζ 0.3–0.4(102–135 ms)가 낫다. 게인을
+바꾸면 그 게인으로 다시 학습해야 한다.</li>
+<li><strong>떨림은 Kp에 비례한다.</strong> 명령 토크 12–100 Hz가 80 →
+0.24, 150 → 0.46–0.47, 300 → 0.90–0.97 Nm다.</li>
+</ul>
+<h3 id="3-7-다른-sim2real-수단과-비교-박스-들기">3-7. 다른 sim2real
+수단과 비교 (박스 들기)</h3>
+<table>
+<thead>
+<tr class="header">
+<th>수단</th>
+<th>근거</th>
+<th>결과</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>판–박스 접촉 마찰 DR</td>
+<td>실물 11-05 – 11-07</td>
+<td>sim 100 %인 3998이 실물 1/12(미끄럼 → 회전). 낮은 마찰로 평가·학습한
+5499가 실물 8/10. lab <code>docs/dual_fr3_box_lift_summary.md</code>
+4–5절</td>
+</tr>
+<tr class="even">
+<td>비전 지연·끊김 DR</td>
+<td>sim ablation</td>
+<td>비전 지연 없이 학습하면 지연 조건에서 약 10 %p 떨어지고 놓침이
+29–48회(v2 3회). 지연 강건성의 대부분이 여기서 온다. lab
+<code>docs/box_delay_ablation_results.md</code> 6절</td>
+</tr>
+<tr class="odd">
+<td>관절 상태·명령 지연 DR (0–10 ms, 0/1 step)</td>
+<td>sim ablation, 단일 seed</td>
+<td>빼면 88.3–95.7 %(v2 98.8 %). 관절 상태 지연 쪽 영향이 더 크다</td>
+</tr>
+<tr class="even">
+<td>관절 동역학 SysID</td>
+<td>이 문서</td>
+<td>성공률은 같다. 정밀도·기울기와 마찰 변화 강건성이 좋아진다</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>실물 성공률을 가른 것은 접촉 마찰이었다. 관절 SysID는 이미 되는
+정책의 정밀도를 올렸다.</li>
 </ul>
 <hr />
-<h2 id="4-남은-것">4. 남은 것</h2>
+<h2 id="4-위치-모드-요약-11-18--12-07">4. 위치 모드 요약 (11-18 –
+12-07)</h2>
+<h3 id="4-1-왜-위치-모드를-봤나">4-1. 왜 위치 모드를 봤나</h3>
 <ul>
+<li>토크 모드의 Kp 80은 약한 PD다.
+<ul>
+<li>멈췄을 때 오차가 (c ± F)/Kp = 5–12 mrad다.</li>
+<li>정책 대역(0.25 Hz) 지연이 158 ms다(3-6).</li>
+</ul></li>
+<li>Franka 위치 인터페이스는 로봇 안의 관절 임피던스(K 기본
+3000/3000/3000/2500/2500/2000/2000 Nm/rad)가 추종한다. 그래서 더 빠르고
+정밀할 수 있다.</li>
+<li>대신 PACE 가정("제어기는 안다")이 깨진다. 로봇 쪽 식이 공개되지
+않아서, plant보다 Franka 내부 제어기를 식별하는 문제가 된다(lab
+<code>docs/pace_vs_fr3_sysid.md</code> 5절).</li>
+</ul>
+<h3 id="4-2-실물-사슬과-식">4-2. 실물 사슬과 식</h3>
+<pre class="text"><code>정책 목표 q(t_k − d_obs) + Δq_k   (20 Hz, 토크 모드와 같은 계약)
+  ↓ 명령 지연 (ROS + 다음 1 kHz 주기, 약 2 ms)
+우리 추종기 (1 kHz, C++ = sim): 50 ms 직선 기준 + 속도 feed-forward, 속도·가속도·저크 제한  → q_c
+  ↓ (12-02부터) 출력 필터 post50: 최근 50 ms 이동평균
+  ↓ 1 tick (한 팔) / 2 tick (듀얼)
+Franka: q_d, q̇_d, q̈_d → 관절 강성 K + 관성 feed-forward + 중력 보상 → τ
+  ↓ 2–3 ms
+q</code></pre>
+<p>실물 위치 모드 식 (11-30 K sweep fit, 관절 하나로 줄여 씀):</p>
+<p><span class="math display">
+(M+A)\,\ddot q = K_{\text{eff}}\,(q_d - q) + D\,(\dot q_d - \dot q) +
+\alpha\,(M+A)\,\ddot q_d - \tau_f(\dot q, q) - c(q) + \tau_{\text{ext}}
+</span></p>
+<p><span class="math display">
+K_{\text{eff}} = \frac{K\,k_s}{K + k_s},\qquad D =
+2\zeta\sqrt{K_{\text{eff}}\,(M+A)},\ \ \zeta \approx 1
+</span></p>
+<table>
+<thead>
+<tr class="header">
+<th>항</th>
+<th>값</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">K_{\text{eff}}</span></td>
+<td>넣은 <span class="math inline">K</span>와 감속기 탄성 <span
+class="math inline">k_s</span>(j1–4 22,600, j5–7 14,000 Nm/rad)의 직렬.
+<span class="math inline">K</span> 3000이면 0.88배</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">D</span></td>
+<td><span class="math inline">\zeta</span> 0.8–1.2. <span
+class="math inline">K</span>를 낮추면 같이 작아진다</td>
+</tr>
+<tr class="odd">
+<td>관성 feed-forward <span class="math inline">\alpha</span></td>
+<td>어깨 0.94–1.0, 손목 0.67–0.83</td>
+</tr>
+<tr class="even">
+<td>마찰 <span class="math inline">\tau_f</span></td>
+<td>보상 없음. 토크 모드 SysID3 값과 같은 <span
+class="math inline">F(q)</span>, <span
+class="math inline">c_v</span></td>
+</tr>
+<tr class="odd">
+<td>중력</td>
+<td>Franka 모델로 보상, 잔차 <span class="math inline">c(q)</span>만
+남음</td>
+</tr>
+</tbody>
+</table>
+<h3 id="4-3-실물에서-잰-것">4-3. 실물에서 잰 것</h3>
+<table>
+<thead>
+<tr class="header">
+<th>날짜</th>
+<th>시험</th>
+<th>결과</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>11-30</td>
+<td>한 팔 K sweep (K 80–3000, 계단·사인·밀기)</td>
+<td>위 식 fit. 넣은 K는 감속기 직렬 탄성을 거쳐 들어가고, 관성
+feed-forward가 있고, 마찰은 보상하지 않는다</td>
+</tr>
+<tr class="even">
+<td>12-01</td>
+<td>듀얼 K probe</td>
+<td>넣은 K가 양팔에 들어감(밀기 기울기 ÷ K 0.82–0.98). 중력 보상 됨(j4
+20.3 Nm를 받치며 정지 오차 0.2 mrad 이하). 왼팔도 같은 식(j1–j4 fit 오차
+0.41–0.77 mrad, 관성 feed-forward를 빼면 5.4–7.2 mrad)</td>
+</tr>
+<tr class="odd">
+<td>12-01</td>
+<td>추종기 A/B (A: 50 ms 직선 보간, B: 보간 끔 + 200 Hz 목표)</td>
+<td>j2·j4 떨림의 원인 = 추종기의 50 ms 꺾임 × Franka 관성 feed-forward.
+B에서 τ_J 12–100 Hz가 A의 ×0.08–0.16</td>
+</tr>
+<tr class="even">
+<td>12-02</td>
+<td>출력 필터 probe (post50, comb), K 300/100</td>
+<td>post50: τ_J 12–100 Hz ×0.12–0.24, 소리(20 Hz와 배음) 감소, 새 음
+없음. 지연은 순수 지연 +24.5 ms(선형 위상). K 300/100이 들어감(j1–4
+0.90–0.95)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="4-4-sim에-넣은-것">4-4. sim에 넣은 것</h3>
+<table>
+<thead>
+<tr class="header">
+<th>항</th>
+<th>처음 sim 위치 모드 (11-18)</th>
+<th>측정 식 sim (12-02, 플래그
+<code>position_plant_measured</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>추종기</td>
+<td>실물 C++와 같은 코드(torch 이식)</td>
+<td>같음 + post50 필터</td>
+</tr>
+<tr class="even">
+<td>강성</td>
+<td><span class="math inline">K</span> 그대로</td>
+<td><span class="math inline">K_{\text{eff}}</span> (직렬 탄성)</td>
+</tr>
+<tr class="odd">
+<td>감쇠</td>
+<td>고정 <span class="math inline">D</span> (<span
+class="math inline">K</span> 3000에서 <span
+class="math inline">\zeta</span> 2)</td>
+<td><span class="math inline">D =
+2\zeta\sqrt{K_{\text{eff}}(M+A)}</span>, <span
+class="math inline">\zeta</span> 1</td>
+</tr>
+<tr class="even">
+<td>관성 feed-forward</td>
+<td>없음</td>
+<td><span class="math inline">\alpha(M+A)\ddot q_d</span></td>
+</tr>
+<tr class="odd">
+<td>마찰, <span class="math inline">c</span></td>
+<td>MuJoCo 값, <span class="math inline">c</span> = 0</td>
+<td>SysID3 값 + <span class="math inline">c(q)</span></td>
+</tr>
+<tr class="even">
+<td>task</td>
+<td><code>-PositionMode-RealDrop</code></td>
+<td><code>-PositionMode-RealDrop-Meas{,-Post50,-Comb}</code>,
+<code>-K300</code>, <code>-SqTau</code>, <code>-InFlightRep</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Isaac 재생 검증</strong>: <span class="math inline">K \ge
+1000</span> 자유 공간에서는 처음 sim도 맞는다. <span
+class="math inline">K</span> 80에서는 처음 sim이 실물과 6 mrad 차이,
+측정 식은 1.2 mrad다. 외력에는 처음 sim이 <span
+class="math inline">K</span> 3000에서도 14 % 덜 밀린다(고정 <span
+class="math inline">D</span> 탓).</li>
+<li><strong>토크 정책을 위치 모드에 그대로 쓸 수 없다.</strong> Isaac
+기본 위치 drive(목표 속도 0)는 <span class="math inline">D</span>가
+브레이크로 작동해 1 Hz 지연이 약 115 ms다(실물 56 / 80 ms, 필터 off /
+post50). 추종기를 넣은 sim은 52–56 ms다. 토크로 배운 정책을 실물 위치
+모드에 쓰면 약 1.9배 빠르고, 같은 목표 오프셋에 힘이 25–33배다.</li>
+</ul>
+<h3 id="4-5-sim-정책-결과-박스-들기">4-5. sim 정책 결과 (박스 들기)</h3>
+<table>
+<thead>
+<tr class="header">
+<th>단계</th>
+<th>task</th>
+<th>결과</th>
+<th>문제 → 다음</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>11-18</td>
+<td>처음 sim 위치 모드</td>
+<td>91.4 %(토크 RealDrop 100 %), 성공까지 2.80 s</td>
+<td>plant가 실물 식과 다름</td>
+</tr>
+<tr class="even">
+<td>12-01 – 12-02</td>
+<td>측정 식 + 필터 off / comb / post50 재학습</td>
+<td>post50 100 / 99.6 / 99.6 %(측정 식 100 Hz / 1 kHz / 처음 sim). 떨림
+최소(관절가속 12–100 Hz 0.59, off 3.46)</td>
+<td>판을 88 N으로 쥔다(토크 정책 17 N의 5배). 행동 clip 끝 토크가 K ×
+0.1 rad = 300 Nm라서</td>
+</tr>
+<tr class="odd">
+<td>12-02 – 12-03</td>
+<td>K 300/100 × 벌점(조임 30 N + 관절 토크 초과분) 2×2</td>
+<td>새 벌점 ①은 85–91 %, K만 낮춘 ②는 100 %</td>
+<td>②가 행동을 step마다 뒤집는다. 이전 행동 관측 a_{k−1}을 거친 되먹임이
+만든 2-주기 limit cycle</td>
+</tr>
+<tr class="even">
+<td>12-03 – 12-06</td>
+<td>관측: a_{k−1} 자리에 남은 명령 e_k (<code>-InFlightRep</code>,
+56D)</td>
+<td>②-Rep 99.2–100 %, 뒤집기 사라짐. ③-Rep s43 97.3 %, 접촉 충격으로
+멈췄을 비율 0.8 %, 판 43 N</td>
+<td>실물 1순위 ③-Rep s43</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>"멈췄을 비율"은 50 ms 판 힘이 100 N을 넘은 에피소드 비율이다.
+실물이면 reflex로 멈췄을 가능성이 크다.</li>
+<li>12-07에 이전 행동만 뺀 <code>-NoPrevAct</code>(42D)를 4090에서 학습
+중이다.</li>
+</ul>
+<h3 id="4-6-토크-대-위치-12-02-실물-j2j4-1-hz-사인">4-6. 토크 대 위치
+(12-02 실물, j2·j4 1 Hz 사인)</h3>
+<p><img src="figures/fr3_1202_delay_jitter.png"
+alt="지연 대 떨림: 파랑 위치 모드, 주황 토크 모드" /></p>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>지연 (1 Hz)</th>
+<th>떨림 τ_J 12–100 Hz</th>
+<th>정책 대역 0.25 Hz 지연</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>토크 80/4</td>
+<td>217 ms</td>
+<td>0.47 Nm</td>
+<td>158 ms</td>
+</tr>
+<tr class="even">
+<td>위치 K 기본 + post50</td>
+<td>80 ms</td>
+<td>0.24 Nm</td>
+<td>80 ms</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>위치 + post50이 지연과 떨림 둘 다 낫다.</li>
+<li>대신 접촉에서 세게 누르는 문제가 생겼다. 그래서 K, 벌점, 관측을 바꿔
+다시 학습했다(4-5).</li>
+</ul>
+<h3 id="4-7-위치-모드에서-남은-것">4-7. 위치 모드에서 남은 것</h3>
+<ul>
+<li>실물 위치 정책 시험이 없다. ③-Rep s43을 올리려면 C++ 노드가 actions
+14칸에 e_k를 넣어야 한다(로봇 PC 빌드).</li>
+<li>K 300/100 실물 설정은 <a
+href="dual_fr3_next_session_1202_experi_step.md">dual_fr3_next_session_1202_experi_step.md</a>
+2-3절로 확인했다.</li>
+<li>측정 식 sim에도 링크 구조 모드가 만드는 40–80 Hz 증폭은 없다.</li>
+</ul>
+<hr />
+<h2 id="5-남은-것">5. 남은 것</h2>
+<p><strong>토크 모드</strong></p>
+<ul>
+<li><strong>SysID3 실물 회차:</strong> export는 끝났다.</li>
+<li><strong>SysID3-DR 학습·평가:</strong> 4090에서 s43 학습 → 3-4 조건에
+더 센 조건(마찰 ×2.0, F_s 하한 쪽, c 바이어스 ±0.8)을 더해 SysID3 s43과
+성공률·미끄럼·기울기·목표 오차를 비교한다. 결과에 따라 보고서 나.의
+랜덤화 문장을 고친다.</li>
+<li><strong>실물 회차 늘리기:</strong> 지금 정책당 3–12회다. 기울기·오차
+차이를 말하려면 정책당 10회 이상이 필요하다.</li>
 <li><strong>c 직접 확인:</strong> 실물에서 접촉 없이 몇 자세로 멈춰
 세우고 <code>tau_ext_hat_filtered</code>를 기록한다. 이론상 c(= g − ĝ)와
 같아야 한다(부호는 libfranka 정의로 확인). base 기울기 0.7°는 수평계로도
@@ -930,8 +1781,22 @@ task sim, 1024 env, 성공률 %)</h3>
 <li><strong>c를 제한 바깥에 넣기:</strong> 실물과 순서를 맞추려면
 actuator <code>compute()</code>에서 clip·rate 뒤에 −c를 더한다. 영향은
 작을 것으로 본다.</li>
-<li><strong>실물 A/B:</strong> SysID 5999 대 SysID2 s43 5999.</li>
 </ul>
+<p><strong>다른 task로 옮기기 (큐브 pick-place, 4090에서 진행
+예정)</strong></p>
+<ul>
+<li>큐브 task는 지금 팔 passive가 MuJoCo 값이고 c가 없다.</li>
+<li>EE가 다르다. 11-29 세트와 c(q)는 판 EE(Desk 0.1324 kg)로 쟀고,
+큐브는 Franka Hand + UMI 팁(URDF 손 0.73 kg + 손가락 0.04 kg × 2)이다.
+G(q)와 하중 마찰을 손 질량으로 다시 계산해야 하고, 큐브 실행 때 Desk EE
+설정을 확인해야 한다.</li>
+<li>큐브 task에는 박스에 있던 팔 PD 게인 ±15 %와 관절·명령 지연 DR이
+없다. SysID3처럼 plant DR 없이 고정하면, 박스 SysID3가 기대던 이 DR들도
+같이 넣어야 한다.</li>
+<li>11-29 fit은 박스의 네 자세 기준이다. 큐브는 오른팔로 책상까지
+내려가는 자세라, 그 범위에서 c(q)가 맞는지 확인이 필요하다.</li>
+</ul>
+<p><strong>위치 모드:</strong> 4-7.</p>
 <h2 id="파일">파일</h2>
 <table>
 <thead>
@@ -960,8 +1825,10 @@ actuator <code>compute()</code>에서 clip·rate 뒤에 −c를 더한다. 영�
 <td>lab
 <code>source/dual_fr3_lab/dual_fr3_lab/robots/dual_fr3.py</code>:
 <code>FR3_ARM_SYSID_1117_PASSIVE_DYNAMICS</code>,
+<code>FR3_ARM_SYSID_1117_STATIC_FRICTION_RANGE</code>,
 <code>FR3_ARM_SYSID_1126_BOX_PASSIVE_DYNAMICS</code>,
-<code>FR3_ARM_LOAD_TORQUE_1126</code></td>
+<code>FR3_ARM_LOAD_TORQUE_1126</code>,
+<code>FR3_ARM_SYSID_1129_SET</code></td>
 </tr>
 <tr class="odd">
 <td>중력 기저</td>
@@ -972,16 +1839,50 @@ actuator <code>compute()</code>에서 clip·rate 뒤에 −c를 더한다. 영�
 <td>학습 task</td>
 <td>lab
 <code>tasks/manager_based/lift_plate/joint_pos_env_cfg.py</code>: 플래그
-<code>sysid_passive</code>, <code>sysid_1126</code></td>
+<code>sysid_passive</code>, <code>sysid_fs_dr</code>,
+<code>sysid_1126</code>, <code>sysid_1129</code>,
+<code>position_plant_measured</code></td>
 </tr>
 <tr class="odd">
-<td>정책 평가</td>
+<td>정책 평가 (sim)</td>
 <td>etri
 <code>data/fr3_dual_sysid_20261126/analysis/load_model/README.md</code>
-§3, §5, §6</td>
+§3, §5, §6. SysID3는
+<code>~/bags/sysid_261126_npz/load_model/sysid2/eval{,_s1}/</code>(5070,
+git 밖)</td>
+</tr>
+<tr class="even">
+<td>실물 정책 결과</td>
+<td>etri
+<code>experi_result/dual_fr3_boxlift_torque_eval/results.csv</code>,
+<code>scripts/tools/summarize_boxlift_real.py</code></td>
+</tr>
+<tr class="odd">
+<td>위치 모드 실물 분석</td>
+<td>etri <code>docs/fr3_position_stiffness_K_dual_results.md</code>,
+<code>docs/dual_fr3_1202_filter_gain_results.md</code>. 도구 lab
+<code>scripts/tools/fr3_response/</code></td>
+</tr>
+<tr class="even">
+<td>위치 모드 sim 정책</td>
+<td>lab <code>docs/box_delay_ablation_results.md</code> 4.6,
+4.10–4.12</td>
 </tr>
 </tbody>
 </table>
+<h2 id="변경-기록">변경 기록</h2>
+<ul>
+<li>11-30: 처음 작성(토크 SysID, SysID2까지).</li>
+<li>12-09: 보고서 문안 초안(전년도 연차 보고서 양식, 가·나 각각
+연구개요·연구내용, 그림·표 후보), 그림
+2개(<code>fr3_sysid_pipeline.png</code>,
+<code>fr3_sysid_replay_error.png</code>, lab
+<code>scripts/tools/sysid/plot_sysid_report_figures.py</code>), 1-0(그
+전 값의 내력), SysID3 세트(2-3)와 task 표(2-4), SysID3 평가(3-4), 실물
+정책(3-5), 게인·지연 예측(3-6), 다른 sim2real 수단(3-7), 위치 모드
+요약(4절)을 더했다. 제목을 바꿨다. <code>-RealDrop-SysID3-DR</code>
+task(2-4, 5)를 적었다.</li>
+</ul>
 </main>
 </body>
 </html>
