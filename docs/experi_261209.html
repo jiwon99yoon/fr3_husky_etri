@@ -1,0 +1,2604 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>실물 세션 (12-09 이후): sim2real 보고서 빈칸 채우기</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+  <style>
+  :root {
+    --bg: #f3f5f6; --surface: #ffffff; --surface-2: #eaeef1;
+    --ink: #14191d; --ink-2: #4a535b; --ink-3: #78818a;
+    --line: #dde2e6; --line-2: #c3cbd2; --accent: #2a78d6;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+      --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+    --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.7 var(--font-body); word-break: keep-all; overflow-wrap: break-word;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 16px 80px; }
+  h1 { font-size: 1.75rem; line-height: 1.3; margin: 0 0 0.6em; font-weight: 700; }
+  h2 {
+    font-size: 1.3rem; margin: 2.2em 0 0.6em; padding-top: 1em; border-top: 1px solid var(--line-2); font-weight: 600;
+  }
+  h3 { font-size: 1.1rem; margin: 1.6em 0 0.4em; font-weight: 600; }
+  p, ul, ol { margin: 0.6em 0; }
+  li { margin: 0.2em 0; }
+  strong { font-weight: 600; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+  a { color: var(--accent); }
+  code {
+    font-family: var(--font-mono); font-size: 0.86em; background: var(--surface-2);
+    padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere;
+  }
+  img { max-width: 100%; height: auto; }
+  pre { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  /* 표: 좁은 화면에서는 표만 가로로 스크롤 */
+  table {
+    display: block; width: fit-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1em 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font-size: 0.93em;
+  }
+  th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--surface-2); font-weight: 600; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td { font-variant-numeric: tabular-nums; }
+  td:first-child { min-width: 5.5em; }
+  /* 수식 */
+  .katex { font-size: 1.08em; }
+  span.math.display {
+    display: block; margin: 0.9em 0; padding: 12px 16px; background: var(--surface);
+    border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px;
+    overflow-x: auto; overflow-y: hidden;
+  }
+  span.math.display .katex-display { margin: 0; }
+  .src-note { color: var(--ink-3); font-size: 0.85em; margin-bottom: 2em; }
+  </style>
+</head>
+<body>
+<main>
+<p class="src-note">원본: experi_261209.md (이 html은 scripts/tools/md_to_html.sh로 만든 것)</p>
+<h1 id="실물-세션-12-09-이후-sim2real-보고서-빈칸-채우기">실물 세션
+(12-09 이후): sim2real 보고서 빈칸 채우기</h1>
+<p>updated : 261209 (1절 post50 계단, 2절 받침 기울기·정지 자세 외력,
+3절 파지 직전 j2 마찰, 4절 토크 정책 비교(4A 오늘 3종, 4B 다음 세션 2종
++ 기준). 5절 위치 모드 정책과 6절 큐브는 아직 못 하는 이유와 조건만
+적었다)</p>
+<p><strong>이 문서만 보고 한다.</strong> 명령은 모두 그대로 복사해 붙여
+넣으면 된다. <code>&lt;...&gt;</code> 같은 빈칸은 없다.</p>
+<ul>
+<li>터미널 이름(T1~T4)은 블록 위에 적혀 있다.</li>
+<li>블록 하나를 통째로 붙여 넣는다.</li>
+<li>세션 날짜는 명령 안에서 <code>date</code>로 자동으로 잡는다.
+옮기기(1-8, 3-8, 4-7)는 세션 날 자정 전에 한다.</li>
+</ul>
+<h2 id="한눈에-보기">한눈에 보기</h2>
+<p>sim2real 요약
+문서(<code>docs/fr3_sysid_sim_real_summary.md</code>)에서 실로봇 결과가
+있어야 채우는 빈칸(<code>XXX</code>)을 모았다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>절</th>
+<th>무엇</th>
+<th>모드</th>
+<th>시간</th>
+<th>상태</th>
+<th>채우는 빈칸 (요약 문서)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>위치 모드 post50 계단: K 300/100, 필터 <code>off</code> 기준 →
+<code>post50</code>, 오른팔 (왼팔은 선택)</td>
+<td>토크 → 위치</td>
+<td>25분 (왼팔까지 30분)</td>
+<td><strong>준비됨.</strong> 12-02 빌드 그대로, 빌드 없음</td>
+<td>그림 6 ①, 4-6, 4-7</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>받침 기울기(수평계) + 정지 자세 4개(R0·M·H·G) 외력 추정</td>
+<td>토크</td>
+<td>15분</td>
+<td><strong>준비됨.</strong> 정책 없음</td>
+<td>가. "받침 기울기 실측", 5절 "c 직접 확인"</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>파지 직전 j2 마찰: 같은 자세 짧은·긴 왕복, 직전 방향별 출발
+문턱</td>
+<td>토크</td>
+<td>25분</td>
+<td><strong>준비됨.</strong> sysid 노드(11-26과 같음), 빌드 없음</td>
+<td>가. "남은 차이 … 원인", 3-3</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>토크 정책 비교(박스, 정책당 10회, 두 블록 번갈아).
+<strong>4A</strong>
+<code>realdrop</code>·<code>sysid3</code>·<code>sysid3dr</code>,
+<strong>4B</strong>
+<code>realdrop</code>·<code>gendr</code>·<code>sysid3gendr</code></td>
+<td>토크</td>
+<td>날마다 약 2시간</td>
+<td><strong>4A 준비됨</strong>(export 끝). 4B는 <code>gendr</code> sim
+평가와 <code>sysid3gendr</code> 학습(12-09 밤)·평가·export 뒤</td>
+<td>나. "실로봇 Zero-Shot 전이 검증", 표 5, 3-5</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>위치 모드 정책 ③-Rep s43 / ②-Rep s45 + <code>post50</code></td>
+<td>위치</td>
+<td></td>
+<td><strong>아직 못 함.</strong> 박스 정책 노드에 남은 명령 관측
+없음</td>
+<td>나. 위치 모드 "실로봇 검증", 4-7</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>큐브 (팔 식별 + 그리퍼 DR 확대 재학습)</td>
+<td>토크</td>
+<td></td>
+<td><strong>아직 못 함.</strong> 4090 B/C 학습 중</td>
+<td>나. 그리퍼 "실로봇 검증", 4-8</td>
+</tr>
+</tbody>
+</table>
+<p><strong>한 세션 권장 순서: 2 → 3 → 4 → 1.</strong></p>
+<ul>
+<li>2·3은 같은 토크 모드 T1을 쓴다. 2-3이 G 자세에서 끝나고 3절이 G에서
+시작한다.</li>
+<li>4는 정책 launch가 컨트롤러를 따로 띄운다.</li>
+<li>1은 위치 모드라 마지막에 둔다.</li>
+<li>4를 못 하는 날은 2 → 3 → 1만 해도 된다(셋 다 정책 없음, 약 1시간
+10분).</li>
+<li>1을 먼저 해도 된다. 다만 1-6 되돌리기(필터 <code>off</code>, K
+기본값)를 꼭 하고 기록 표에 OK를 적은 뒤 2로 간다. 2-2는 T1을 토크
+모드로 새로 띄운다.</li>
+</ul>
+<hr />
+<h2 id="1-위치-모드-post50-계단-약-25분">1. 위치 모드 post50 계단 (약
+25분)</h2>
+<p><strong>왜 하나.</strong> sim2real
+요약(<code>docs/fr3_sysid_sim_real_summary.md</code>) 그림 6 ①은 "정책이
+목표를 한 번 바꿨을 때 q에 언제 얼마나 보이나"를 토크와 위치 모드로
+비교한다.</p>
+<ul>
+<li>위치 모드 + <code>post50</code> 곡선은 실물이 아니라 계산이다. 12-02
+계단은 필터 <code>off</code>로만 했기 때문이다.
+<ul>
+<li>필터 off 실물 계단에 50 ms 이동평균을 적용했다.</li>
+<li>q_d는 코드와 똑같다(출력 필터는 추종기 뒤에 있다).</li>
+<li>q는 K 300 임피던스가 선형이라고 가정했다.</li>
+</ul></li>
+<li>위치 정책은 <code>post50</code>을 켜고 돈다. 그래서 배포 조건의 계단
+응답을 실물로 남긴다.</li>
+<li>같은 날 <code>off</code>도 다시 해서, 같은 날 기준과 비교한다.</li>
+</ul>
+<p><strong>계산 예측 (오른팔 j4, +0.05 rad 계단).</strong> 0 ms = 새
+목표가 들어간 순간이다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>q에 보이는 몫</th>
+<th>50 ms</th>
+<th>100 ms</th>
+<th>150 ms</th>
+<th>50 % 도달</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>필터 <code>off</code> (12-02 실물)</td>
+<td>16 %</td>
+<td>59 %</td>
+<td>86 %</td>
+<td>90 ms</td>
+</tr>
+<tr class="even">
+<td><code>post50</code> (계산)</td>
+<td>5 %</td>
+<td>38 %</td>
+<td>75 %</td>
+<td>115 ms</td>
+</tr>
+<tr class="odd">
+<td>토크 80/4 (12-02 실물, 참고)</td>
+<td>7 %</td>
+<td>28 %</td>
+<td>54 %</td>
+<td>143 ms</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr class="header">
+<th>터미널</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>T1</td>
+<td>컨트롤러 (토크 모드로 R0 이동 → 위치 모드)</td>
+</tr>
+<tr class="even">
+<td>T2</td>
+<td>짧은 명령: 임계값, 자세 이동, 필터·K 넣기, 시작·정지</td>
+</tr>
+<tr class="odd">
+<td>T3</td>
+<td>bag (시험마다 새로)</td>
+</tr>
+<tr class="even">
+<td>T4</td>
+<td>probe (시험마다 새로)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>모든 터미널 공통 (터미널을 열 때마다 한 번)</strong></p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ~/jh_ws/ros2_ws/install/setup.bash</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ~/jw_ws/install/setup.bash</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span></code></pre></div>
+<p><strong>probe 시험 하나의 흐름:</strong> T3 bag → T4 probe → T2
+허용치·시작 → T4에 <code>all trials done; q0 is stable</code> → T4
+Ctrl+C → T3 Ctrl+C → 기록 표.</p>
+<p>중간에 멈출 때 (T2):</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /fr3_command_response_probe/stop_probe std_srvs/srv/Trigger {}</span></code></pre></div>
+<h3 id="1-0-준비">1-0. 준비</h3>
+<p><strong>빌드하지 않는다.</strong> 12-02 빌드(출력 필터
+<code>policy_position_tracker.output_filter</code>, probe 계단)를 그대로
+쓴다. 1-1 ⑤에서 필터 파라미터가 있는지 확인한다.</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">df</span> <span class="at">-h</span> ~</span></code></pre></div>
+<ul class="task-list">
+<li><label><input type="checkbox" />남은 공간 15 GB 이상 (듀얼 위치 모드
+bag은 10분에 약 8 GB)</label></li>
+<li><label><input type="checkbox" />Desk EE 양팔 0.1324 kg</label></li>
+<li><label><input type="checkbox" />박스 치우기, 판 주변 10
+cm</label></li>
+<li><label><input type="checkbox" />비상정지를 쥔 사람</label></li>
+</ul>
+<h3 id="1-1-자세와-t1">1-1. 자세와 T1</h3>
+<p><strong>① 듀얼 토크 모드로 양팔 R0</strong></p>
+<p>T1:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_controller fr3_action_controller.launch.py robot_side:=dual load_gripper:=false command_interface:=effort</span></code></pre></div>
+<p>T2 (팔별 서비스가 떴는지):</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service list <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-E</span> <span class="st">&quot;(left|right)_service_server/set_(joint_stiffness|force_torque)&quot;</span></span></code></pre></div>
+<p>→ 네 줄(<code>/left_service_server/set_joint_stiffness</code>,
+<code>/left_service_server/set_force_torque_collision_behavior</code>,
+오른팔 두 줄). 없으면 source 순서가 틀렸다(jh_ws 먼저, jw_ws 나중).</p>
+<p>T2 (임계값 양팔):</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /left_service_server/set_force_torque_collision_behavior franka_msgs/srv/SetForceTorqueCollisionBehavior <span class="dt">\</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;{lower_torque_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 80.0, 80.0], upper_torque_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 80.0, 80.0], </span><span class="dt">\</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="st">    lower_force_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0], upper_force_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}&quot;</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /right_service_server/set_force_torque_collision_behavior franka_msgs/srv/SetForceTorqueCollisionBehavior <span class="dt">\</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;{lower_torque_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 80.0, 80.0], upper_torque_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 80.0, 80.0], </span><span class="dt">\</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="st">    lower_force_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0], upper_force_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}&quot;</span></span></code></pre></div>
+<p>→ 두 응답 모두 <code>success=True</code>.</p>
+<p>T2 (R0으로 이동):</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.5236 <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854</span></code></pre></div>
+<ul>
+<li>양팔이 멈추면 <strong>T1 Ctrl+C</strong>.</li>
+</ul>
+<p><strong>② 듀얼 위치 모드</strong></p>
+<p>T1:</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_controller fr3_action_controller.launch.py robot_side:=dual load_gripper:=false command_interface:=position</span></code></pre></div>
+<ul>
+<li>로그 확인:
+<ul>
+<li><code>Configured and activated dual_fr3_position_action_controller</code></li>
+<li><code>joint position command limitRate: on</code> (양팔)</li>
+<li><code>robot[0] parameter services also on /left_service_server</code>,
+<code>robot[1] ... /right_service_server</code></li>
+</ul></li>
+</ul>
+<p><strong>③ 임계값 다시 (T2, 양팔)</strong>: T1을 새로 띄웠으므로 다시
+보낸다.</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /left_service_server/set_force_torque_collision_behavior franka_msgs/srv/SetForceTorqueCollisionBehavior <span class="dt">\</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;{lower_torque_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 80.0, 80.0], upper_torque_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 80.0, 80.0], </span><span class="dt">\</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="st">    lower_force_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0], upper_force_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}&quot;</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /right_service_server/set_force_torque_collision_behavior franka_msgs/srv/SetForceTorqueCollisionBehavior <span class="dt">\</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;{lower_torque_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 80.0, 80.0], upper_torque_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 80.0, 80.0], </span><span class="dt">\</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="st">    lower_force_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0], upper_force_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}&quot;</span></span></code></pre></div>
+<p>→ 두 응답 모두 <code>success=True</code>.</p>
+<p><strong>④ 필터 <code>off</code>, K 300/100 넣기 (T2)</strong></p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set /dual_fr3_position_action_controller policy_position_tracker.output_filter <span class="st">&quot;&#39;off&#39;&quot;</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> ~/jw_ws/src/fr3_husky/scripts/tools/set_joint_stiffness.py <span class="at">--arm</span> both <span class="at">--k</span> 300 300 300 300 100 100 100</span></code></pre></div>
+<p>→ param은 <code>Set parameter successful</code>, K는 마지막 줄
+<strong><code>OK: K [...] on left, right</code></strong> (300 ×4, 100
+×3). <code>FAILED</code>면 멈추고 <a href="#문제-생길-때">문제 생길
+때</a>.</p>
+<ul>
+<li><code>off</code>는 반드시 <code>"'off'"</code>처럼 따옴표 두 겹이다.
+그냥 <code>off</code>는 YAML에서 bool false로 읽혀 거부된다.</li>
+<li>팔이 처지는지 본다. 처지면 바로 멈춘다(비상정지).</li>
+<li>T1에 <code>acceleration_discontinuity</code>가 없어야 한다.</li>
+</ul>
+<p><strong>⑤ 필터 파라미터 확인 (T2)</strong></p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param get /dual_fr3_position_action_controller policy_position_tracker.output_filter</span></code></pre></div>
+<p>→ <code>String value is: off</code>.</p>
+<ul>
+<li><code>Parameter not set</code>이나 <code>not found</code>가 나오면
+12-02 빌드가 없는 것이다. 여기서 멈추고 T1 Ctrl+C. 5070과 빌드 순서를
+정한 뒤 다시 한다(로봇 PC jw_ws에 로컬 변경이 있어 pull을 이 문서에서
+하지 않는다).</li>
+<li><strong>T1을 다시 띄우면 ③ 임계값과 ④ 필터·K를 다시
+한다.</strong></li>
+</ul>
+<h3 id="1-2-계단-off-오른팔-7관절-기준-약-2분">1-2. 계단
+<code>off</code>, 오른팔 7관절 (기준, 약 2분)</h3>
+<p>T2 (필터 <code>off</code> 확인):</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set /dual_fr3_position_action_controller policy_position_tracker.output_filter <span class="st">&quot;&#39;off&#39;&quot;</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param get /dual_fr3_position_action_controller policy_position_tracker.output_filter</span></code></pre></div>
+<p>→ <code>String value is: off</code></p>
+<p>T3:</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/jw_ws/bags/posF_dual <span class="kw">&amp;&amp;</span> <span class="ex">ros2</span> bag record <span class="at">-o</span> ~/jw_ws/bags/posF_dual/dK300w100_off_step_R_<span class="va">$(</span><span class="fu">date</span> +%m%d_%H%M%S<span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  /dual_fr3/joint_states /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state <span class="dt">\</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  /policy_joint_command /rosout /dual_fr3_position_action_controller/policy_position_debug</span></code></pre></div>
+<p>T4:</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy fr3_command_response_probe.launch.py robot:=dual launch_controller:=false command_interface:=position <span class="dt">\</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  dry_run:=false label:=dK300w100_off_step_R excite_arm:=right tests:=<span class="st">&quot;[step]&quot;</span> step_amplitudes_rad:=<span class="st">&quot;[0.02, 0.05]&quot;</span> <span class="dt">\</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;notes:=dual on Husky, plate EE 0.1324 kg, K 300 x4 / 100 x3, pose R0, tracker A + output_filter off&quot;</span></span></code></pre></div>
+<p>T2:</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set /fr3_command_response_probe home_position_tolerance_rad 0.025</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /fr3_command_response_probe/start_probe std_srvs/srv/Trigger {}</span></code></pre></div>
+<ul>
+<li>T1 goal 시작 로그
+<code>position tracker ... reference=linear 50 ms output_filter=off (mean delay 0.0 ms)</code>.
+다르면 T2에서 정지하고 이 절을 처음부터.</li>
+<li>T4에 <code>all trials done; q0 is stable</code>이 나오면 T4 Ctrl+C,
+T3 Ctrl+C.</li>
+</ul>
+<h3 id="1-3-계단-post50-오른팔-7관절-약-2분">1-3. 계단
+<code>post50</code>, 오른팔 7관절 (약 2분)</h3>
+<p>T2 (필터 <code>post50</code>):</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set /dual_fr3_position_action_controller policy_position_tracker.output_filter post50</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param get /dual_fr3_position_action_controller policy_position_tracker.output_filter</span></code></pre></div>
+<p>→ <code>Set parameter successful</code>,
+<code>String value is: post50</code></p>
+<p>T3:</p>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/jw_ws/bags/posF_dual <span class="kw">&amp;&amp;</span> <span class="ex">ros2</span> bag record <span class="at">-o</span> ~/jw_ws/bags/posF_dual/dK300w100_post50_step_R_<span class="va">$(</span><span class="fu">date</span> +%m%d_%H%M%S<span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  /dual_fr3/joint_states /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state <span class="dt">\</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  /policy_joint_command /rosout /dual_fr3_position_action_controller/policy_position_debug</span></code></pre></div>
+<p>T4:</p>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy fr3_command_response_probe.launch.py robot:=dual launch_controller:=false command_interface:=position <span class="dt">\</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  dry_run:=false label:=dK300w100_post50_step_R excite_arm:=right tests:=<span class="st">&quot;[step]&quot;</span> step_amplitudes_rad:=<span class="st">&quot;[0.02, 0.05]&quot;</span> <span class="dt">\</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;notes:=dual on Husky, plate EE 0.1324 kg, K 300 x4 / 100 x3, pose R0, tracker A + output_filter post50&quot;</span></span></code></pre></div>
+<p>T2:</p>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set /fr3_command_response_probe home_position_tolerance_rad 0.025</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /fr3_command_response_probe/start_probe std_srvs/srv/Trigger {}</span></code></pre></div>
+<ul>
+<li>T1 goal 시작 로그
+<code>output_filter=post50 (mean delay 24.5 ms)</code>. 다르면 T2에서
+정지하고 이 절을 처음부터.</li>
+<li>계단 시작·끝에서 튀거나 소리가 <code>off</code>보다 크면 기록 표에
+적는다.</li>
+<li>T4에 <code>all trials done; q0 is stable</code>이 나오면 T4 Ctrl+C,
+T3 Ctrl+C.</li>
+</ul>
+<h3 id="1-4-선택-계단-off-왼팔-7관절-약-2분">1-4. (선택) 계단
+<code>off</code>, 왼팔 7관절 (약 2분)</h3>
+<p>T2:</p>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set /dual_fr3_position_action_controller policy_position_tracker.output_filter <span class="st">&quot;&#39;off&#39;&quot;</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param get /dual_fr3_position_action_controller policy_position_tracker.output_filter</span></code></pre></div>
+<p>→ <code>String value is: off</code></p>
+<p>T3:</p>
+<div class="sourceCode" id="cb21"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/jw_ws/bags/posF_dual <span class="kw">&amp;&amp;</span> <span class="ex">ros2</span> bag record <span class="at">-o</span> ~/jw_ws/bags/posF_dual/dK300w100_off_step_L_<span class="va">$(</span><span class="fu">date</span> +%m%d_%H%M%S<span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  /dual_fr3/joint_states /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state <span class="dt">\</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  /policy_joint_command /rosout /dual_fr3_position_action_controller/policy_position_debug</span></code></pre></div>
+<p>T4:</p>
+<div class="sourceCode" id="cb22"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy fr3_command_response_probe.launch.py robot:=dual launch_controller:=false command_interface:=position <span class="dt">\</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  dry_run:=false label:=dK300w100_off_step_L excite_arm:=left tests:=<span class="st">&quot;[step]&quot;</span> step_amplitudes_rad:=<span class="st">&quot;[0.02, 0.05]&quot;</span> <span class="dt">\</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;notes:=dual on Husky, plate EE 0.1324 kg, K 300 x4 / 100 x3, pose R0, tracker A + output_filter off&quot;</span></span></code></pre></div>
+<p>T2:</p>
+<div class="sourceCode" id="cb23"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set /fr3_command_response_probe home_position_tolerance_rad 0.025</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /fr3_command_response_probe/start_probe std_srvs/srv/Trigger {}</span></code></pre></div>
+<ul>
+<li>T1 시작 로그 <code>output_filter=off (mean delay 0.0 ms)</code>. T4
+<code>all trials done; q0 is stable</code> → T4 Ctrl+C, T3 Ctrl+C.</li>
+</ul>
+<h3 id="1-5-선택-계단-post50-왼팔-7관절-약-2분">1-5. (선택) 계단
+<code>post50</code>, 왼팔 7관절 (약 2분)</h3>
+<p>T2:</p>
+<div class="sourceCode" id="cb24"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set /dual_fr3_position_action_controller policy_position_tracker.output_filter post50</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param get /dual_fr3_position_action_controller policy_position_tracker.output_filter</span></code></pre></div>
+<p>→ <code>String value is: post50</code></p>
+<p>T3:</p>
+<div class="sourceCode" id="cb25"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/jw_ws/bags/posF_dual <span class="kw">&amp;&amp;</span> <span class="ex">ros2</span> bag record <span class="at">-o</span> ~/jw_ws/bags/posF_dual/dK300w100_post50_step_L_<span class="va">$(</span><span class="fu">date</span> +%m%d_%H%M%S<span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>  /dual_fr3/joint_states /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state <span class="dt">\</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>  /policy_joint_command /rosout /dual_fr3_position_action_controller/policy_position_debug</span></code></pre></div>
+<p>T4:</p>
+<div class="sourceCode" id="cb26"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy fr3_command_response_probe.launch.py robot:=dual launch_controller:=false command_interface:=position <span class="dt">\</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  dry_run:=false label:=dK300w100_post50_step_L excite_arm:=left tests:=<span class="st">&quot;[step]&quot;</span> step_amplitudes_rad:=<span class="st">&quot;[0.02, 0.05]&quot;</span> <span class="dt">\</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;notes:=dual on Husky, plate EE 0.1324 kg, K 300 x4 / 100 x3, pose R0, tracker A + output_filter post50&quot;</span></span></code></pre></div>
+<p>T2:</p>
+<div class="sourceCode" id="cb27"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set /fr3_command_response_probe home_position_tolerance_rad 0.025</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /fr3_command_response_probe/start_probe std_srvs/srv/Trigger {}</span></code></pre></div>
+<ul>
+<li>T1 시작 로그 <code>output_filter=post50 (mean delay 24.5 ms)</code>.
+T4 <code>all trials done; q0 is stable</code> → T4 Ctrl+C, T3
+Ctrl+C.</li>
+</ul>
+<h3 id="1-6-되돌리기-꼭">1-6. 되돌리기 (꼭)</h3>
+<p>T2:</p>
+<div class="sourceCode" id="cb28"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set /dual_fr3_position_action_controller policy_position_tracker.output_filter <span class="st">&quot;&#39;off&#39;&quot;</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param get /dual_fr3_position_action_controller policy_position_tracker.output_filter</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> ~/jw_ws/src/fr3_husky/scripts/tools/set_joint_stiffness.py <span class="at">--arm</span> both <span class="at">--default</span></span></code></pre></div>
+<p>→ <code>String value is: off</code>, K는 마지막 줄
+<strong><code>OK: K [...] on left, right</code></strong>
+(3000/2500/2000).</p>
+<ul>
+<li>위치 모드는 여기서 끝이다. <strong>T1 Ctrl+C</strong>.</li>
+</ul>
+<h3 id="1-7-기록-표">1-7. 기록 표</h3>
+<p>세션: 날짜 ______, 시작 시각 ______, Desk EE 왼 ______ / 오른 ______
+kg</p>
+<table>
+<thead>
+<tr class="header">
+<th>절</th>
+<th>label</th>
+<th>시각</th>
+<th>T1 시작 로그 필터·지연</th>
+<th>튐·소리 (off 대비)</th>
+<th>reflex·limitRate cut</th>
+<th>메모</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1-1 ④</td>
+<td>K 300/100 (스크립트 OK?)</td>
+<td></td>
+<td>—</td>
+<td>—</td>
+<td></td>
+<td>처짐</td>
+</tr>
+<tr class="even">
+<td>1-2</td>
+<td>dK300w100_off_step_R</td>
+<td></td>
+<td>off, 0.0 ms</td>
+<td>기준</td>
+<td></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>1-3</td>
+<td>dK300w100_post50_step_R</td>
+<td></td>
+<td>post50, 24.5 ms</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>1-4</td>
+<td>dK300w100_off_step_L (선택)</td>
+<td></td>
+<td>off, 0.0 ms</td>
+<td>기준</td>
+<td></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>1-5</td>
+<td>dK300w100_post50_step_L (선택)</td>
+<td></td>
+<td>post50, 24.5 ms</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>1-6</td>
+<td>되돌리기 (off, K 기본 OK?)</td>
+<td></td>
+<td>—</td>
+<td>—</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="1-8-5070으로-옮기기-세션-날-자정-전에">1-8. 5070으로 옮기기
+(세션 날 자정 전에)</h3>
+<p><strong>로봇 PC</strong> (tmux 안에서. 5070 비밀번호는 첫
+<code>echo ok</code>에서 한 번 친다)</p>
+<div class="sourceCode" id="cb29"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="ex">tmux</span> new <span class="at">-s</span> xfer</span></code></pre></div>
+<div class="sourceCode" id="cb30"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="va">D</span><span class="op">=</span>dyros@147.46.148.135</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a><span class="va">SSH</span><span class="op">=</span><span class="st">&quot;ssh -p 50020 -o ControlMaster=auto -o ControlPath=</span><span class="va">$HOME</span><span class="st">/.ssh/cm-%r@%h:%p -o ControlPersist=30m&quot;</span></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a><span class="va">DAY</span><span class="op">=</span><span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a><span class="va">E</span><span class="op">=</span>/home/dyros/etri_ws/src/fr3_husky_etri/data/robot_<span class="va">$DAY</span></span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a><span class="va">$SSH</span> <span class="va">$D</span> echo ok</span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a><span class="va">$SSH</span> <span class="va">$D</span> mkdir <span class="at">-p</span> /home/dyros/bags/robot_<span class="va">$DAY</span> <span class="va">$E</span>/posF_dual_probe_runs <span class="va">$E</span>/ros_logs</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-av</span> <span class="at">--partial</span> <span class="at">--progress</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$SSH</span><span class="st">&quot;</span> ~/jw_ws/bags/posF_dual/dK300w100_<span class="pp">*</span>_step_<span class="pp">*</span> <span class="va">$D</span>:/home/dyros/bags/robot_<span class="va">$DAY</span>/posF_dual/</span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-av</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$SSH</span><span class="st">&quot;</span> ~/jw_ws/src/fr3_husky/data/command_response/real/<span class="va">${DAY}</span>_<span class="pp">*</span>_dual_dK300w100_<span class="pp">*</span>_step_<span class="pp">*</span> <span class="va">$D</span>:<span class="va">$E</span>/posF_dual_probe_runs/</span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a><span class="fu">find</span> ~/.ros/log <span class="at">-maxdepth</span> 1 <span class="at">-name</span> <span class="st">&quot;ros2_control_node_*.log&quot;</span> <span class="at">-newermt</span> <span class="st">&quot;</span><span class="va">$(</span><span class="fu">date</span> +%F<span class="va">)</span><span class="st"> 00:00&quot;</span> <span class="at">-print0</span> <span class="dt">\</span></span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>  <span class="kw">|</span> <span class="fu">xargs</span> <span class="at">-0</span> <span class="at">-I{}</span> rsync <span class="at">-av</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$SSH</span><span class="st">&quot;</span> {} <span class="va">$D</span>:<span class="va">$E</span>/ros_logs/</span></code></pre></div>
+<ul>
+<li><code>dK300w100_*_step_*</code>는 오늘 bag(<code>off_step</code>,
+<code>post50_step</code>)만 잡는다. 12-02 bag 이름은
+<code>dK300w100_step_R</code>이라 걸리지 않는다.</li>
+<li>limitRate cut과 libfranka reflex는 T1 로그 파일에만 남는다. 그래서
+T1 로그도 옮긴다.</li>
+</ul>
+<p>다 옮겼는지 확인 (보낼 파일이 0개여야 한다):</p>
+<div class="sourceCode" id="cb31"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-avn</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$SSH</span><span class="st">&quot;</span> ~/jw_ws/bags/posF_dual/dK300w100_<span class="pp">*</span>_step_<span class="pp">*</span> <span class="va">$D</span>:/home/dyros/bags/robot_<span class="va">$DAY</span>/posF_dual/ <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-vE</span> <span class="st">&quot;/$|^sending|^sent|^total|^$&quot;</span></span></code></pre></div>
+<h3 id="1-9-5070-분석">1-9. 5070 분석</h3>
+<p><strong>5070</strong> (dual_fr3_lab 루트). 세션 날짜는 옮긴 probe
+폴더 이름에서 읽는다.</p>
+<div class="sourceCode" id="cb32"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/dual_fr3_lab</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="va">R</span><span class="op">=</span><span class="va">$(</span><span class="fu">ls</span> <span class="at">-d</span> ~/etri_ws/src/fr3_husky_etri/data/robot_<span class="pp">*</span>/posF_dual_probe_runs/<span class="pp">*</span>_dual_dK300w100_post50_step_R <span class="kw">|</span> <span class="fu">sort</span> <span class="kw">|</span> <span class="fu">tail</span> <span class="at">-1</span><span class="va">)</span></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="va">DAY</span><span class="op">=</span><span class="va">$(</span><span class="fu">basename</span> <span class="va">$R</span> <span class="kw">|</span> <span class="fu">cut</span> <span class="at">-c1-6</span><span class="va">)</span><span class="kw">;</span> <span class="bu">echo</span> <span class="va">$DAY</span></span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/tools/fr3_response/extract_dual_k.py data/analysis/fr3_response/posF/npz ~/bags/robot_<span class="va">$DAY</span>/posF_dual/dK300w100_<span class="pp">*</span>_step_<span class="pp">*</span></span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/tools/fr3_response/plot_cmd_to_q_delay.py <span class="at">--out_dir</span> ~/etri_ws/src/fr3_husky_etri/docs/figures <span class="dt">\</span></span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--step_day</span> <span class="va">$DAY</span> <span class="at">--off_step_label</span> dK300w100_off_step_R <span class="at">--post50_step_label</span> dK300w100_post50_step_R</span></code></pre></div>
+<ul>
+<li>출력에서 볼 줄:
+<ul>
+<li><code>pos off q</code>: 오늘 <code>off</code>의 50/100/150 ms 몫.
+12-02(16 / 59 / 86 %)와 비슷해야 한다.</li>
+<li><code>REAL post50 q</code>: 실물 <code>post50</code>의 몫. 계산은 5
+/ 38 / 75 %였다.</li>
+<li><code>computed q50 - real post50 q</code>: 계산 곡선과 실물의
+차이(계단 대비 %).</li>
+</ul></li>
+<li>그림 <code>docs/figures/fr3_cmd_to_q_delay.png</code>가 실물 post50
+곡선(굵은 선)과 계산(점선)으로 바뀐다.</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>지표</th>
+<th>계산 예측</th>
+<th>판정</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>실물 post50 q 몫 50 / 100 / 150 ms</td>
+<td>5 / 38 / 75 %</td>
+<td>각 ±10 %p 안이면 계산이 맞았다. 그림 6 설명에서 "(계산)"을
+지운다</td>
+</tr>
+<tr class="even">
+<td><code>computed q50 - real post50 q</code> RMS</td>
+<td>—</td>
+<td>5 % 이하면 선형 가정이 맞다. 크면 post50이 Franka 응답(관성
+feed-forward)을 바꾼 것이니 원인을 본다</td>
+</tr>
+<tr class="odd">
+<td>오늘 <code>off</code> 대 12-02 <code>off</code></td>
+<td>16 / 59 / 86 %</td>
+<td>±10 %p 밖이면 날이 다른 영향(K 설정, 온도)을 먼저 본다</td>
+</tr>
+<tr class="even">
+<td>T1 로그 <code>resync</code>, reflex, limitRate cut</td>
+<td>0</td>
+<td>있으면 그 시험만 다시</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>결과는 요약 문서 4-6·4-7의
+<code>XXX(위치 모드 실로봇 세션 후 기입)</code>과 빈칸 목록 "post50 실물
+계단" 줄에 넣는다.</li>
+</ul>
+<hr />
+<h2 id="2-받침-기울기와-정지-자세-외력-추정-약-15분">2. 받침 기울기와
+정지 자세 외력 추정 (약 15분)</h2>
+<p><strong>왜 하나.</strong> 11-29 자세 의존 모델의 중력 보상 잔차 c(q)
+= b + G(q)·δg가 받침이 기운 것과 같은 모양으로 fit됐다. fit 크기는 왼팔
+link0 x 0.84°·y 0.07°, 오른팔 x 0.57°·y 0.35°이고, 중력 0.7–0.8 %
+과보상에 해당한다.</p>
+<ul>
+<li>수평계로 실제 기울기를 잰다. 기울었다면 c(q)는 물리적인 기울기이고,
+아니라면 모델(질량·무게중심) 오차다. 어느 쪽이든 학습에 쓴 c(q)는 그대로
+맞다.</li>
+<li>정지 자세에서 <code>tau_ext_hat_filtered</code>(측정 관절 토크 −
+Franka 모델 토크)를 기록한다. 관절 토크 센서는 감속기 뒤(링크 쪽)에 있어
+마찰이 거의 섞이지 않는다. 그래서 등속 왕복의 +/− 평균으로 구한 c와
+같은지 마찰 없이 확인한다.</li>
+<li>정책은 쓰지 않는다. 3절과 같은 토크 모드 T1을 쓰므로 2 → 3 순서로
+이어서 한다.</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>터미널</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>T1</td>
+<td>컨트롤러 (토크 모드, 2·3절 내내 켜 둔다)</td>
+</tr>
+<tr class="even">
+<td>T2</td>
+<td>짧은 명령: 임계값, 확인, 자세 이동, 시작</td>
+</tr>
+<tr class="odd">
+<td>T3</td>
+<td>bag</td>
+</tr>
+<tr class="even">
+<td>T4</td>
+<td>sysid 노드 (3절, 시험마다 새로)</td>
+</tr>
+</tbody>
+</table>
+<p>터미널을 열 때마다 1절 맨 앞의 "모든 터미널 공통" 세 줄(source 두 줄,
+cd)을 먼저 붙여 넣는다.</p>
+<h3 id="2-1-수평계-5분-로봇-전원과-무관">2-1. 수평계 (5분, 로봇 전원과
+무관)</h3>
+<ul>
+<li><strong>수평계가 없으면 건너뛰고 2-2부터 한다.</strong> 수평계는
+학습 값과 무관하고 보고서 문장("받침 기울기 실측")만 채운다. 휴대폰
+수평계 앱(0.1° 단위)으로도 되고, 로봇 전원과 무관해 나중에 아무 때나
+5분이면 된다. 하지 않으면 아래 결과 표의 1·2행은 판정하지 않고 3행(정지
+외력 대 c(q))만 본다.</li>
+<li>디지털 수평계(또는 0.1° 단위 휴대폰 앱)를 양팔 FR3 base(link0) 윗면,
+또는 바로 옆 Husky 상판에 놓는다.</li>
+<li>각 팔 link0의 x(팔 정면)와 y 방향으로 재고, 어느 쪽이 낮은지 함께
+적는다.</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>팔</th>
+<th>x 방향 [°], 낮은 쪽</th>
+<th>y 방향 [°], 낮은 쪽</th>
+<th>fit 크기 x / y [°]</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>왼팔</td>
+<td></td>
+<td></td>
+<td>0.84 / 0.07</td>
+</tr>
+<tr class="even">
+<td>오른팔</td>
+<td></td>
+<td></td>
+<td>0.57 / 0.35</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>0.7°는 1 m에 12 mm다. 앱이면 같은 자리에서 180° 돌려 한 번 더 재고
+두 값의 평균을 쓴다(앱 영점 오차 제거).</li>
+</ul>
+<h3 id="2-2-t1과-확인">2-2. T1과 확인</h3>
+<div class="sourceCode" id="cb33"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">df</span> <span class="at">-h</span> ~</span></code></pre></div>
+<ul class="task-list">
+<li><label><input type="checkbox" />남은 공간 15 GB 이상 (2·3절 bag 약 5
+GB)</label></li>
+<li><label><input type="checkbox" />박스 치우기, 판 주변 10
+cm</label></li>
+<li><label><input type="checkbox" />비상정지를 쥔 사람</label></li>
+</ul>
+<p>T1 (토크 모드):</p>
+<div class="sourceCode" id="cb34"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_controller fr3_action_controller.launch.py robot_side:=dual load_gripper:=false command_interface:=effort</span></code></pre></div>
+<p>T2 (팔별 서비스가 떴는지):</p>
+<div class="sourceCode" id="cb35"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service list <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-E</span> <span class="st">&quot;(left|right)_service_server/set_(joint_stiffness|force_torque)&quot;</span></span></code></pre></div>
+<p>→ 네 줄. 없으면 source 순서가 틀렸다(jh_ws 먼저, jw_ws 나중).</p>
+<p>T2 (임계값 양팔):</p>
+<div class="sourceCode" id="cb36"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /left_service_server/set_force_torque_collision_behavior franka_msgs/srv/SetForceTorqueCollisionBehavior <span class="dt">\</span></span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;{lower_torque_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 80.0, 80.0], upper_torque_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 80.0, 80.0], </span><span class="dt">\</span></span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a><span class="st">    lower_force_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0], upper_force_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}&quot;</span></span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /right_service_server/set_force_torque_collision_behavior franka_msgs/srv/SetForceTorqueCollisionBehavior <span class="dt">\</span></span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;{lower_torque_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 80.0, 80.0], upper_torque_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 80.0, 80.0], </span><span class="dt">\</span></span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a><span class="st">    lower_force_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0], upper_force_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}&quot;</span></span></code></pre></div>
+<p>→ 두 응답 모두 <code>success=True</code>.</p>
+<p>T2 (Desk EE 질량과 외력 추정 필드):</p>
+<div class="sourceCode" id="cb37"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic echo <span class="at">--once</span> /left_franka_robot_state_broadcaster/robot_state <span class="at">--field</span> inertia_ee.inertia.m</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic echo <span class="at">--once</span> /right_franka_robot_state_broadcaster/robot_state <span class="at">--field</span> inertia_ee.inertia.m</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic echo <span class="at">--once</span> /right_franka_robot_state_broadcaster/robot_state <span class="at">--field</span> tau_ext_hat_filtered.effort</span></code></pre></div>
+<p>→ 앞의 두 줄은 <code>0.1324</code>. 다르면 Desk에서 EE를 판(0.1324
+kg)으로 맞추고 T1을 다시 띄운다. 마지막은 숫자 7개가 나오면 된다.</p>
+<h3 id="2-3-정지-자세-4개-자세마다-약-1분">2-3. 정지 자세 4개 (자세마다
+약 1분)</h3>
+<p>자세마다 같은 흐름이다. T2로 이동 → 팔이 멈추고 5초 기다림 → T3 bag
+20초(저절로 끝남). <strong>bag이 도는 20초 동안 로봇과 판에 아무것도
+닿지 않게 한다.</strong> 사람도 로봇에서 떨어진다.</p>
+<p><strong>① R0</strong></p>
+<p>T2:</p>
+<div class="sourceCode" id="cb38"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.5236 <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854</span></code></pre></div>
+<p>T3 (팔이 멈추고 5초 뒤):</p>
+<div class="sourceCode" id="cb39"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/jw_ws/bags/static_ext_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span> <span class="kw">&amp;&amp;</span> <span class="fu">timeout</span> <span class="at">-s</span> INT 20 ros2 bag record <span class="at">-o</span> ~/jw_ws/bags/static_ext_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span>/static_R0_<span class="va">$(</span><span class="fu">date</span> +%H%M%S<span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>  /dual_fr3/joint_states /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state /rosout</span></code></pre></div>
+<p>→ 20초 뒤 프롬프트가 돌아온다(<code>timeout</code>이 Ctrl+C와 같은
+신호로 bag을 닫는다).</p>
+<p><strong>② M (중간)</strong></p>
+<p>T2:</p>
+<div class="sourceCode" id="cb40"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.2033</span> 0.0576 <span class="at">-0.0682</span> <span class="at">-2.1578</span> <span class="at">-0.5026</span> 1.5392 0.6362 <span class="dt">\</span></span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.2033 0.0576 0.0682 <span class="at">-2.1578</span> 0.5026 1.5392 0.9346</span></code></pre></div>
+<p>T3:</p>
+<div class="sourceCode" id="cb41"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/jw_ws/bags/static_ext_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span> <span class="kw">&amp;&amp;</span> <span class="fu">timeout</span> <span class="at">-s</span> INT 20 ros2 bag record <span class="at">-o</span> ~/jw_ws/bags/static_ext_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span>/static_M_<span class="va">$(</span><span class="fu">date</span> +%H%M%S<span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>  /dual_fr3/joint_states /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state /rosout</span></code></pre></div>
+<p><strong>③ H (호버)</strong></p>
+<p>T2:</p>
+<div class="sourceCode" id="cb42"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> 0.1170 0.9006 <span class="at">-0.1363</span> <span class="at">-1.9593</span> <span class="at">-1.0052</span> 1.5076 0.4869 <span class="dt">\</span></span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> <span class="at">-0.1170</span> 0.9006 0.1363 <span class="at">-1.9593</span> 1.0052 1.5076 1.0839</span></code></pre></div>
+<p>T3:</p>
+<div class="sourceCode" id="cb43"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/jw_ws/bags/static_ext_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span> <span class="kw">&amp;&amp;</span> <span class="fu">timeout</span> <span class="at">-s</span> INT 20 ros2 bag record <span class="at">-o</span> ~/jw_ws/bags/static_ext_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span>/static_H_<span class="va">$(</span><span class="fu">date</span> +%H%M%S<span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>  /dual_fr3/joint_states /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state /rosout</span></code></pre></div>
+<p><strong>④ G (파지 직전)</strong>: 내려가는 동안 판이 책상에 닿지
+않는지 본다. 도착 뒤 판과 책상 사이가 3 cm 이상인지 본다.</p>
+<p>T2:</p>
+<div class="sourceCode" id="cb44"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> 0.0543 1.6190 <span class="at">-0.1589</span> <span class="at">-1.3667</span> <span class="at">-0.9633</span> 1.6154 0.5753 <span class="dt">\</span></span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.0322 1.6089 0.1799 <span class="at">-1.4290</span> 1.0418 1.6718 0.9569</span></code></pre></div>
+<p>T3:</p>
+<div class="sourceCode" id="cb45"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/jw_ws/bags/static_ext_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span> <span class="kw">&amp;&amp;</span> <span class="fu">timeout</span> <span class="at">-s</span> INT 20 ros2 bag record <span class="at">-o</span> ~/jw_ws/bags/static_ext_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span>/static_G_<span class="va">$(</span><span class="fu">date</span> +%H%M%S<span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>  /dual_fr3/joint_states /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state /rosout</span></code></pre></div>
+<ul>
+<li>팔은 G에 둔 채 3절로 간다. T1은 끄지 않는다.</li>
+</ul>
+<h3 id="2-4-기록-표">2-4. 기록 표</h3>
+<table>
+<thead>
+<tr class="header">
+<th>자세</th>
+<th>bag 시각</th>
+<th>판과 책상 사이 (G만)</th>
+<th>그동안 닿은 것·소리</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>R0</td>
+<td></td>
+<td>—</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>M</td>
+<td></td>
+<td>—</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>H</td>
+<td></td>
+<td>—</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>G</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>옮기기는 3-8에서 3절과 같이 한다.</p>
+<p><strong>5070 분석 (세션 뒤 5070에서 한다. 로봇 PC에서 할 것은
+없다).</strong> 자세마다 20초 <code>tau_ext_hat_filtered</code> 중앙값을
+11-29 c(q) 예측(<code>c_M2.json</code>)과 11-26 등속 왕복 c와 비교한다.
+부호는 libfranka 정의로 맞춘다. 결과는 요약 문서 가.의 "받침 기울기
+실측: XXX"와 5절 "c 직접 확인"에 넣는다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>결과</th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>수평계가 fit 크기(0.6–0.8°)와 비슷하고 방향도 맞음</td>
+<td>c(q)의 δg는 받침 기울기다</td>
+</tr>
+<tr class="even">
+<td>수평계는 0.2° 이하인데 정지 외력이 c(q)와 맞음</td>
+<td>δg는 질량·무게중심 모델 오차다. 학습 값은 그대로 맞다</td>
+</tr>
+<tr class="odd">
+<td>정지 외력이 c(q)와 0.2 Nm 넘게 다름</td>
+<td>등속 c와 정지 c가 다르다. 마찰 이력(정지 띠 안의 위치)이 c fit에
+섞였는지 본다</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3-파지-직전-j2-마찰-같은-자세-짧은긴-왕복-약-25분">3. 파지 직전
+j2 마찰: 같은 자세 짧은·긴 왕복 (약 25분)</h2>
+<p><strong>왜 하나.</strong> 11-26 등속 왕복에서 어깨(j2) 마찰은 자세
+의존 모델보다 컸다. 실측 ÷ 모델이 준비·중간·호버 긴 왕복 1.1–1.3, 호버
+짧은 왕복 1.4–1.6, 파지 직전(짧은 왕복) 1.6이다.</p>
+<ul>
+<li>파지 직전(G)과 호버(H)의 j2 중력 하중은 38–39 Nm으로 같다. 그래서
+하중만으로는 G가 큰 것을 설명하지 못한다.</li>
+<li>호버에서는 짧은 왕복(±0.05 rad)의 j2 마찰이 긴 왕복(±0.15 rad)보다
+1.3–1.5배 컸다(0.05 rad/s에서 왼팔 1.49 대 1.18, 오른팔 1.51 대 1.19
+Nm). 9월 데이터와 11-05 박스 bag의 "한 방향으로 길게 움직이면 +20–50
+%"와 반대 방향이다.</li>
+<li>짧은 왕복은 등속 구간이 짧다. 그래서 정상 미끄럼에 덜 들어간 측정
+문제일 수도 있다. G의 짧은 왕복 fit은 점성 c_v가 음수(−4.8)로 나와 F_d와
+c_v가 잘 갈리지 않았다.</li>
+<li>그래서 같은 자세에서 짧은·긴 왕복을 같은 날 같은 속도로 비교한다.
+출발 문턱은 직전 방향별(같은 방향 / 반대 방향)로 같이 나온다. sysid
+노드는 11-26과 같고 빌드는 없다.</li>
+</ul>
+<p>G에서는 판이 책상 3 cm 위라 긴 왕복을 못 한다. 그래서 G에서 **j2만
+0.12 rad 올린 G′**에서 짧은·긴 왕복을 둘 다 한다.</p>
+<ul>
+<li>G′의 j2 하중은 42 Nm으로 G(39 Nm)와 비슷하다.</li>
+<li>G′ ± 0.10 rad는 가장 내려가도 G보다 0.02 rad 위다.</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>절</th>
+<th>label</th>
+<th>자세</th>
+<th>관절 (sweep 번호)</th>
+<th>진폭</th>
+<th>속도 [rad/s]</th>
+<th>시간</th>
+<th>보는 것</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>3-2</td>
+<td><code>g_C2</code></td>
+<td>G</td>
+<td>j1·j2·j4 양팔 (0, 1, 3, 7, 8, 10)</td>
+<td>±0.05</td>
+<td>0.05, 0.10, 0.05, 0.10</td>
+<td>3분</td>
+<td>11-26 <code>g_C</code> 재현 (1.6배가 다시 나오나)</td>
+</tr>
+<tr class="even">
+<td>3-4</td>
+<td><code>gu_C</code></td>
+<td>G′</td>
+<td>j2 양팔 (1, 8)</td>
+<td>±0.05</td>
+<td>같음</td>
+<td>1분</td>
+<td>G′ 짧은 왕복</td>
+</tr>
+<tr class="odd">
+<td>3-5</td>
+<td><code>gu_L</code></td>
+<td>G′</td>
+<td>j2 양팔 (1, 8)</td>
+<td>±0.10</td>
+<td>같음</td>
+<td>2분</td>
+<td>G′ 긴 왕복 (3-4와 비교)</td>
+</tr>
+<tr class="even">
+<td>3-6</td>
+<td><code>h_C2</code></td>
+<td>H</td>
+<td>j2 양팔 (1, 8)</td>
+<td>±0.05</td>
+<td>같음</td>
+<td>1분</td>
+<td>11-26 <code>h_T</code> 재현</td>
+</tr>
+<tr class="odd">
+<td>3-7</td>
+<td><code>h_L2</code></td>
+<td>H</td>
+<td>j2 양팔 (1, 8)</td>
+<td>±0.15</td>
+<td>같음</td>
+<td>3분</td>
+<td>11-26 <code>h_S</code>와 같은 진폭, 사인 없이 (3-6과 비교)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>sweep 번호는 0–6이 왼팔 j1–j7, 7–13이 오른팔 j1–j7이다.</li>
+<li>모든 시험에 <code>wrist_excitation_scale:=1.0</code>을 준다. 노드는
+시험하지 않는 손목 궤적도 미리 만드는데, 손목 배율 0.5면 진폭이 가감속
+거리보다 짧아 노드가 시작을 거부한다.</li>
+</ul>
+<p><strong>시험 하나의 흐름:</strong> T2 자세 이동(같은 자세여도 매번) →
+팔이 멈춤 → T3 bag → T4 노드(설정 로그 확인) → T2 시작 → T4에
+<code>SysID sweep complete; stopping at stable q0</code> → T4 Ctrl+C →
+T3 Ctrl+C → 기록 표.</p>
+<p>중간에 멈출 때 (T2):</p>
+<div class="sourceCode" id="cb46"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /fr3_sysid_node/stop_probe std_srvs/srv/Trigger {}</span></code></pre></div>
+<h3 id="3-1-노드-확인-한-번">3-1. 노드 확인 (한 번)</h3>
+<p>T4:</p>
+<div class="sourceCode" id="cb47"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> pkg executables fr3_husky_nn_policy <span class="kw">|</span> <span class="fu">grep</span> fr3_sysid_node</span></code></pre></div>
+<p>→ <code>fr3_husky_nn_policy fr3_sysid_node</code> 한 줄.</p>
+<h3 id="3-2-g-g_c2-약-3분">3-2. G, <code>g_C2</code> (약 3분)</h3>
+<p>팔은 2-3 ④에서 G에 있다. <strong>노드는 한 번에 하나만
+띄운다.</strong></p>
+<p>T2 (G로 다시):</p>
+<div class="sourceCode" id="cb48"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> 0.0543 1.6190 <span class="at">-0.1589</span> <span class="at">-1.3667</span> <span class="at">-0.9633</span> 1.6154 0.5753 <span class="dt">\</span></span>
+<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.0322 1.6089 0.1799 <span class="at">-1.4290</span> 1.0418 1.6718 0.9569</span></code></pre></div>
+<p>T3:</p>
+<div class="sourceCode" id="cb49"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/jw_ws/bags/sysid_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span> <span class="kw">&amp;&amp;</span> <span class="ex">ros2</span> bag record <span class="at">-o</span> ~/jw_ws/bags/sysid_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span>/g_C2_<span class="va">$(</span><span class="fu">date</span> +%H%M%S<span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>  /dual_fr3/joint_states /policy_joint_command /rosout <span class="dt">\</span></span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a>  /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state</span></code></pre></div>
+<p>T4:</p>
+<div class="sourceCode" id="cb50"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy fr3_sysid_node <span class="at">--ros-args</span> <span class="dt">\</span></span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> return_to_start_between_trials:=true <span class="at">-p</span> sweep_mode:=true <span class="at">-p</span> dry_run:=false <span class="dt">\</span></span>
+<span id="cb50-3"><a href="#cb50-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> log_root:=<span class="va">$HOME</span>/jw_ws/src/fr3_husky/data/sysid_dual_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span>/g_C2/real <span class="dt">\</span></span>
+<span id="cb50-4"><a href="#cb50-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> <span class="st">&quot;sweep_joints:=[0, 1, 3, 7, 8, 10]&quot;</span> <span class="dt">\</span></span>
+<span id="cb50-5"><a href="#cb50-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> do_inertia_sine:=false <span class="at">-p</span> friction_amplitude_rad:=0.05 <span class="dt">\</span></span>
+<span id="cb50-6"><a href="#cb50-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> <span class="st">&quot;friction_speeds_rad_s:=[0.05, 0.10, 0.05, 0.10]&quot;</span> <span class="at">-p</span> wrist_excitation_scale:=1.0 <span class="dt">\</span></span>
+<span id="cb50-7"><a href="#cb50-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> home_position_tolerance_rad:=0.025</span></code></pre></div>
+<p>→
+<code>SysID excitation ready: profile=rich, friction=True, inertia=False, dry_run=False</code>가
+나온 뒤 T2:</p>
+<div class="sourceCode" id="cb51"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /fr3_sysid_node/start_probe std_srvs/srv/Trigger {}</span></code></pre></div>
+<ul>
+<li><code>SysID sweep complete; stopping at stable q0</code> → T4 Ctrl+C
+→ T3 Ctrl+C.</li>
+</ul>
+<h3 id="3-3-g로-이동과-긴-왕복-dry-run-bag-없음-로봇-안-움직임">3-3.
+G′로 이동과 긴 왕복 dry run (bag 없음, 로봇 안 움직임)</h3>
+<p>T2 (G′ = G에서 j2만 −0.12 rad. 판이 올라가는 쪽이다):</p>
+<div class="sourceCode" id="cb52"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> 0.0543 1.4990 <span class="at">-0.1589</span> <span class="at">-1.3667</span> <span class="at">-0.9633</span> 1.6154 0.5753 <span class="dt">\</span></span>
+<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.0322 1.4889 0.1799 <span class="at">-1.4290</span> 1.0418 1.6718 0.9569</span></code></pre></div>
+<ul>
+<li>판이 G보다 위로 올라갔는지 본다.</li>
+</ul>
+<p>T4 (±0.10 rad가 노드에서 거부되지 않는지):</p>
+<div class="sourceCode" id="cb53"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy fr3_sysid_node <span class="at">--ros-args</span> <span class="dt">\</span></span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> return_to_start_between_trials:=true <span class="at">-p</span> sweep_mode:=true <span class="at">-p</span> dry_run:=true <span class="dt">\</span></span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> log_root:=<span class="va">$HOME</span>/jw_ws/src/fr3_husky/data/sysid_dual_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span>/dry_gu_L/real <span class="dt">\</span></span>
+<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> <span class="st">&quot;sweep_joints:=[1, 8]&quot;</span> <span class="dt">\</span></span>
+<span id="cb53-5"><a href="#cb53-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> do_inertia_sine:=false <span class="at">-p</span> friction_amplitude_rad:=0.10 <span class="dt">\</span></span>
+<span id="cb53-6"><a href="#cb53-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> <span class="st">&quot;friction_speeds_rad_s:=[0.05, 0.10, 0.05, 0.10]&quot;</span> <span class="at">-p</span> wrist_excitation_scale:=1.0 <span class="dt">\</span></span>
+<span id="cb53-7"><a href="#cb53-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> home_position_tolerance_rad:=0.025</span></code></pre></div>
+<p>→
+<code>SysID excitation ready: profile=rich, friction=True, inertia=False, dry_run=True</code>가
+나온 뒤 T2:</p>
+<div class="sourceCode" id="cb54"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /fr3_sysid_node/start_probe std_srvs/srv/Trigger {}</span></code></pre></div>
+<ul>
+<li>T4에 <code>captured repeatable ... home from live q0</code>와 시작
+로그가 나오면 T4 Ctrl+C. 로봇은 움직이지 않는다.</li>
+<li><code>cannot run the full +/-... SysID trajectory inside its ... safe band</code>가
+나오면 3-5(<code>gu_L</code>)는 빼고 3-4와 3-6, 3-7만 한다. 기록 표에
+적는다.</li>
+</ul>
+<h3 id="3-4-g-gu_c-짧은-왕복-약-1분">3-4. G′, <code>gu_C</code> 짧은
+왕복 (약 1분)</h3>
+<p>T2 (G′로 다시):</p>
+<div class="sourceCode" id="cb55"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb55-2"><a href="#cb55-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> 0.0543 1.4990 <span class="at">-0.1589</span> <span class="at">-1.3667</span> <span class="at">-0.9633</span> 1.6154 0.5753 <span class="dt">\</span></span>
+<span id="cb55-3"><a href="#cb55-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.0322 1.4889 0.1799 <span class="at">-1.4290</span> 1.0418 1.6718 0.9569</span></code></pre></div>
+<p>T3:</p>
+<div class="sourceCode" id="cb56"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/jw_ws/bags/sysid_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span> <span class="kw">&amp;&amp;</span> <span class="ex">ros2</span> bag record <span class="at">-o</span> ~/jw_ws/bags/sysid_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span>/gu_C_<span class="va">$(</span><span class="fu">date</span> +%H%M%S<span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a>  /dual_fr3/joint_states /policy_joint_command /rosout <span class="dt">\</span></span>
+<span id="cb56-3"><a href="#cb56-3" aria-hidden="true" tabindex="-1"></a>  /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state</span></code></pre></div>
+<p>T4:</p>
+<div class="sourceCode" id="cb57"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy fr3_sysid_node <span class="at">--ros-args</span> <span class="dt">\</span></span>
+<span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> return_to_start_between_trials:=true <span class="at">-p</span> sweep_mode:=true <span class="at">-p</span> dry_run:=false <span class="dt">\</span></span>
+<span id="cb57-3"><a href="#cb57-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> log_root:=<span class="va">$HOME</span>/jw_ws/src/fr3_husky/data/sysid_dual_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span>/gu_C/real <span class="dt">\</span></span>
+<span id="cb57-4"><a href="#cb57-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> <span class="st">&quot;sweep_joints:=[1, 8]&quot;</span> <span class="dt">\</span></span>
+<span id="cb57-5"><a href="#cb57-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> do_inertia_sine:=false <span class="at">-p</span> friction_amplitude_rad:=0.05 <span class="dt">\</span></span>
+<span id="cb57-6"><a href="#cb57-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> <span class="st">&quot;friction_speeds_rad_s:=[0.05, 0.10, 0.05, 0.10]&quot;</span> <span class="at">-p</span> wrist_excitation_scale:=1.0 <span class="dt">\</span></span>
+<span id="cb57-7"><a href="#cb57-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> home_position_tolerance_rad:=0.025</span></code></pre></div>
+<p>T2 (설정 로그 뒤):</p>
+<div class="sourceCode" id="cb58"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /fr3_sysid_node/start_probe std_srvs/srv/Trigger {}</span></code></pre></div>
+<ul>
+<li><code>SysID sweep complete; stopping at stable q0</code> → T4 Ctrl+C
+→ T3 Ctrl+C.</li>
+</ul>
+<h3 id="3-5-g-gu_l-긴-왕복-약-2분">3-5. G′, <code>gu_L</code> 긴 왕복
+(약 2분)</h3>
+<p>T2 (G′로 다시):</p>
+<div class="sourceCode" id="cb59"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> 0.0543 1.4990 <span class="at">-0.1589</span> <span class="at">-1.3667</span> <span class="at">-0.9633</span> 1.6154 0.5753 <span class="dt">\</span></span>
+<span id="cb59-3"><a href="#cb59-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.0322 1.4889 0.1799 <span class="at">-1.4290</span> 1.0418 1.6718 0.9569</span></code></pre></div>
+<p>T3:</p>
+<div class="sourceCode" id="cb60"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/jw_ws/bags/sysid_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span> <span class="kw">&amp;&amp;</span> <span class="ex">ros2</span> bag record <span class="at">-o</span> ~/jw_ws/bags/sysid_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span>/gu_L_<span class="va">$(</span><span class="fu">date</span> +%H%M%S<span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb60-2"><a href="#cb60-2" aria-hidden="true" tabindex="-1"></a>  /dual_fr3/joint_states /policy_joint_command /rosout <span class="dt">\</span></span>
+<span id="cb60-3"><a href="#cb60-3" aria-hidden="true" tabindex="-1"></a>  /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state</span></code></pre></div>
+<p>T4:</p>
+<div class="sourceCode" id="cb61"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy fr3_sysid_node <span class="at">--ros-args</span> <span class="dt">\</span></span>
+<span id="cb61-2"><a href="#cb61-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> return_to_start_between_trials:=true <span class="at">-p</span> sweep_mode:=true <span class="at">-p</span> dry_run:=false <span class="dt">\</span></span>
+<span id="cb61-3"><a href="#cb61-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> log_root:=<span class="va">$HOME</span>/jw_ws/src/fr3_husky/data/sysid_dual_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span>/gu_L/real <span class="dt">\</span></span>
+<span id="cb61-4"><a href="#cb61-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> <span class="st">&quot;sweep_joints:=[1, 8]&quot;</span> <span class="dt">\</span></span>
+<span id="cb61-5"><a href="#cb61-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> do_inertia_sine:=false <span class="at">-p</span> friction_amplitude_rad:=0.10 <span class="dt">\</span></span>
+<span id="cb61-6"><a href="#cb61-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> <span class="st">&quot;friction_speeds_rad_s:=[0.05, 0.10, 0.05, 0.10]&quot;</span> <span class="at">-p</span> wrist_excitation_scale:=1.0 <span class="dt">\</span></span>
+<span id="cb61-7"><a href="#cb61-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> home_position_tolerance_rad:=0.025</span></code></pre></div>
+<p>T2 (설정 로그 뒤):</p>
+<div class="sourceCode" id="cb62"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /fr3_sysid_node/start_probe std_srvs/srv/Trigger {}</span></code></pre></div>
+<ul>
+<li>j2가 아래로 갈 때 판이 책상에 가까워지는지 본다. 판과 책상 사이가 1
+cm보다 좁아지면 T2에서 <code>stop_probe</code>.</li>
+<li><code>SysID sweep complete; stopping at stable q0</code> → T4 Ctrl+C
+→ T3 Ctrl+C.</li>
+</ul>
+<h3 id="3-6-h-h_c2-짧은-왕복-약-1분">3-6. H, <code>h_C2</code> 짧은 왕복
+(약 1분)</h3>
+<p>T2 (H로):</p>
+<div class="sourceCode" id="cb63"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> 0.1170 0.9006 <span class="at">-0.1363</span> <span class="at">-1.9593</span> <span class="at">-1.0052</span> 1.5076 0.4869 <span class="dt">\</span></span>
+<span id="cb63-3"><a href="#cb63-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> <span class="at">-0.1170</span> 0.9006 0.1363 <span class="at">-1.9593</span> 1.0052 1.5076 1.0839</span></code></pre></div>
+<p>T3:</p>
+<div class="sourceCode" id="cb64"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/jw_ws/bags/sysid_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span> <span class="kw">&amp;&amp;</span> <span class="ex">ros2</span> bag record <span class="at">-o</span> ~/jw_ws/bags/sysid_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span>/h_C2_<span class="va">$(</span><span class="fu">date</span> +%H%M%S<span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a>  /dual_fr3/joint_states /policy_joint_command /rosout <span class="dt">\</span></span>
+<span id="cb64-3"><a href="#cb64-3" aria-hidden="true" tabindex="-1"></a>  /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state</span></code></pre></div>
+<p>T4:</p>
+<div class="sourceCode" id="cb65"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy fr3_sysid_node <span class="at">--ros-args</span> <span class="dt">\</span></span>
+<span id="cb65-2"><a href="#cb65-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> return_to_start_between_trials:=true <span class="at">-p</span> sweep_mode:=true <span class="at">-p</span> dry_run:=false <span class="dt">\</span></span>
+<span id="cb65-3"><a href="#cb65-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> log_root:=<span class="va">$HOME</span>/jw_ws/src/fr3_husky/data/sysid_dual_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span>/h_C2/real <span class="dt">\</span></span>
+<span id="cb65-4"><a href="#cb65-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> <span class="st">&quot;sweep_joints:=[1, 8]&quot;</span> <span class="dt">\</span></span>
+<span id="cb65-5"><a href="#cb65-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> do_inertia_sine:=false <span class="at">-p</span> friction_amplitude_rad:=0.05 <span class="dt">\</span></span>
+<span id="cb65-6"><a href="#cb65-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> <span class="st">&quot;friction_speeds_rad_s:=[0.05, 0.10, 0.05, 0.10]&quot;</span> <span class="at">-p</span> wrist_excitation_scale:=1.0 <span class="dt">\</span></span>
+<span id="cb65-7"><a href="#cb65-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> home_position_tolerance_rad:=0.025</span></code></pre></div>
+<p>T2 (설정 로그 뒤):</p>
+<div class="sourceCode" id="cb66"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /fr3_sysid_node/start_probe std_srvs/srv/Trigger {}</span></code></pre></div>
+<ul>
+<li><code>SysID sweep complete; stopping at stable q0</code> → T4 Ctrl+C
+→ T3 Ctrl+C.</li>
+</ul>
+<h3 id="3-7-h-h_l2-긴-왕복-약-3분">3-7. H, <code>h_L2</code> 긴 왕복 (약
+3분)</h3>
+<p>T2 (H로 다시):</p>
+<div class="sourceCode" id="cb67"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> 0.1170 0.9006 <span class="at">-0.1363</span> <span class="at">-1.9593</span> <span class="at">-1.0052</span> 1.5076 0.4869 <span class="dt">\</span></span>
+<span id="cb67-3"><a href="#cb67-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> <span class="at">-0.1170</span> 0.9006 0.1363 <span class="at">-1.9593</span> 1.0052 1.5076 1.0839</span></code></pre></div>
+<p>T3:</p>
+<div class="sourceCode" id="cb68"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/jw_ws/bags/sysid_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span> <span class="kw">&amp;&amp;</span> <span class="ex">ros2</span> bag record <span class="at">-o</span> ~/jw_ws/bags/sysid_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span>/h_L2_<span class="va">$(</span><span class="fu">date</span> +%H%M%S<span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb68-2"><a href="#cb68-2" aria-hidden="true" tabindex="-1"></a>  /dual_fr3/joint_states /policy_joint_command /rosout <span class="dt">\</span></span>
+<span id="cb68-3"><a href="#cb68-3" aria-hidden="true" tabindex="-1"></a>  /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state</span></code></pre></div>
+<p>T4:</p>
+<div class="sourceCode" id="cb69"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy fr3_sysid_node <span class="at">--ros-args</span> <span class="dt">\</span></span>
+<span id="cb69-2"><a href="#cb69-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> return_to_start_between_trials:=true <span class="at">-p</span> sweep_mode:=true <span class="at">-p</span> dry_run:=false <span class="dt">\</span></span>
+<span id="cb69-3"><a href="#cb69-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> log_root:=<span class="va">$HOME</span>/jw_ws/src/fr3_husky/data/sysid_dual_<span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span>/h_L2/real <span class="dt">\</span></span>
+<span id="cb69-4"><a href="#cb69-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> <span class="st">&quot;sweep_joints:=[1, 8]&quot;</span> <span class="dt">\</span></span>
+<span id="cb69-5"><a href="#cb69-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> do_inertia_sine:=false <span class="at">-p</span> friction_amplitude_rad:=0.15 <span class="dt">\</span></span>
+<span id="cb69-6"><a href="#cb69-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> <span class="st">&quot;friction_speeds_rad_s:=[0.05, 0.10, 0.05, 0.10]&quot;</span> <span class="at">-p</span> wrist_excitation_scale:=1.0 <span class="dt">\</span></span>
+<span id="cb69-7"><a href="#cb69-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> home_position_tolerance_rad:=0.025</span></code></pre></div>
+<p>T2 (설정 로그 뒤):</p>
+<div class="sourceCode" id="cb70"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /fr3_sysid_node/start_probe std_srvs/srv/Trigger {}</span></code></pre></div>
+<ul>
+<li><code>SysID sweep complete; stopping at stable q0</code> → T4 Ctrl+C
+→ T3 Ctrl+C.</li>
+<li>2·3절은 여기서 끝이다. 4절(정책)로 가면 <strong>T1
+Ctrl+C</strong>(정책 launch가 컨트롤러를 따로 띄운다). 1절로 바로 가면
+T1을 끄지 말고 1-1 ①의 R0 이동부터 한다.</li>
+</ul>
+<h3 id="3-8-기록-표와-23절-옮기기">3-8. 기록 표와 2·3절 옮기기</h3>
+<table>
+<thead>
+<tr class="header">
+<th>절</th>
+<th>label</th>
+<th>시작–끝</th>
+<th>끝 메시지 (<code>completed (n/n)</code>?)</th>
+<th>판–책상 최소 (G·G′)</th>
+<th>메모 (멈춤, 소리)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>3-2</td>
+<td>g_C2</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>3-3</td>
+<td>dry_gu_L</td>
+<td></td>
+<td>거부 여부</td>
+<td>—</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>3-4</td>
+<td>gu_C</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>3-5</td>
+<td>gu_L</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>3-6</td>
+<td>h_C2</td>
+<td></td>
+<td></td>
+<td>—</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>3-7</td>
+<td>h_L2</td>
+<td></td>
+<td></td>
+<td>—</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><strong>로봇 PC</strong> (tmux 안에서. 5070 비밀번호는 첫
+<code>echo ok</code>에서 한 번 친다)</p>
+<div class="sourceCode" id="cb71"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a><span class="ex">tmux</span> new <span class="at">-s</span> xfer23</span></code></pre></div>
+<div class="sourceCode" id="cb72"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a><span class="va">D</span><span class="op">=</span>dyros@147.46.148.135</span>
+<span id="cb72-2"><a href="#cb72-2" aria-hidden="true" tabindex="-1"></a><span class="va">SSH</span><span class="op">=</span><span class="st">&quot;ssh -p 50020 -o ControlMaster=auto -o ControlPath=</span><span class="va">$HOME</span><span class="st">/.ssh/cm-%r@%h:%p -o ControlPersist=30m&quot;</span></span>
+<span id="cb72-3"><a href="#cb72-3" aria-hidden="true" tabindex="-1"></a><span class="va">DAY</span><span class="op">=</span><span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span></span>
+<span id="cb72-4"><a href="#cb72-4" aria-hidden="true" tabindex="-1"></a><span class="va">E</span><span class="op">=</span>/home/dyros/etri_ws/src/fr3_husky_etri/data/robot_<span class="va">$DAY</span></span>
+<span id="cb72-5"><a href="#cb72-5" aria-hidden="true" tabindex="-1"></a><span class="fu">rm</span> <span class="at">-rf</span> ~/jw_ws/src/fr3_husky/data/sysid_dual_<span class="va">$DAY</span>/dry_<span class="pp">*</span></span>
+<span id="cb72-6"><a href="#cb72-6" aria-hidden="true" tabindex="-1"></a><span class="va">$SSH</span> <span class="va">$D</span> echo ok</span>
+<span id="cb72-7"><a href="#cb72-7" aria-hidden="true" tabindex="-1"></a><span class="va">$SSH</span> <span class="va">$D</span> mkdir <span class="at">-p</span> /home/dyros/bags/robot_<span class="va">$DAY</span>/static_ext /home/dyros/bags/robot_<span class="va">$DAY</span>/sysid <span class="va">$E</span>/sysid_runs <span class="va">$E</span>/ros_logs</span>
+<span id="cb72-8"><a href="#cb72-8" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-av</span> <span class="at">--partial</span> <span class="at">--progress</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$SSH</span><span class="st">&quot;</span> ~/jw_ws/bags/static_ext_<span class="va">$DAY</span>/ <span class="va">$D</span>:/home/dyros/bags/robot_<span class="va">$DAY</span>/static_ext/</span>
+<span id="cb72-9"><a href="#cb72-9" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-av</span> <span class="at">--partial</span> <span class="at">--progress</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$SSH</span><span class="st">&quot;</span> ~/jw_ws/bags/sysid_<span class="va">$DAY</span>/ <span class="va">$D</span>:/home/dyros/bags/robot_<span class="va">$DAY</span>/sysid/</span>
+<span id="cb72-10"><a href="#cb72-10" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-av</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$SSH</span><span class="st">&quot;</span> ~/jw_ws/src/fr3_husky/data/sysid_dual_<span class="va">$DAY</span>/ <span class="va">$D</span>:<span class="va">$E</span>/sysid_runs/</span>
+<span id="cb72-11"><a href="#cb72-11" aria-hidden="true" tabindex="-1"></a><span class="fu">find</span> ~/.ros/log <span class="at">-maxdepth</span> 1 <span class="at">-name</span> <span class="st">&quot;ros2_control_node_*.log&quot;</span> <span class="at">-newermt</span> <span class="st">&quot;</span><span class="va">$(</span><span class="fu">date</span> +%F<span class="va">)</span><span class="st"> 00:00&quot;</span> <span class="at">-print0</span> <span class="dt">\</span></span>
+<span id="cb72-12"><a href="#cb72-12" aria-hidden="true" tabindex="-1"></a>  <span class="kw">|</span> <span class="fu">xargs</span> <span class="at">-0</span> <span class="at">-I{}</span> rsync <span class="at">-av</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$SSH</span><span class="st">&quot;</span> {} <span class="va">$D</span>:<span class="va">$E</span>/ros_logs/</span></code></pre></div>
+<ul>
+<li>수평계 표와 이 기록 표는 사진으로 남긴다.</li>
+</ul>
+<p><strong>5070 분석</strong> (dual_fr3_lab 루트, 세션 날짜는 옮긴
+폴더에서 읽는다)</p>
+<div class="sourceCode" id="cb73"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/dual_fr3_lab</span>
+<span id="cb73-2"><a href="#cb73-2" aria-hidden="true" tabindex="-1"></a><span class="va">P</span><span class="op">=</span>/home/dyros/anaconda3/bin/python</span>
+<span id="cb73-3"><a href="#cb73-3" aria-hidden="true" tabindex="-1"></a><span class="va">E</span><span class="op">=</span><span class="va">$(</span><span class="fu">ls</span> <span class="at">-d</span> ~/etri_ws/src/fr3_husky_etri/data/robot_<span class="pp">*</span>/sysid_runs/h_L2 <span class="kw">|</span> <span class="fu">sort</span> <span class="kw">|</span> <span class="fu">tail</span> <span class="at">-1</span> <span class="kw">|</span> <span class="fu">xargs</span> dirname <span class="kw">|</span> <span class="fu">xargs</span> dirname<span class="va">)</span><span class="kw">;</span> <span class="bu">echo</span> <span class="va">$E</span></span>
+<span id="cb73-4"><a href="#cb73-4" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> <span class="va">$E</span>/analysis/friction_csv</span>
+<span id="cb73-5"><a href="#cb73-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> L <span class="kw">in</span> g_C2 gu_C gu_L h_C2 h_L2<span class="kw">;</span> <span class="cf">do</span> <span class="va">$P</span> scripts/tools/sysid/sysid_csv_friction.py <span class="va">$E</span>/analysis/friction_csv/<span class="va">$L</span>.json <span class="va">$E</span>/sysid_runs/<span class="va">$L</span>/real <span class="va">$L</span><span class="kw">;</span> <span class="cf">done</span></span></code></pre></div>
+<ul>
+<li>표의 <code>Fs_same</code>·<code>Fs_rev</code>가 직전 방향별 출발
+문턱이다. 속도별 미끄럼 마찰은 JSON의 <code>cruise.per_v</code>에
+있다.</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>비교 (j2, 0.05 rad/s 미끄럼 마찰)</th>
+<th>11-26 값 [Nm] (왼 / 오른)</th>
+<th>판정</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>g_C2</code> 대 11-26 <code>g_C</code></td>
+<td>1.76 / 1.56</td>
+<td>±0.15 안이면 재현. 반복 하한은 0.01–0.07</td>
+</tr>
+<tr class="even">
+<td><code>h_C2</code> 대 <code>h_L2</code></td>
+<td>11-26 짧은 1.49 / 1.51, 긴 1.18 / 1.19</td>
+<td>짧은 쪽이 다시 1.2배 넘게 크면 11-26 역전 재현</td>
+</tr>
+<tr class="odd">
+<td><code>gu_C</code> 대 <code>gu_L</code></td>
+<td>—</td>
+<td>짧은 ≈ 긴(±10 %)이면 G가 큰 것은 자세 고유다. 짧은 쪽만 크면 짧은
+왕복 측정(정상 미끄럼 미도달)이나 미끄럼 전 영역 효과다</td>
+</tr>
+<tr class="even">
+<td><code>Fs_same</code> 대 <code>Fs_rev</code></td>
+<td>11-26 반대 방향 출발이 식별값의 18–75 %</td>
+<td>짧은·긴 왕복에서 비율이 다르면 이력은 정지마찰 쪽이다</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>결과는 요약 문서 가.의 "원인: XXX"와 3-3 "파지 직전은 … 원인
+미확인", 빈칸 목록 "파지 직전 자세 j2 마찰" 줄에 넣는다. SysID3-DR 마찰
+배율(×0.9–1.5)의 근거도 이 결과로 다시 본다.</li>
+</ul>
+<hr />
+<h2 id="4-토크-정책-비교-박스-들기-오늘-3종4a--다음-세션-2종4b">4. 토크
+정책 비교 (박스 들기): 오늘 3종(4A) + 다음 세션 2종(4B)</h2>
+<p><strong>왜 하나.</strong> 보고서 표 4의 네 정책(관절 동역학 중심 2종
+× 관절 랜덤화 2종)을 실물에서 비교한다. 네 정책은 모두 100 Hz이고 관절
+외 랜덤화(PD 게인, 지연, 비전, 접촉 마찰, 박스)가 같다. 다른 것은 관절
+동역학뿐이다.</p>
+<ul>
+<li>지금 실물 기록이 있는 식별 정책은 모두 한 자세 상수 식별(θ17)이다.
+자세 의존 모델(11-29 세트) 계열은 실물 회차가 없다.</li>
+<li>예상: 성공률은 네 정책 모두 거의 100 %이고, 차이는 기울기·미끄럼에서
+날 것이다.</li>
+</ul>
+<p><strong>두 날로 나눈다.</strong> <code>sysid3gendr</code>는 12-09 밤
+학습 중이고(23:20쯤 끝), <code>gendr</code>는 export만 됐고 sim 평가
+전이다. 같은 폭 DR 두 정책은 서로 비교하는 쌍이라 같은 날 해야 하므로
+다음 세션(4B)에 묶는다.</p>
+<ul>
+<li><strong>4A (오늘):</strong> <code>realdrop</code> 대
+<code>sysid3</code>. DR 없이 중심만 기존 값 대 자세 의존 모델로 바꾼
+비교다. 여기에 측정 잔차 폭 DR인 <code>sysid3dr</code>를 더한다.</li>
+<li><strong>4B (다음 세션):</strong> <code>gendr</code> 대
+<code>sysid3gendr</code>(같은 폭 DR 쌍).</li>
+<li><code>realdrop</code>은 두 날 모두 넣는다. 두 날의
+<code>realdrop</code> 차이로 날 차이(박스 마모, 온도, 비전 보정)를
+본다.</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>별칭</th>
+<th>정책</th>
+<th>표 4 칸</th>
+<th>모델 파일 (<code>fr3_husky_nn_policy/models/</code>)</th>
+<th>T1 <code>Loaded</code> 줄의 run 이름</th>
+<th>날</th>
+<th>실물</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>realdrop</code></td>
+<td>기존 값, DR 없음 (RealDrop 5999, s42)</td>
+<td>기존 값 · 없음</td>
+<td><code>dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_model5999.npz</code></td>
+<td><code>curriculum_realdrop_5070</code></td>
+<td>4A·4B 둘 다 (기준)</td>
+<td>11회 해 봄</td>
+</tr>
+<tr class="even">
+<td><code>sysid3</code></td>
+<td>자세 의존 모델 (SysID3 s43)</td>
+<td>자세 의존 · 없음</td>
+<td><code>dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid3_s43_model5999.npz</code></td>
+<td><code>curriculum_realdrop_sysid3_5070_s43</code></td>
+<td>4A</td>
+<td>처음</td>
+</tr>
+<tr class="odd">
+<td><code>sysid3dr</code></td>
+<td>자세 의존 모델 + 측정 잔차 폭 DR (SysID3-DR s43)</td>
+<td>보조</td>
+<td><code>dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid3_dr_s43_model5999.npz</code></td>
+<td><code>curriculum_realdrop_sysid3_dr_4090_s43</code></td>
+<td>4A</td>
+<td>처음</td>
+</tr>
+<tr class="even">
+<td><code>gendr</code></td>
+<td>기존 값 + 같은 폭 DR (GenDR s43)</td>
+<td>기존 값 · 같은 폭</td>
+<td><code>dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_gendr_s43_model5999.npz</code></td>
+<td><code>curriculum_realdrop_gendr_5070_s43</code></td>
+<td>4B</td>
+<td>처음</td>
+</tr>
+<tr class="odd">
+<td><code>sysid3gendr</code></td>
+<td>자세 의존 모델 + 같은 폭 DR (SysID3-GenDR s43)</td>
+<td>자세 의존 · 같은 폭</td>
+<td><code>dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid3_gendr_s43_model5999.npz</code></td>
+<td><code>curriculum_realdrop_sysid3_gendr_5070_s43</code></td>
+<td>4B</td>
+<td>처음</td>
+</tr>
+</tbody>
+</table>
+<p><strong>같은 날 번갈아.</strong> 정책을 바꾸려면 T1을 다시 띄워야
+해서(약 4분) 매 회차 바꾸지 않는다. 두 블록으로 나누고 둘째 블록은
+순서를 뒤집는다. 시간·온도·박스 마모의 영향이 정책마다 비슷하게 섞인다.
+하루 3정책 × 10회, 약 2시간이다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>날</th>
+<th>블록</th>
+<th>회차</th>
+<th>목표 z</th>
+<th>정책 순서</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>4A (오늘)</td>
+<td>1</td>
+<td>1–5 (P1–P5)</td>
+<td>0.20</td>
+<td>realdrop → sysid3 → sysid3dr</td>
+</tr>
+<tr class="even">
+<td>4A (오늘)</td>
+<td>2</td>
+<td>6–10 (P1–P5)</td>
+<td>0.30</td>
+<td>sysid3dr → sysid3 → realdrop</td>
+</tr>
+<tr class="odd">
+<td>4B (다음)</td>
+<td>1</td>
+<td>1–5 (P1–P5)</td>
+<td>0.20</td>
+<td>realdrop → gendr → sysid3gendr</td>
+</tr>
+<tr class="even">
+<td>4B (다음)</td>
+<td>2</td>
+<td>6–10 (P1–P5)</td>
+<td>0.30</td>
+<td>sysid3gendr → gendr → realdrop</td>
+</tr>
+</tbody>
+</table>
+<p><strong>회차 조건</strong> (박스 긴 변 0.41 m가 좌우, yaw 0. 목표
+xy는 박스 시작 위치 그대로 수직 들기)</p>
+<table>
+<thead>
+<tr class="header">
+<th>회차</th>
+<th>박스 중심 (x, y) [m, base]</th>
+<th>목표 z</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1, 6</td>
+<td>P1 (0.45, 0.00)</td>
+<td>0.20, 0.30</td>
+</tr>
+<tr class="even">
+<td>2, 7</td>
+<td>P2 (0.42, −0.05)</td>
+<td>0.20, 0.30</td>
+</tr>
+<tr class="odd">
+<td>3, 8</td>
+<td>P3 (0.48, +0.05)</td>
+<td>0.20, 0.30</td>
+</tr>
+<tr class="even">
+<td>4, 9</td>
+<td>P4 (0.42, +0.05)</td>
+<td>0.20, 0.30</td>
+</tr>
+<tr class="odd">
+<td>5, 10</td>
+<td>P5 (0.48, −0.05)</td>
+<td>0.20, 0.30</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr class="header">
+<th>터미널</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>T1</td>
+<td>정책 launch (정책을 바꿀 때, reflex로 멈췄을 때 다시)</td>
+</tr>
+<tr class="even">
+<td>T2</td>
+<td>충돌 임계값, hover 이동, 시작 검사</td>
+</tr>
+<tr class="odd">
+<td>T3</td>
+<td>정책 시작·정지</td>
+</tr>
+<tr class="even">
+<td>T4</td>
+<td>bag (회차마다)</td>
+</tr>
+<tr class="odd">
+<td>비전 PC</td>
+<td><code>box_tf_publisher</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="4-0-준비-모델-파일-세션-전에">4-0. 준비: 모델 파일 (세션
+전에)</h3>
+<p>모델(npz)은 체크포인트라 git이 아니라 rsync로 5070에서 받는다.
+코드(노드)는 아래 "새 노드 코드"에서 git으로 받는다. 그 날 쓰는 블록만
+한다.</p>
+<p><strong>4A (오늘): <code>realdrop</code>, <code>sysid3</code>,
+<code>sysid3dr</code>.</strong> 지금 바로 할 수 있다.</p>
+<p>로봇 PC (5070 비밀번호는 첫 <code>echo ok</code>에서 한 번 친다):</p>
+<div class="sourceCode" id="cb74"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a><span class="va">D</span><span class="op">=</span>dyros@147.46.148.135</span>
+<span id="cb74-2"><a href="#cb74-2" aria-hidden="true" tabindex="-1"></a><span class="va">SSH</span><span class="op">=</span><span class="st">&quot;ssh -p 50020 -o ControlMaster=auto -o ControlPath=</span><span class="va">$HOME</span><span class="st">/.ssh/cm-%r@%h:%p -o ControlPersist=30m&quot;</span></span>
+<span id="cb74-3"><a href="#cb74-3" aria-hidden="true" tabindex="-1"></a><span class="va">M5</span><span class="op">=</span>/home/dyros/etri_ws/src/fr3_husky_etri/fr3_husky_nn_policy/models</span>
+<span id="cb74-4"><a href="#cb74-4" aria-hidden="true" tabindex="-1"></a><span class="va">$SSH</span> <span class="va">$D</span> echo ok</span>
+<span id="cb74-5"><a href="#cb74-5" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-av</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$SSH</span><span class="st">&quot;</span> <span class="va">$D</span>:<span class="va">$M5</span>/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_<span class="dt">{realdrop</span><span class="op">,</span><span class="dt">realdrop_sysid3_s43</span><span class="op">,</span><span class="dt">realdrop_sysid3_dr_s43}</span>_model5999.npz <span class="dt">\</span></span>
+<span id="cb74-6"><a href="#cb74-6" aria-hidden="true" tabindex="-1"></a>  ~/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/</span></code></pre></div>
+<p>확인 (로봇 PC):</p>
+<div class="sourceCode" id="cb75"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky/fr3_husky_nn_policy</span>
+<span id="cb75-2"><a href="#cb75-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> m <span class="kw">in</span> realdrop realdrop_sysid3_s43 realdrop_sysid3_dr_s43<span class="kw">;</span> <span class="cf">do</span></span>
+<span id="cb75-3"><a href="#cb75-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-c</span> <span class="st">&quot;</span></span>
+<span id="cb75-4"><a href="#cb75-4" aria-hidden="true" tabindex="-1"></a><span class="st">import json, numpy as np</span></span>
+<span id="cb75-5"><a href="#cb75-5" aria-hidden="true" tabindex="-1"></a><span class="st">from fr3_husky_nn_policy.boxlift_core import load_boxlift_policy</span></span>
+<span id="cb75-6"><a href="#cb75-6" aria-hidden="true" tabindex="-1"></a><span class="st">f = &#39;models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_</span><span class="va">${m}</span><span class="st">_model5999.npz&#39;</span></span>
+<span id="cb75-7"><a href="#cb75-7" aria-hidden="true" tabindex="-1"></a><span class="st">load_boxlift_policy(f, [0.310, 0.410, 0.280])</span></span>
+<span id="cb75-8"><a href="#cb75-8" aria-hidden="true" tabindex="-1"></a><span class="st">p = json.loads(str(np.load(f)[&#39;manifest_json&#39;]))[&#39;provenance&#39;]</span></span>
+<span id="cb75-9"><a href="#cb75-9" aria-hidden="true" tabindex="-1"></a><span class="st">print(&#39;OK&#39;, p[&#39;run_name&#39;], p[&#39;iteration&#39;])</span></span>
+<span id="cb75-10"><a href="#cb75-10" aria-hidden="true" tabindex="-1"></a><span class="st">&quot;</span> <span class="dv">2</span><span class="op">&gt;&amp;</span><span class="dv">1</span> <span class="kw">|</span> <span class="fu">tail</span> <span class="at">-1</span></span>
+<span id="cb75-11"><a href="#cb75-11" aria-hidden="true" tabindex="-1"></a><span class="cf">done</span></span>
+<span id="cb75-12"><a href="#cb75-12" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span></code></pre></div>
+<p>→ 세 줄이 <code>OK curriculum_realdrop_5070 5999</code>,
+<code>OK curriculum_realdrop_sysid3_5070_s43 5999</code>,
+<code>OK curriculum_realdrop_sysid3_dr_4090_s43 5999</code>.</p>
+<ul>
+<li><code>sysid3</code>가 <code>No such file</code>이거나
+<code>OK</code>가 아니면 4A는 하지 않는다. <code>sysid3dr</code>만 안
+되면 <code>realdrop</code> 대 <code>sysid3</code>만 한다(블록 표에서
+sysid3dr을 뺀다).</li>
+<li><code>OK</code> 대신 다른 줄이 나오면 그 줄을 기록 표에 적는다.</li>
+</ul>
+<p><strong>4B (다음 세션): <code>realdrop</code>, <code>gendr</code>,
+<code>sysid3gendr</code>.</strong> 5070에서 <code>gendr</code> sim
+평가와 <code>sysid3gendr</code> 학습·sim 평가·export가 끝난 뒤에만
+한다(요약 문서 표 4에 sim 값이 들어가 있으면 끝난 것이다).</p>
+<p>로봇 PC:</p>
+<div class="sourceCode" id="cb76"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb76-1"><a href="#cb76-1" aria-hidden="true" tabindex="-1"></a><span class="va">D</span><span class="op">=</span>dyros@147.46.148.135</span>
+<span id="cb76-2"><a href="#cb76-2" aria-hidden="true" tabindex="-1"></a><span class="va">SSH</span><span class="op">=</span><span class="st">&quot;ssh -p 50020 -o ControlMaster=auto -o ControlPath=</span><span class="va">$HOME</span><span class="st">/.ssh/cm-%r@%h:%p -o ControlPersist=30m&quot;</span></span>
+<span id="cb76-3"><a href="#cb76-3" aria-hidden="true" tabindex="-1"></a><span class="va">M5</span><span class="op">=</span>/home/dyros/etri_ws/src/fr3_husky_etri/fr3_husky_nn_policy/models</span>
+<span id="cb76-4"><a href="#cb76-4" aria-hidden="true" tabindex="-1"></a><span class="va">$SSH</span> <span class="va">$D</span> echo ok</span>
+<span id="cb76-5"><a href="#cb76-5" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-av</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$SSH</span><span class="st">&quot;</span> <span class="va">$D</span>:<span class="va">$M5</span>/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_<span class="dt">{realdrop</span><span class="op">,</span><span class="dt">realdrop_gendr_s43</span><span class="op">,</span><span class="dt">realdrop_sysid3_gendr_s43}</span>_model5999.npz <span class="dt">\</span></span>
+<span id="cb76-6"><a href="#cb76-6" aria-hidden="true" tabindex="-1"></a>  ~/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/</span></code></pre></div>
+<p>확인 (로봇 PC):</p>
+<div class="sourceCode" id="cb77"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky/fr3_husky_nn_policy</span>
+<span id="cb77-2"><a href="#cb77-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> m <span class="kw">in</span> realdrop realdrop_gendr_s43 realdrop_sysid3_gendr_s43<span class="kw">;</span> <span class="cf">do</span></span>
+<span id="cb77-3"><a href="#cb77-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-c</span> <span class="st">&quot;</span></span>
+<span id="cb77-4"><a href="#cb77-4" aria-hidden="true" tabindex="-1"></a><span class="st">import json, numpy as np</span></span>
+<span id="cb77-5"><a href="#cb77-5" aria-hidden="true" tabindex="-1"></a><span class="st">from fr3_husky_nn_policy.boxlift_core import load_boxlift_policy</span></span>
+<span id="cb77-6"><a href="#cb77-6" aria-hidden="true" tabindex="-1"></a><span class="st">f = &#39;models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_</span><span class="va">${m}</span><span class="st">_model5999.npz&#39;</span></span>
+<span id="cb77-7"><a href="#cb77-7" aria-hidden="true" tabindex="-1"></a><span class="st">load_boxlift_policy(f, [0.310, 0.410, 0.280])</span></span>
+<span id="cb77-8"><a href="#cb77-8" aria-hidden="true" tabindex="-1"></a><span class="st">p = json.loads(str(np.load(f)[&#39;manifest_json&#39;]))[&#39;provenance&#39;]</span></span>
+<span id="cb77-9"><a href="#cb77-9" aria-hidden="true" tabindex="-1"></a><span class="st">print(&#39;OK&#39;, p[&#39;run_name&#39;], p[&#39;iteration&#39;])</span></span>
+<span id="cb77-10"><a href="#cb77-10" aria-hidden="true" tabindex="-1"></a><span class="st">&quot;</span> <span class="dv">2</span><span class="op">&gt;&amp;</span><span class="dv">1</span> <span class="kw">|</span> <span class="fu">tail</span> <span class="at">-1</span></span>
+<span id="cb77-11"><a href="#cb77-11" aria-hidden="true" tabindex="-1"></a><span class="cf">done</span></span>
+<span id="cb77-12"><a href="#cb77-12" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span></code></pre></div>
+<p>→ 세 줄이 <code>OK curriculum_realdrop_5070 5999</code>,
+<code>OK curriculum_realdrop_gendr_5070_s43 5999</code>,
+<code>OK curriculum_realdrop_sysid3_gendr_5070_s43 5999</code>.</p>
+<ul>
+<li><code>gendr</code>나 <code>sysid3gendr</code> 중 하나라도 안 되면
+4B는 하지 않는다(쌍이 같은 날 있어야 비교가 된다).</li>
+</ul>
+<p><strong>새 노드 코드 (추론 시간 기록, 12-09 추가).</strong> 정책
+노드가 매 step의 추론 시간(관측 → 행동 → 관절 목표)과 "관절 상태를 받은
+때부터 명령을 낼 때까지"를 기록하게 고쳤다. 코드는 git으로 받는다. 정책
+동작은 바뀌지 않는다.</p>
+<p><strong>5070 (먼저 한 번, 커밋·push):</strong></p>
+<div class="sourceCode" id="cb78"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/etri_ws/src/fr3_husky_etri</span>
+<span id="cb78-2"><a href="#cb78-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add fr3_husky_nn_policy/fr3_husky_nn_policy/boxlift_logger.py fr3_husky_nn_policy/fr3_husky_nn_policy/ppo_boxlift_policy_node.py fr3_husky_nn_policy/test/test_boxlift_logger.py</span>
+<span id="cb78-3"><a href="#cb78-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">&quot;[Add] boxlift node: per-step actor_ms, joint_stamp_age_ms, q_to_command_ms in trace.csv; session timing summary (log line + metadata timing_summary_ms)&quot;</span></span>
+<span id="cb78-4"><a href="#cb78-4" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push origin sysid-plate-model</span></code></pre></div>
+<p><strong>로봇 PC (받기):</strong></p>
+<div class="sourceCode" id="cb79"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb79-1"><a href="#cb79-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span>
+<span id="cb79-2"><a href="#cb79-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> status <span class="at">--short</span></span>
+<span id="cb79-3"><a href="#cb79-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> fetch origin</span>
+<span id="cb79-4"><a href="#cb79-4" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull <span class="at">--ff-only</span> origin sysid-plate-model</span>
+<span id="cb79-5"><a href="#cb79-5" aria-hidden="true" tabindex="-1"></a><span class="fu">grep</span> <span class="at">-c</span> q_to_command_ms fr3_husky_nn_policy/fr3_husky_nn_policy/ppo_boxlift_policy_node.py fr3_husky_nn_policy/fr3_husky_nn_policy/boxlift_logger.py</span></code></pre></div>
+<p>→ pull 끝이 <code>Fast-forward</code>(바뀐 파일 목록)이고, grep이
+<code>ppo_boxlift_policy_node.py:4</code>,
+<code>boxlift_logger.py:1</code>.</p>
+<ul>
+<li>pull이
+<code>error: Your local changes to the following files would be overwritten by merge</code>
+또는 <code>Not possible to fast-forward</code>로 멈추면, 로컬 변경은
+건드리지 않고 이 두 파일만 git에서 받는다:
+<div class="sourceCode" id="cb80"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb80-1"><a href="#cb80-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span>
+<span id="cb80-2"><a href="#cb80-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> checkout origin/sysid-plate-model <span class="at">--</span> fr3_husky_nn_policy/fr3_husky_nn_policy/ppo_boxlift_policy_node.py fr3_husky_nn_policy/fr3_husky_nn_policy/boxlift_logger.py</span>
+<span id="cb80-3"><a href="#cb80-3" aria-hidden="true" tabindex="-1"></a><span class="fu">grep</span> <span class="at">-c</span> q_to_command_ms fr3_husky_nn_policy/fr3_husky_nn_policy/ppo_boxlift_policy_node.py fr3_husky_nn_policy/fr3_husky_nn_policy/boxlift_logger.py</span></code></pre></div>
+→ grep이 위와 같다. 이렇게 받았으면 나중에 전체 pull 전에
+<code>git checkout HEAD -- fr3_husky_nn_policy/fr3_husky_nn_policy/ppo_boxlift_policy_node.py fr3_husky_nn_policy/fr3_husky_nn_policy/boxlift_logger.py</code>로
+되돌린다.</li>
+</ul>
+<p>빌드 (로봇 PC, Python만, C++ 없음):</p>
+<div class="sourceCode" id="cb81"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb81-1"><a href="#cb81-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws <span class="kw">&amp;&amp;</span> <span class="ex">colcon</span> build <span class="at">--symlink-install</span> <span class="at">--packages-select</span> fr3_husky_nn_policy <span class="kw">&amp;&amp;</span> <span class="bu">source</span> install/setup.bash</span>
+<span id="cb81-2"><a href="#cb81-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span></code></pre></div>
+<p>→ <code>Summary: 1 package finished</code>. 이미 열린 다른 터미널도
+<code>source ~/jw_ws/install/setup.bash</code>를 한 번 한다.</p>
+<ul>
+<li>되돌리기(문제가 생기면):
+<code>git checkout de6693d -- fr3_husky_nn_policy/fr3_husky_nn_policy/ppo_boxlift_policy_node.py fr3_husky_nn_policy/fr3_husky_nn_policy/boxlift_logger.py</code>(11-23
+노드) 후 T1을 다시 띄운다. 다시 새 노드로:
+<code>git checkout HEAD -- fr3_husky_nn_policy/fr3_husky_nn_policy/ppo_boxlift_policy_node.py fr3_husky_nn_policy/fr3_husky_nn_policy/boxlift_logger.py</code>.</li>
+<li>받지 못해도 4절은 그대로 한다. 추론 시간은 예전
+열(<code>inference_ms</code>)만 남는다. 기록 표에 "새 노드 안
+받음"이라고 적는다.</li>
+</ul>
+<p>세션 준비:</p>
+<div class="sourceCode" id="cb82"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb82-1"><a href="#cb82-1" aria-hidden="true" tabindex="-1"></a><span class="fu">df</span> <span class="at">-h</span> ~</span></code></pre></div>
+<ul class="task-list">
+<li><label><input type="checkbox" />남은 공간 40 GB 이상 (회차 bag 약
+0.5 GB × 50)</label></li>
+<li><label><input type="checkbox" />Desk EE 양팔 0.1324 kg</label></li>
+<li><label><input type="checkbox" />박스(0.310 × 0.410 × 0.280 m), 비전
+PC</label></li>
+<li><label><input type="checkbox" />비상정지를 쥔 사람. 정지 때 박스를
+받칠 사람</label></li>
+</ul>
+<p><strong>T4에서 한 번 (T4를 새로 열 때마다):</strong> 회차 bag 함수.
+아래를 붙여 넣으면 <code>boxbag 별칭 회차</code>로 bag을 켠다.</p>
+<div class="sourceCode" id="cb83"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb83-1"><a href="#cb83-1" aria-hidden="true" tabindex="-1"></a><span class="fu">boxbag()</span> <span class="kw">{</span> <span class="fu">mkdir</span> <span class="at">-p</span> ~/jw_ws/bags <span class="kw">&amp;&amp;</span> <span class="ex">ros2</span> bag record <span class="at">-o</span> ~/jw_ws/bags/boxeval_<span class="va">$1</span>_<span class="va">$2</span>_<span class="va">$(</span><span class="fu">date</span> +%m%d_%H%M%S<span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb83-2"><a href="#cb83-2" aria-hidden="true" tabindex="-1"></a>  /box_tf /dual_fr3/joint_states /policy_joint_command /rosout <span class="dt">\</span></span>
+<span id="cb83-3"><a href="#cb83-3" aria-hidden="true" tabindex="-1"></a>  /left_franka_robot_state_broadcaster/robot_state /right_franka_robot_state_broadcaster/robot_state <span class="dt">\</span></span>
+<span id="cb83-4"><a href="#cb83-4" aria-hidden="true" tabindex="-1"></a>  /left_franka_robot_state_broadcaster/external_wrench_in_base_frame /right_franka_robot_state_broadcaster/external_wrench_in_base_frame<span class="kw">;</span> <span class="kw">}</span></span>
+<span id="cb83-5"><a href="#cb83-5" aria-hidden="true" tabindex="-1"></a><span class="bu">type</span> boxbag <span class="kw">|</span> <span class="fu">head</span> <span class="at">-1</span></span></code></pre></div>
+<p>→ <code>boxbag is a function</code>.</p>
+<h3 id="4-1-정책을-띄울-때마다-t1--t2-임계값--비전-확인">4-1. 정책을
+띄울 때마다 (T1 → T2 임계값 → 비전 확인)</h3>
+<p><strong>T2 (T1이 다 뜬 뒤, 임계값 양팔):</strong></p>
+<div class="sourceCode" id="cb84"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb84-1"><a href="#cb84-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /left_service_server/set_force_torque_collision_behavior franka_msgs/srv/SetForceTorqueCollisionBehavior <span class="dt">\</span></span>
+<span id="cb84-2"><a href="#cb84-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;{lower_torque_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 80.0, 80.0], upper_torque_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 80.0, 80.0], </span><span class="dt">\</span></span>
+<span id="cb84-3"><a href="#cb84-3" aria-hidden="true" tabindex="-1"></a><span class="st">    lower_force_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0], upper_force_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}&quot;</span></span>
+<span id="cb84-4"><a href="#cb84-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /right_service_server/set_force_torque_collision_behavior franka_msgs/srv/SetForceTorqueCollisionBehavior <span class="dt">\</span></span>
+<span id="cb84-5"><a href="#cb84-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;{lower_torque_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 80.0, 80.0], upper_torque_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 80.0, 80.0], </span><span class="dt">\</span></span>
+<span id="cb84-6"><a href="#cb84-6" aria-hidden="true" tabindex="-1"></a><span class="st">    lower_force_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0], upper_force_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}&quot;</span></span></code></pre></div>
+<p>→ 두 응답 모두 <code>success=True</code>. 관절 토크 감지는 사실상
+꺼지고 EE 100 N 힘 기준만 남는다. 모든 정책에서 같다.</p>
+<p><strong>T2 (비전이 들어오는지, 비전 PC에서
+<code>box_tf_publisher</code>가 떠 있어야 한다):</strong></p>
+<div class="sourceCode" id="cb85"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb85-1"><a href="#cb85-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic hz /box_tf</span></code></pre></div>
+<p>→ 약 30 Hz. 확인하면 Ctrl+C.</p>
+<p><strong>새 정책을 처음 띄울 때만 (블록 1의 <code>sysid3</code>,
+<code>sysid3dr</code>. 4B는 <code>gendr</code>,
+<code>sysid3gendr</code>): shadow 1회.</strong> 그 정책의 shadow
+launch(4-2)를 먼저 띄우고 4-3의 한 회차를 박스 P1로 한 번 해 본다(bag
+없음).</p>
+<ul>
+<li>시작이 받아지고(<code>hover start</code>), 관절 목표 변화가 step당
+0.1 rad 이하이고, 판이 박스 쪽으로 내려가는 목표면 통과다.</li>
+<li>통과하면 T1 Ctrl+C → 같은 정책의 본
+launch(<code>shadow_mode:=false</code>)를 띄우고 위 임계값·비전 확인을
+다시 한다.</li>
+</ul>
+<h3 id="4-2-t1-launch-명령">4-2. T1 launch 명령</h3>
+<p><strong>4A (오늘) 블록 1 (목표 z 0.20)</strong></p>
+<p><code>realdrop</code> (shadow 없음):</p>
+<div class="sourceCode" id="cb86"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb86-1"><a href="#cb86-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb86-2"><a href="#cb86-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_model5999.npz <span class="dt">\</span></span>
+<span id="cb86-3"><a href="#cb86-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.20 launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb86-4"><a href="#cb86-4" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> log_task_name:=dual_fr3_boxlift_torque_eval <span class="dt">\</span></span>
+<span id="cb86-5"><a href="#cb86-5" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=false</span></code></pre></div>
+<p><code>sysid3</code> shadow:</p>
+<div class="sourceCode" id="cb87"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb87-1"><a href="#cb87-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb87-2"><a href="#cb87-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid3_s43_model5999.npz <span class="dt">\</span></span>
+<span id="cb87-3"><a href="#cb87-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.20 launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb87-4"><a href="#cb87-4" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> log_task_name:=dual_fr3_boxlift_torque_eval <span class="dt">\</span></span>
+<span id="cb87-5"><a href="#cb87-5" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=true</span></code></pre></div>
+<p><code>sysid3</code> 본:</p>
+<div class="sourceCode" id="cb88"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb88-1"><a href="#cb88-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb88-2"><a href="#cb88-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid3_s43_model5999.npz <span class="dt">\</span></span>
+<span id="cb88-3"><a href="#cb88-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.20 launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb88-4"><a href="#cb88-4" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> log_task_name:=dual_fr3_boxlift_torque_eval <span class="dt">\</span></span>
+<span id="cb88-5"><a href="#cb88-5" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=false</span></code></pre></div>
+<p><code>sysid3dr</code> shadow:</p>
+<div class="sourceCode" id="cb89"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb89-1"><a href="#cb89-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb89-2"><a href="#cb89-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid3_dr_s43_model5999.npz <span class="dt">\</span></span>
+<span id="cb89-3"><a href="#cb89-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.20 launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb89-4"><a href="#cb89-4" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> log_task_name:=dual_fr3_boxlift_torque_eval <span class="dt">\</span></span>
+<span id="cb89-5"><a href="#cb89-5" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=true</span></code></pre></div>
+<p><code>sysid3dr</code> 본:</p>
+<div class="sourceCode" id="cb90"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb90-1"><a href="#cb90-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb90-2"><a href="#cb90-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid3_dr_s43_model5999.npz <span class="dt">\</span></span>
+<span id="cb90-3"><a href="#cb90-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.20 launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb90-4"><a href="#cb90-4" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> log_task_name:=dual_fr3_boxlift_torque_eval <span class="dt">\</span></span>
+<span id="cb90-5"><a href="#cb90-5" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=false</span></code></pre></div>
+<p><strong>4A (오늘) 블록 2 (목표 z 0.30, shadow 없음, 순서
+거꾸로)</strong></p>
+<p><code>sysid3dr</code>:</p>
+<div class="sourceCode" id="cb91"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb91-1"><a href="#cb91-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb91-2"><a href="#cb91-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid3_dr_s43_model5999.npz <span class="dt">\</span></span>
+<span id="cb91-3"><a href="#cb91-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.30 launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb91-4"><a href="#cb91-4" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> log_task_name:=dual_fr3_boxlift_torque_eval <span class="dt">\</span></span>
+<span id="cb91-5"><a href="#cb91-5" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=false</span></code></pre></div>
+<p><code>sysid3</code>:</p>
+<div class="sourceCode" id="cb92"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb92-1"><a href="#cb92-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb92-2"><a href="#cb92-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid3_s43_model5999.npz <span class="dt">\</span></span>
+<span id="cb92-3"><a href="#cb92-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.30 launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb92-4"><a href="#cb92-4" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> log_task_name:=dual_fr3_boxlift_torque_eval <span class="dt">\</span></span>
+<span id="cb92-5"><a href="#cb92-5" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=false</span></code></pre></div>
+<p><code>realdrop</code>:</p>
+<div class="sourceCode" id="cb93"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb93-1"><a href="#cb93-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb93-2"><a href="#cb93-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_model5999.npz <span class="dt">\</span></span>
+<span id="cb93-3"><a href="#cb93-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.30 launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb93-4"><a href="#cb93-4" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> log_task_name:=dual_fr3_boxlift_torque_eval <span class="dt">\</span></span>
+<span id="cb93-5"><a href="#cb93-5" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=false</span></code></pre></div>
+<p><strong>4B (다음 세션) 블록 1 (목표 z 0.20)</strong></p>
+<p><code>realdrop</code> (shadow 없음):</p>
+<div class="sourceCode" id="cb94"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb94-1"><a href="#cb94-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb94-2"><a href="#cb94-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_model5999.npz <span class="dt">\</span></span>
+<span id="cb94-3"><a href="#cb94-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.20 launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb94-4"><a href="#cb94-4" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> log_task_name:=dual_fr3_boxlift_torque_eval <span class="dt">\</span></span>
+<span id="cb94-5"><a href="#cb94-5" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=false</span></code></pre></div>
+<p><code>gendr</code> shadow:</p>
+<div class="sourceCode" id="cb95"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb95-1"><a href="#cb95-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb95-2"><a href="#cb95-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_gendr_s43_model5999.npz <span class="dt">\</span></span>
+<span id="cb95-3"><a href="#cb95-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.20 launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb95-4"><a href="#cb95-4" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> log_task_name:=dual_fr3_boxlift_torque_eval <span class="dt">\</span></span>
+<span id="cb95-5"><a href="#cb95-5" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=true</span></code></pre></div>
+<p><code>gendr</code> 본:</p>
+<div class="sourceCode" id="cb96"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb96-1"><a href="#cb96-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb96-2"><a href="#cb96-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_gendr_s43_model5999.npz <span class="dt">\</span></span>
+<span id="cb96-3"><a href="#cb96-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.20 launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb96-4"><a href="#cb96-4" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> log_task_name:=dual_fr3_boxlift_torque_eval <span class="dt">\</span></span>
+<span id="cb96-5"><a href="#cb96-5" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=false</span></code></pre></div>
+<p><code>sysid3gendr</code> shadow:</p>
+<div class="sourceCode" id="cb97"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb97-1"><a href="#cb97-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb97-2"><a href="#cb97-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid3_gendr_s43_model5999.npz <span class="dt">\</span></span>
+<span id="cb97-3"><a href="#cb97-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.20 launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb97-4"><a href="#cb97-4" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> log_task_name:=dual_fr3_boxlift_torque_eval <span class="dt">\</span></span>
+<span id="cb97-5"><a href="#cb97-5" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=true</span></code></pre></div>
+<p><code>sysid3gendr</code> 본:</p>
+<div class="sourceCode" id="cb98"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb98-1"><a href="#cb98-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb98-2"><a href="#cb98-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid3_gendr_s43_model5999.npz <span class="dt">\</span></span>
+<span id="cb98-3"><a href="#cb98-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.20 launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb98-4"><a href="#cb98-4" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> log_task_name:=dual_fr3_boxlift_torque_eval <span class="dt">\</span></span>
+<span id="cb98-5"><a href="#cb98-5" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=false</span></code></pre></div>
+<p><strong>4B (다음 세션) 블록 2 (목표 z 0.30, shadow 없음, 순서
+거꾸로)</strong></p>
+<p><code>sysid3gendr</code>:</p>
+<div class="sourceCode" id="cb99"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb99-1"><a href="#cb99-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb99-2"><a href="#cb99-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid3_gendr_s43_model5999.npz <span class="dt">\</span></span>
+<span id="cb99-3"><a href="#cb99-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.30 launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb99-4"><a href="#cb99-4" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> log_task_name:=dual_fr3_boxlift_torque_eval <span class="dt">\</span></span>
+<span id="cb99-5"><a href="#cb99-5" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=false</span></code></pre></div>
+<p><code>gendr</code>:</p>
+<div class="sourceCode" id="cb100"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb100-1"><a href="#cb100-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb100-2"><a href="#cb100-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_gendr_s43_model5999.npz <span class="dt">\</span></span>
+<span id="cb100-3"><a href="#cb100-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.30 launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb100-4"><a href="#cb100-4" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> log_task_name:=dual_fr3_boxlift_torque_eval <span class="dt">\</span></span>
+<span id="cb100-5"><a href="#cb100-5" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=false</span></code></pre></div>
+<p><code>realdrop</code>:</p>
+<div class="sourceCode" id="cb101"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb101-1"><a href="#cb101-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py <span class="dt">\</span></span>
+<span id="cb101-2"><a href="#cb101-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_model5999.npz <span class="dt">\</span></span>
+<span id="cb101-3"><a href="#cb101-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.30 launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb101-4"><a href="#cb101-4" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> log_task_name:=dual_fr3_boxlift_torque_eval <span class="dt">\</span></span>
+<span id="cb101-5"><a href="#cb101-5" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=false</span></code></pre></div>
+<ul>
+<li>띄운 뒤 로그 첫 줄 <code>Loaded ...</code>의 run 이름이 위 표와
+같은지, 같은 줄에
+<code>start pregrasp_table (3956 table rows) + hover</code>가 있는지
+본다.</li>
+</ul>
+<h3 id="4-3-한-회차">4-3. 한 회차</h3>
+<p><strong>① 박스를 치우고 팔을 hover 자세로 (T2)</strong>: 박스를 팔이
+움직이는 길 밖으로 먼저 치운다. 정책이 끝나면 팔이 들어 올린 자세에
+있으므로 매 회차 보낸다.</p>
+<div class="sourceCode" id="cb102"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb102-1"><a href="#cb102-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb102-2"><a href="#cb102-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> 0.1170 0.9006 <span class="at">-0.1363</span> <span class="at">-1.9593</span> <span class="at">-1.0052</span> 1.5076 0.4869 <span class="dt">\</span></span>
+<span id="cb102-3"><a href="#cb102-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> <span class="at">-0.1170</span> 0.9006 0.1363 <span class="at">-1.9593</span> 1.0052 1.5076 1.0839</span></code></pre></div>
+<p><strong>② 박스 놓고 시작 검사 (T2)</strong>: 박스를 회차 위치에
+놓는다. 긴 변이 좌우, 판 아래로 앞에서 낮게 밀어 넣는다.</p>
+<div class="sourceCode" id="cb103"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb103-1"><a href="#cb103-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy boxlift_start_helper <span class="at">--seconds</span> 8</span></code></pre></div>
+<ul>
+<li>셋을 확인한다. 아니면 박스를 옮기고 다시 실행한다.
+<ul>
+<li><code>hover ... inside</code></li>
+<li><code>start PASS now (hover)</code></li>
+<li><code>policy input x, y</code>가 회차 위치 ±1 cm</li>
+</ul></li>
+</ul>
+<p><strong>③ bag 켜기 (T4)</strong>: 4-4 표의 그 회차 명령(예:
+<code>boxbag gendr 03</code>).</p>
+<p><strong>④ 정책 시작 (T3)</strong></p>
+<div class="sourceCode" id="cb104"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb104-1"><a href="#cb104-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /ppo_boxlift_policy_node/start_policy std_srvs/srv/Trigger {}</span></code></pre></div>
+<ul>
+<li>응답에 <code>hover start, goal [...]</code>가 나오면 시작한
+것이다.</li>
+<li>T1에 <code>Session result appended</code>가 나올 때까지(시작 후 6 s)
+손대지 않는다.</li>
+</ul>
+<p><strong>⑤ 정책 정지 (T3, 따로 보낸다)</strong>: 정지하면 조임이 풀려
+박스가 떨어진다. <strong>박스 아래를 손으로 받친 뒤</strong> 보낸다.</p>
+<div class="sourceCode" id="cb105"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb105-1"><a href="#cb105-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /ppo_boxlift_policy_node/stop_policy std_srvs/srv/Trigger {}</span></code></pre></div>
+<ul>
+<li>T1에 <code>Session ended (...)</code>와 그 아래
+<code>Timing [ms] p50 / p99 / max over N steps: inference ..., actor ..., q_to_command ..., joint_stamp_age ..., tick_period ...</code>
+줄이 나온다(새 노드를 받았을 때만). 정책마다 첫 회차의
+<code>inference</code>와 <code>q_to_command</code> 줄을 기록 표에 옮겨
+적는다. 나머지 회차는 세션 폴더 <code>metadata.json</code>에 저절로
+남는다.</li>
+</ul>
+<p><strong>⑥ 마무리</strong>: T4 Ctrl+C. 기록 표에 들었나, 미끄럼,
+기울기, 박스 회전, reflex를 적는다. 다음 회차는 ①부터.</p>
+<p><strong>시작이 거부될 때</strong> (응답 message에 이유가 나온다)</p>
+<table>
+<thead>
+<tr class="header">
+<th>message</th>
+<th>할 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>arms are ... rad from the hover pose</code></td>
+<td>① hover 이동을 다시</td>
+</tr>
+<tr class="even">
+<td><code>box x=... outside the trained hover start range</code></td>
+<td>박스를 옮긴다</td>
+</tr>
+<tr class="odd">
+<td><code>not resting on the floor</code></td>
+<td>비전 z를 본다(오프셋 −3 cm가 들어갔는지)</td>
+</tr>
+<tr class="even">
+<td><code>no box pose on /box_tf in 8 s</code> (helper)</td>
+<td>4-1 <code>ros2 topic hz /box_tf</code>로 비전이 들어오는지 본다</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>fault: joint state is stale</code>이 나오면 로봇이 멈춘
+것이다(reflex). 회차는 실패로 두고 Desk에서 에러를 푼다. T1을 다시
+띄우고 4-1을 다시 한 뒤, 같은 회차를 한 번 더 할지 기록 표에
+적는다(집계에서는 둘 다 남긴다).</li>
+</ul>
+<h3 id="4-4-회차별-bag-명령-t4">4-4. 회차별 bag 명령 (T4)</h3>
+<p>정책 하나의 5회를 끝내고 4-5로 바꾼다.</p>
+<p><strong>4A (오늘)</strong> 블록 1 (목표 z 0.20)</p>
+<table>
+<thead>
+<tr class="header">
+<th>박스</th>
+<th>realdrop</th>
+<th>sysid3</th>
+<th>sysid3dr</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P1</td>
+<td><code>boxbag realdrop 01</code></td>
+<td><code>boxbag sysid3 01</code></td>
+<td><code>boxbag sysid3dr 01</code></td>
+</tr>
+<tr class="even">
+<td>P2</td>
+<td><code>boxbag realdrop 02</code></td>
+<td><code>boxbag sysid3 02</code></td>
+<td><code>boxbag sysid3dr 02</code></td>
+</tr>
+<tr class="odd">
+<td>P3</td>
+<td><code>boxbag realdrop 03</code></td>
+<td><code>boxbag sysid3 03</code></td>
+<td><code>boxbag sysid3dr 03</code></td>
+</tr>
+<tr class="even">
+<td>P4</td>
+<td><code>boxbag realdrop 04</code></td>
+<td><code>boxbag sysid3 04</code></td>
+<td><code>boxbag sysid3dr 04</code></td>
+</tr>
+<tr class="odd">
+<td>P5</td>
+<td><code>boxbag realdrop 05</code></td>
+<td><code>boxbag sysid3 05</code></td>
+<td><code>boxbag sysid3dr 05</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>4A (오늘)</strong> 블록 2 (목표 z 0.30, 정책 순서 거꾸로)</p>
+<table>
+<thead>
+<tr class="header">
+<th>박스</th>
+<th>sysid3dr</th>
+<th>sysid3</th>
+<th>realdrop</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P1</td>
+<td><code>boxbag sysid3dr 06</code></td>
+<td><code>boxbag sysid3 06</code></td>
+<td><code>boxbag realdrop 06</code></td>
+</tr>
+<tr class="even">
+<td>P2</td>
+<td><code>boxbag sysid3dr 07</code></td>
+<td><code>boxbag sysid3 07</code></td>
+<td><code>boxbag realdrop 07</code></td>
+</tr>
+<tr class="odd">
+<td>P3</td>
+<td><code>boxbag sysid3dr 08</code></td>
+<td><code>boxbag sysid3 08</code></td>
+<td><code>boxbag realdrop 08</code></td>
+</tr>
+<tr class="even">
+<td>P4</td>
+<td><code>boxbag sysid3dr 09</code></td>
+<td><code>boxbag sysid3 09</code></td>
+<td><code>boxbag realdrop 09</code></td>
+</tr>
+<tr class="odd">
+<td>P5</td>
+<td><code>boxbag sysid3dr 10</code></td>
+<td><code>boxbag sysid3 10</code></td>
+<td><code>boxbag realdrop 10</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>4B (다음 세션)</strong> 블록 1 (목표 z 0.20)</p>
+<table>
+<thead>
+<tr class="header">
+<th>박스</th>
+<th>realdrop</th>
+<th>gendr</th>
+<th>sysid3gendr</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P1</td>
+<td><code>boxbag realdrop 01</code></td>
+<td><code>boxbag gendr 01</code></td>
+<td><code>boxbag sysid3gendr 01</code></td>
+</tr>
+<tr class="even">
+<td>P2</td>
+<td><code>boxbag realdrop 02</code></td>
+<td><code>boxbag gendr 02</code></td>
+<td><code>boxbag sysid3gendr 02</code></td>
+</tr>
+<tr class="odd">
+<td>P3</td>
+<td><code>boxbag realdrop 03</code></td>
+<td><code>boxbag gendr 03</code></td>
+<td><code>boxbag sysid3gendr 03</code></td>
+</tr>
+<tr class="even">
+<td>P4</td>
+<td><code>boxbag realdrop 04</code></td>
+<td><code>boxbag gendr 04</code></td>
+<td><code>boxbag sysid3gendr 04</code></td>
+</tr>
+<tr class="odd">
+<td>P5</td>
+<td><code>boxbag realdrop 05</code></td>
+<td><code>boxbag gendr 05</code></td>
+<td><code>boxbag sysid3gendr 05</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>4B (다음 세션)</strong> 블록 2 (목표 z 0.30, 정책 순서
+거꾸로)</p>
+<table>
+<thead>
+<tr class="header">
+<th>박스</th>
+<th>sysid3gendr</th>
+<th>gendr</th>
+<th>realdrop</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P1</td>
+<td><code>boxbag sysid3gendr 06</code></td>
+<td><code>boxbag gendr 06</code></td>
+<td><code>boxbag realdrop 06</code></td>
+</tr>
+<tr class="even">
+<td>P2</td>
+<td><code>boxbag sysid3gendr 07</code></td>
+<td><code>boxbag gendr 07</code></td>
+<td><code>boxbag realdrop 07</code></td>
+</tr>
+<tr class="odd">
+<td>P3</td>
+<td><code>boxbag sysid3gendr 08</code></td>
+<td><code>boxbag gendr 08</code></td>
+<td><code>boxbag realdrop 08</code></td>
+</tr>
+<tr class="even">
+<td>P4</td>
+<td><code>boxbag sysid3gendr 09</code></td>
+<td><code>boxbag gendr 09</code></td>
+<td><code>boxbag realdrop 09</code></td>
+</tr>
+<tr class="odd">
+<td>P5</td>
+<td><code>boxbag sysid3gendr 10</code></td>
+<td><code>boxbag gendr 10</code></td>
+<td><code>boxbag realdrop 10</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>조이는 힘(EE 외력 추정)과 관절 토크는 bag의
+<code>robot_state</code>, <code>external_wrench_in_base_frame</code>에
+들어간다. 현장에서 더 할 것은 없다.</li>
+</ul>
+<h3 id="4-5-정책-바꾸기">4-5. 정책 바꾸기</h3>
+<ol type="1">
+<li>박스를 치운다.</li>
+<li>T3에서 정책이 멈춰 있는지 확인한다(정지를 한 번 더 보내도 된다).
+<div class="sourceCode" id="cb106"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb106-1"><a href="#cb106-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /ppo_boxlift_policy_node/stop_policy std_srvs/srv/Trigger {}</span></code></pre></div></li>
+<li>T1 Ctrl+C → 4-2에서 다음 정책 명령을 T1에 띄운다(블록 1의 새 정책은
+shadow부터).</li>
+<li>4-1 임계값과 비전 확인을 다시 한다.</li>
+</ol>
+<h3 id="4-6-기록-표">4-6. 기록 표</h3>
+<p><strong>4A (오늘)</strong> 세션: 날짜 ______, 시작 시각 ______, 박스
+무게 ______ kg, 새 노드 받음? (예 / 안 받음) ______</p>
+<table>
+<thead>
+<tr class="header">
+<th>블록</th>
+<th>정책</th>
+<th>launch 시각</th>
+<th><code>Loaded</code> run 이름 맞음?</th>
+<th>shadow 통과?</th>
+<th>첫 회차 <code>Timing</code>: inference · q_to_command (p50 / p99 /
+max ms)</th>
+<th>회차별 결과 (들었나 / 미끄럼 / 기울기 / 박스 회전 / reflex)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>realdrop</td>
+<td></td>
+<td></td>
+<td>—</td>
+<td></td>
+<td>01 02 03 04 05</td>
+</tr>
+<tr class="even">
+<td>1</td>
+<td>sysid3</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>01 02 03 04 05</td>
+</tr>
+<tr class="odd">
+<td>1</td>
+<td>sysid3dr</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>01 02 03 04 05</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>sysid3dr</td>
+<td></td>
+<td></td>
+<td>—</td>
+<td>—</td>
+<td>06 07 08 09 10</td>
+</tr>
+<tr class="odd">
+<td>2</td>
+<td>sysid3</td>
+<td></td>
+<td></td>
+<td>—</td>
+<td>—</td>
+<td>06 07 08 09 10</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>realdrop</td>
+<td></td>
+<td></td>
+<td>—</td>
+<td>—</td>
+<td>06 07 08 09 10</td>
+</tr>
+</tbody>
+</table>
+<p><strong>4B (다음 세션)</strong> 세션: 날짜 ______, 시작 시각 ______,
+박스 무게 ______ kg, 새 노드 받음? (예 / 안 받음) ______</p>
+<table>
+<thead>
+<tr class="header">
+<th>블록</th>
+<th>정책</th>
+<th>launch 시각</th>
+<th><code>Loaded</code> run 이름 맞음?</th>
+<th>shadow 통과?</th>
+<th>첫 회차 <code>Timing</code>: inference · q_to_command (p50 / p99 /
+max ms)</th>
+<th>회차별 결과 (들었나 / 미끄럼 / 기울기 / 박스 회전 / reflex)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>realdrop</td>
+<td></td>
+<td></td>
+<td>—</td>
+<td></td>
+<td>01 02 03 04 05</td>
+</tr>
+<tr class="even">
+<td>1</td>
+<td>gendr</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>01 02 03 04 05</td>
+</tr>
+<tr class="odd">
+<td>1</td>
+<td>sysid3gendr</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>01 02 03 04 05</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>sysid3gendr</td>
+<td></td>
+<td></td>
+<td>—</td>
+<td>—</td>
+<td>06 07 08 09 10</td>
+</tr>
+<tr class="odd">
+<td>2</td>
+<td>gendr</td>
+<td></td>
+<td></td>
+<td>—</td>
+<td>—</td>
+<td>06 07 08 09 10</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>realdrop</td>
+<td></td>
+<td></td>
+<td>—</td>
+<td>—</td>
+<td>06 07 08 09 10</td>
+</tr>
+</tbody>
+</table>
+<h3 id="4-7-집계와-옮기기">4-7. 집계와 옮기기</h3>
+<p>집계 (로봇 PC, 저장소 루트):</p>
+<div class="sourceCode" id="cb107"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb107-1"><a href="#cb107-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span>
+<span id="cb107-2"><a href="#cb107-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/tools/summarize_boxlift_real.py experi_result/dual_fr3_boxlift_torque_eval/results<span class="pp">*</span>.csv <span class="dt">\</span></span>
+<span id="cb107-3"><a href="#cb107-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--data_root</span> data/dual_fr3_boxlift_torque_eval <span class="at">--trials</span> <span class="at">--md</span> experi_result/dual_fr3_boxlift_torque_eval/summary.md</span></code></pre></div>
+<ul>
+<li>판정: 6 s 시점 박스 중심-목표 3D 거리 &lt; 10 cm이고 기울기 &lt;
+15°면 성공. 5 cm·5° 기준도 같이 본다. 6 s 전에 끝난 회차(fault, 작업자
+정지)는 실패다.</li>
+<li>정책 이름은 모델 파일 이름에서 나온다(<code>realdrop</code>,
+<code>realdrop_gendr_s43</code>, <code>realdrop_sysid3_s43</code>,
+<code>realdrop_sysid3_gendr_s43</code>,
+<code>realdrop_sysid3_dr_s43</code>).</li>
+</ul>
+<p>추론 시간 집계 (로봇 PC, 저장소 루트, 새 노드를 받았을 때):</p>
+<div class="sourceCode" id="cb108"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb108-1"><a href="#cb108-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span>
+<span id="cb108-2"><a href="#cb108-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-</span> <span class="op">&lt;&lt;&#39;EOF&#39;</span></span>
+<span id="cb108-3"><a href="#cb108-3" aria-hidden="true" tabindex="-1"></a><span class="st">import glob, json</span></span>
+<span id="cb108-4"><a href="#cb108-4" aria-hidden="true" tabindex="-1"></a><span class="st">for f in sorted(glob.glob(&#39;data/dual_fr3_boxlift_torque_eval/**/metadata.json&#39;, recursive=True)):</span></span>
+<span id="cb108-5"><a href="#cb108-5" aria-hidden="true" tabindex="-1"></a><span class="st">    m = json.load(open(f)); t = m.get(&#39;timing_summary_ms&#39;)</span></span>
+<span id="cb108-6"><a href="#cb108-6" aria-hidden="true" tabindex="-1"></a><span class="st">    if not t:</span></span>
+<span id="cb108-7"><a href="#cb108-7" aria-hidden="true" tabindex="-1"></a><span class="st">        continue</span></span>
+<span id="cb108-8"><a href="#cb108-8" aria-hidden="true" tabindex="-1"></a><span class="st">    name = m.get(&#39;model_path&#39;, &#39;&#39;).rsplit(&#39;/&#39;, 1)[-1].replace(&#39;dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_&#39;, &#39;&#39;).replace(&#39;_model5999.npz&#39;, &#39;&#39;)</span></span>
+<span id="cb108-9"><a href="#cb108-9" aria-hidden="true" tabindex="-1"></a><span class="st">    print(f&quot;{name:28s} n {t[&#39;inference_ms&#39;][&#39;n&#39;]:4d}  &quot; + &#39;  &#39;.join(</span></span>
+<span id="cb108-10"><a href="#cb108-10" aria-hidden="true" tabindex="-1"></a><span class="st">        f&quot;{k[:-3]} {t[k][&#39;p50&#39;]:.2f}/{t[k][&#39;p99&#39;]:.2f}/{t[k][&#39;max&#39;]:.2f}&quot; for k in (&#39;inference_ms&#39;, &#39;actor_ms&#39;, &#39;q_to_command_ms&#39;) if k in t))</span></span>
+<span id="cb108-11"><a href="#cb108-11" aria-hidden="true" tabindex="-1"></a><span class="op">EOF</span></span></code></pre></div>
+<p>→ 회차마다 한 줄:
+<code>정책 n 스텝수 inference p50/p99/max actor ... q_to_command ...</code>
+(ms). 예상: 신경망(<code>actor</code>)은 5070 CPU에서 0.025 ms(p99
+0.027)라 로봇 PC에서도 1 ms 아래이고, <code>inference</code>도 1 ms
+안팎이다. <code>q_to_command</code>는 추론 시간에 "관절 상태가 들어온 뒤
+step이 돌 때까지 기다린 시간"이 더해지므로
+<code>/dual_fr3/joint_states</code> 주기가 정한다. 실측: XXX(세션 후
+기입)</p>
+<ul>
+<li>열의 뜻: <code>inference</code> = 관측 만들기 + 신경망 + 행동 처리,
+<code>actor</code> = 신경망만, <code>q_to_command</code> = 이번 step에
+쓴 관절 상태 중 가장 오래된 것을 받은 때 → 관절 목표 발행(shadow면 계산
+끝), <code>joint_stamp_age</code> = 로봇이 관절 상태를 잰 시각(header
+stamp) → 이번 step, <code>tick_period</code> = 실제 step 간격(목표 50
+ms). step마다의 값은 세션 폴더 <code>trace.csv</code>의 같은 이름
+<code>_ms</code> 열에 있다.</li>
+</ul>
+<p>5070으로 옮기기 (로봇 PC, tmux 안에서. 세션 날 자정 전에):</p>
+<div class="sourceCode" id="cb109"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb109-1"><a href="#cb109-1" aria-hidden="true" tabindex="-1"></a><span class="ex">tmux</span> new <span class="at">-s</span> xfer4</span></code></pre></div>
+<div class="sourceCode" id="cb110"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb110-1"><a href="#cb110-1" aria-hidden="true" tabindex="-1"></a><span class="va">D</span><span class="op">=</span>dyros@147.46.148.135</span>
+<span id="cb110-2"><a href="#cb110-2" aria-hidden="true" tabindex="-1"></a><span class="va">SSH</span><span class="op">=</span><span class="st">&quot;ssh -p 50020 -o ControlMaster=auto -o ControlPath=</span><span class="va">$HOME</span><span class="st">/.ssh/cm-%r@%h:%p -o ControlPersist=30m&quot;</span></span>
+<span id="cb110-3"><a href="#cb110-3" aria-hidden="true" tabindex="-1"></a><span class="va">DAY</span><span class="op">=</span><span class="va">$(</span><span class="fu">date</span> +%y%m%d<span class="va">)</span></span>
+<span id="cb110-4"><a href="#cb110-4" aria-hidden="true" tabindex="-1"></a><span class="va">E</span><span class="op">=</span>/home/dyros/etri_ws/src/fr3_husky_etri/data/robot_<span class="va">$DAY</span></span>
+<span id="cb110-5"><a href="#cb110-5" aria-hidden="true" tabindex="-1"></a><span class="va">$SSH</span> <span class="va">$D</span> echo ok</span>
+<span id="cb110-6"><a href="#cb110-6" aria-hidden="true" tabindex="-1"></a><span class="va">$SSH</span> <span class="va">$D</span> mkdir <span class="at">-p</span> /home/dyros/bags/robot_<span class="va">$DAY</span>/boxeval <span class="va">$E</span>/dual_fr3_boxlift_torque_eval <span class="va">$E</span>/ros_logs</span>
+<span id="cb110-7"><a href="#cb110-7" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-av</span> <span class="at">--partial</span> <span class="at">--progress</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$SSH</span><span class="st">&quot;</span> ~/jw_ws/bags/boxeval_<span class="pp">*</span>_<span class="va">$(</span><span class="fu">date</span> +%m%d<span class="va">)</span>_<span class="pp">*</span> <span class="va">$D</span>:/home/dyros/bags/robot_<span class="va">$DAY</span>/boxeval/</span>
+<span id="cb110-8"><a href="#cb110-8" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-av</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$SSH</span><span class="st">&quot;</span> ~/jw_ws/src/fr3_husky/data/dual_fr3_boxlift_torque_eval/20<span class="va">${DAY}</span>_<span class="pp">*</span> <span class="va">$D</span>:<span class="va">$E</span>/dual_fr3_boxlift_torque_eval/</span>
+<span id="cb110-9"><a href="#cb110-9" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-av</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$SSH</span><span class="st">&quot;</span> ~/jw_ws/src/fr3_husky/experi_result/dual_fr3_boxlift_torque_eval/ <span class="va">$D</span>:<span class="va">$E</span>/dual_fr3_boxlift_torque_eval/experi_result/</span>
+<span id="cb110-10"><a href="#cb110-10" aria-hidden="true" tabindex="-1"></a><span class="fu">find</span> ~/.ros/log <span class="at">-maxdepth</span> 1 <span class="at">-name</span> <span class="st">&quot;ros2_control_node_*.log&quot;</span> <span class="at">-newermt</span> <span class="st">&quot;</span><span class="va">$(</span><span class="fu">date</span> +%F<span class="va">)</span><span class="st"> 00:00&quot;</span> <span class="at">-print0</span> <span class="dt">\</span></span>
+<span id="cb110-11"><a href="#cb110-11" aria-hidden="true" tabindex="-1"></a>  <span class="kw">|</span> <span class="fu">xargs</span> <span class="at">-0</span> <span class="at">-I{}</span> rsync <span class="at">-av</span> <span class="at">-e</span> <span class="st">&quot;</span><span class="va">$SSH</span><span class="st">&quot;</span> {} <span class="va">$D</span>:<span class="va">$E</span>/ros_logs/</span></code></pre></div>
+<ul>
+<li><code>boxeval_*_$(date +%m%d)_*</code>는 오늘 bag만 잡는다. 세션
+로그 폴더 이름은 <code>20YYMMDD_HHMMSS_..._KST</code>다.</li>
+</ul>
+<p><strong>5070 분석 (세션 뒤 5070에서 한다. 로봇 PC에서 할 것은
+없다).</strong> 정책별 성공(10 cm·15°, 5 cm·5°), 3D 오차·기울기 중앙값,
+들고 나서 판-박스 미끄럼(비전 pose), 판 조임 힘. 날마다 따로
+집계한다.</p>
+<ul>
+<li>4A 뒤: 요약 문서 표 5의
+<code>realdrop</code>·<code>sysid3</code>·<code>sysid3dr</code> 줄, 3-5
+SysID3 s43 줄, 나. "실로봇 비교"의 중심 비교(기존 값 대 자세 의존 모델,
+DR 없음).</li>
+<li>4B 뒤: 표 5의 <code>gendr</code>·<code>sysid3gendr</code> 줄과 같은
+폭 DR 쌍 비교. 두 날의 <code>realdrop</code>이 크게 다르면(성공 2회 이상
+차이, 기울기 중앙값 5° 이상 차이) 날 사이 비교는 하지 않고 같은 날 안의
+비교만 쓴다.</li>
+<li>sim 기준값은 요약 문서 표 4다.</li>
+</ul>
+<hr />
+<h2 id="5-위치-모드-정책-아직-못-함">5. 위치 모드 정책 (아직 못 함)</h2>
+<p><strong>채울 빈칸:</strong> 나. 위치 모드 "실로봇 검증: 성공, 판 조임
+힘, 출력 떨림(관절 토크 12–100 Hz)", 4-7.</p>
+<p><strong>할 수 있게 되는 조건 (아직 안 됨):</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>조건</th>
+<th>상태</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>박스 정책 노드에 "아직 반영되지 않은 남은 명령"(e_k) 관측 추가</td>
+<td><strong>없음.</strong> 후보 정책 ③-Rep s43·②-Rep s45는 이전 행동
+자리에 e_k를 쓴다. 지금 노드(<code>boxlift_core</code>)는 이전 행동만
+넣는다. 5070에서 코드를 쓰고 로봇 PC에서 빌드해야 한다</td>
+</tr>
+<tr class="even">
+<td>두 정책 export와 로더 확인</td>
+<td>위 노드 변경 뒤</td>
+</tr>
+<tr class="odd">
+<td>K 300/100 + <code>post50</code> 실물 확인</td>
+<td>12-02에 K 300/100 유지·밀기·계단 확인. <code>post50</code> 계단은 이
+문서 1절</td>
+</tr>
+</tbody>
+</table>
+<p><strong>조건이 되면 이 절에 넣을 것</strong> (모두 1절·4절과 같은
+형식으로 쓴다):</p>
+<ul>
+<li>위치 모드 T1(정책 launch에
+<code>command_interface:=position</code>), 임계값, <code>post50</code>,
+K
+300/100(<code>set_joint_stiffness.py --arm both --k 300 300 300 300 100 100 100</code>),
+정책 시작 전 판을 손으로 살짝 밀어 K를 확인.</li>
+<li>정책마다 shadow 1회 → 박스 10회(4절 회차 조건 그대로).</li>
+<li>bag에
+<code>/dual_fr3_position_action_controller/policy_position_debug</code>와
+양팔 <code>robot_state</code>(관절 토크 떨림)를 넣는다.</li>
+</ul>
+<hr />
+<h2 id="6-큐브-아직-못-함">6. 큐브 (아직 못 함)</h2>
+<p><strong>채울 빈칸:</strong> 나. 그리퍼 "실로봇 검증(팔 식별 + 그리퍼
+지연 랜덤화 확대 재학습 정책): 성공", 4-8.</p>
+<p><strong>할 수 있게 되는 조건 (아직 안 됨):</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>조건</th>
+<th>상태</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>4090 재학습 B(이전 행동 관측 + 오른팔 SysID3-DR), C(B + 그리퍼 DR
+넓힘), s42·s43</td>
+<td>12-09 4090 학습 중</td>
+</tr>
+<tr class="even">
+<td>5070 sim 평가(실측 그리퍼 조건, 지연 sweep)로 하나 고르기 → export,
+로더 확인</td>
+<td>학습 뒤</td>
+</tr>
+<tr class="odd">
+<td>큐브 노드가 고른 정책의 관측(이전 행동 37D)을 받는지 확인</td>
+<td>export 뒤</td>
+</tr>
+</tbody>
+</table>
+<p><strong>조건이 되면 이 절에 넣을 것:</strong></p>
+<ul>
+<li>큐브는 Franka Hand + UMI 팁이다. 박스(판 EE) 절들과 다른 날 하거나,
+EE를 바꾸면 Desk EE 설정을 손 질량으로 다시 맞춘다.</li>
+<li>12-08 큐브 세션 절차(팔로 자리 잡기, <code>cube_pose_check</code>
+비전 보정)를 이 문서 형식으로 옮겨 쓴다.</li>
+</ul>
+<hr />
+<h1 id="상세">상세</h1>
+<h2 id="문제-생길-때">문제 생길 때</h2>
+<table>
+<thead>
+<tr class="header">
+<th>증상</th>
+<th>조치</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>/left_service_server</code>,
+<code>/right_service_server</code>가 없음</td>
+<td>source 순서가 틀렸거나 jh_ws <code>franka_hardware</code>가 떴다. 새
+터미널에서 jh_ws → jw_ws 순으로 source하고
+<code>ros2 pkg prefix franka_hardware</code>가 jw_ws인지 본다</td>
+</tr>
+<tr class="even">
+<td>스크립트
+<code>ERROR: ... not available ...; controller left active, K unchanged</code></td>
+<td>위와 같다. 컨트롤러는 건드리지 않았다</td>
+</tr>
+<tr class="odd">
+<td>스크립트 <code>FAILED</code>, 한 팔 <code>success=False</code></td>
+<td>그 팔에서 libfranka가 거부했다. 컨트롤러는 다시 켜졌다. 같은 명령을
+한 번 더, 또 실패하면 멈추고 T1 로그에서
+<code>Command exception thrown during parameter setting</code>을
+찾는다</td>
+</tr>
+<tr class="even">
+<td><code>output_filter must be off, post&lt;W&gt; or comb&lt;T1&gt;_&lt;T2&gt;...</code>로
+goal이 거부됨</td>
+<td>값이 틀렸거나 <code>off</code>가 bool로 들어간 것이다.
+<code>"'off'"</code>(따옴표 두 겹)로 다시 넣는다</td>
+</tr>
+<tr class="odd">
+<td>T1 시작 로그의 <code>output_filter</code>·<code>mean delay</code>가
+넣은 값과 다름</td>
+<td>T2에서 정지(<code>stop_probe</code>), 필터를 다시 넣고
+<code>param get</code>으로 확인한 뒤 그 시험을 처음부터</td>
+</tr>
+<tr class="even">
+<td>필터를 켠 뒤 시작이나 끝에서 튐</td>
+<td>T1 로그와 bag을 남기고 <code>off</code>로 되돌린다</td>
+</tr>
+<tr class="odd">
+<td>멈출 때 <code>position brake timeout</code></td>
+<td>필터가 있으면 멈춤 판정이 필터 지연(≤ 50 ms)만큼 늦다. 계속 나면 T1
+로그를 남긴다</td>
+</tr>
+<tr class="even">
+<td><code>joint position control restarted after recovery (#N) ...</code>
+→ <code>restart hold done after 200 cycles ...</code></td>
+<td>정상 복구다. 시각과 팔을 기록 표에 적고 그 시험만 다시</td>
+</tr>
+<tr class="odd">
+<td><code>restart hold timed out after 2000 cycles; command - q_d still ...</code></td>
+<td>컨트롤러가 q_d로 다시 잡지 못했다. 그 뒤 reflex가 반복되면 바로 T1
+Ctrl+C</td>
+</tr>
+<tr class="even">
+<td><code>acceleration_discontinuity</code>가 10~40 ms 간격으로
+끝없이</td>
+<td>바로 T1 Ctrl+C. T1
+로그(<code>~/.ros/log/ros2_control_node_*.log</code>)를 남기고 위치
+모드는 그만</td>
+</tr>
+<tr class="odd">
+<td>한 팔만 reflex로 멈춤</td>
+<td>듀얼은 한 팔이 멈추면 goal 전체가 끝난다. 시각과 팔을 적고 T1을 다시
+띄워 1-1 ②~④ → 해당 시험부터</td>
+</tr>
+<tr class="even">
+<td>(3절) sysid 노드가 시작하지 않고
+<code>return_to_start_between_trials</code> 관련 오류</td>
+<td><code>ros2 run</code> 명령에서
+<code>-p return_to_start_between_trials:=true</code>가 빠졌다. 블록을
+통째로 다시 붙여 넣는다</td>
+</tr>
+<tr class="odd">
+<td>(3절)
+<code>cannot run the full +/-... SysID trajectory inside its ... safe band</code></td>
+<td>자세가 다르다. 그 시험의 move_to_joint를 다시 보내고 팔이 멈춘 뒤
+시작한다. 3-5(<code>gu_L</code>)에서 계속 나면 그 시험만 뺀다</td>
+</tr>
+<tr class="even">
+<td>(3절) 노드가 둘 떠서 PolicyControl goal이 거부됨</td>
+<td>앞 시험의 T4를 Ctrl+C했는지 본다. sysid 노드와 probe는 같은 action을
+쓴다</td>
+</tr>
+<tr class="odd">
+<td>(2절) <code>timeout</code> bag이 20초 뒤에도 끝나지 않음</td>
+<td>T3에서 Ctrl+C. bag은 그대로 쓴다</td>
+</tr>
+<tr class="even">
+<td>(4절) <code>Loaded</code> 줄의 run 이름이 표와 다름</td>
+<td>다른 모델을 띄웠다. T1 Ctrl+C 후 4-2에서 맞는 블록을 다시 붙여
+넣는다</td>
+</tr>
+<tr class="odd">
+<td>(4절) 정책 시작 뒤 판이 박스를 못 쥐고 미끄러져 박스가 넘어감</td>
+<td>정지하고 박스를 받친다. 실패로 적고 다음 회차로 간다(회차를 반복하지
+않는다)</td>
+</tr>
+<tr class="even">
+<td>(4절) T1 launch에서
+<code>ImportError: cannot import name 'timing_summary'</code></td>
+<td>두 파일 중 노드만 바뀌었다. 4-0 "새 노드 코드"의
+<code>git checkout origin/sysid-plate-model -- …</code> 줄로 두 파일을
+같이 받거나, 4-0 되돌리기로 둘 다 11-23으로 돌린다</td>
+</tr>
+<tr class="odd">
+<td>(4절) 정지 뒤 <code>Timing [ms]</code> 줄이 안 나옴</td>
+<td>새 노드를 안 받았거나 T1이 받기 전에 뜬 것이다. 정책은 그대로 써도
+된다. 기록 표에 적는다</td>
+</tr>
+</tbody>
+</table>
+<p>reflex 종류 보기:</p>
+<div class="sourceCode" id="cb111"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb111-1"><a href="#cb111-1" aria-hidden="true" tabindex="-1"></a><span class="fu">find</span> ~/.ros/log <span class="at">-maxdepth</span> 1 <span class="at">-name</span> <span class="st">&quot;ros2_control_node_*.log&quot;</span> <span class="at">-newermt</span> <span class="st">&quot;</span><span class="va">$(</span><span class="fu">date</span> +%F<span class="va">)</span><span class="st"> 00:00&quot;</span> <span class="at">-exec</span> grep <span class="at">-Hn</span> <span class="st">&quot;reflex&quot;</span> {} +</span></code></pre></div>
+<h2 id="변경">변경</h2>
+<ul>
+<li>261209 (5): 4-0 새 노드 코드를 rsync에서 git으로 바꿨다(5070
+커밋·push → 로봇 PC <code>git pull --ff-only</code>, 막히면 두 파일만
+<code>git checkout origin/... --</code>). rsync는 모델(npz)·bag·로그에만
+쓴다.</li>
+<li>261209 (4): 2-1에 수평계가 없으면 건너뛴다는 줄을 넣었다. 4절을 두
+날로 나눴다. 4A(오늘)
+<code>realdrop</code>·<code>sysid3</code>·<code>sysid3dr</code>, 4B(다음
+세션) <code>realdrop</code>·<code>gendr</code>·<code>sysid3gendr</code>.
+같은 폭 DR 쌍은 같은 날 하고, <code>realdrop</code>은 두 날 모두 넣어 날
+차이를 본다. 4-0 모델 받기·확인, 4-2 launch, 4-4 bag, 4-6 기록 표, 4-7
+분석을 날별로 고쳤다. 한눈에 보기에 "1을 먼저 해도 되는 조건"을
+더했다.</li>
+<li>261209 (3): 4절에 새 정책 노드 파일 두 개(추론 시간 기록) 받기를
+4-0에 넣었다. 새 열 <code>actor_ms</code>,
+<code>joint_stamp_age_ms</code>,
+<code>q_to_command_ms</code>(trace.csv)와 세션 끝
+<code>Timing [ms]</code> 줄, <code>metadata.json</code>의
+<code>timing_summary_ms</code>. 4-3 ⑤, 4-6 기록 표(첫 회차 Timing 열),
+4-7 집계 명령, 문제 생길 때 두 줄을 더했다.</li>
+<li>261209 (2): 요약 문서의 실로봇 빈칸을 모두 이 문서로 모았다.
+2절(받침 기울기 수평계 + 정지 자세 4개
+<code>tau_ext_hat_filtered</code>), 3절(파지 직전 j2 마찰: G 재현, G′ =
+G에서 j2 −0.12 rad의 짧은·긴 왕복, H 짧은·긴 왕복), 4절(토크 정책 4종
+비교: 두 블록 번갈아, 정책당 10회, 선택 SysID3-DR, 모델은 5070에서
+rsync), 5·6절(위치 정책, 큐브)은 조건만. GenDR s43·SysID3-DR s43 npz를
+export했다(SysID3-GenDR은 학습 뒤).</li>
+<li>261209: 문서를 만들었다. 1절 위치 모드 post50 계단(K 300/100, 같은
+날 <code>off</code> 기준, 오른팔 필수·왼팔 선택). 분석은 lab
+<code>scripts/tools/fr3_response/plot_cmd_to_q_delay.py</code>의
+<code>--step_day</code>·<code>--off_step_label</code>·<code>--post50_step_label</code>(12-09
+추가). 토크 4종·위치 정책·큐브·base 수평은 준비되면 절로 더한다.</li>
+</ul>
+</main>
+</body>
+</html>
