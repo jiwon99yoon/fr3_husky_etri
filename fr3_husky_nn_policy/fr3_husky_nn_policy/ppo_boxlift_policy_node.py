@@ -72,6 +72,7 @@ from .boxlift_core import (
     goal_xy_from_settings,
     check_start_conditions,
     build_observation,
+    inflight_target,
     load_boxlift_policy,
     make_goal,
     normalize_quat,
@@ -126,6 +127,9 @@ class PPOBoxLiftPolicyNode(Node):
         self.declare_parameter("start_pose", "manifest")
         self.declare_parameter("hover_joint_margin_rad", 0.02)
         self.declare_parameter("shadow_mode", True)
+        # Controller interface this launch runs (effort | position). Must match the checkpoint's
+        # manifest action.command_interface; the first controller feedback is checked against it too.
+        self.declare_parameter("command_interface", "effort")
         self.declare_parameter("log_root", "")
         self.declare_parameter("log_task_name", "dual_fr3_boxlift")
         # per-session summary CSV (final box vs goal); "" = <repo>/experi_result
@@ -138,6 +142,19 @@ class PPOBoxLiftPolicyNode(Node):
         self.actor, self.manifest = load_boxlift_policy(
             model_path, self.box_size, float(self.get_parameter("box_size_tolerance_m").value)
         )
+        self.command_interface = str(self.get_parameter("command_interface").value).strip().lower()
+        if self.command_interface not in ("effort", "position"):
+            raise ValueError(f"command_interface must be effort or position, got {self.command_interface!r}")
+        if self.manifest.command_interface is None:
+            self.get_logger().warning(
+                "the checkpoint manifest has no command_interface (exported before 12-09); "
+                f"trusting command_interface:={self.command_interface}"
+            )
+        elif self.manifest.command_interface != self.command_interface:
+            raise ValueError(
+                f"checkpoint trained for command_interface {self.manifest.command_interface!r} but this launch "
+                f"uses {self.command_interface!r}; relaunch with command_interface:={self.manifest.command_interface}"
+            )
         # fail at startup if z or the x/y offset is outside training; later changes are checked in _on_set_parameters
         goal_z, goal_xy_offset, goal_reference = self._goal_settings()
         check_goal_settings(goal_z, goal_xy_offset, self.manifest, goal_reference)
@@ -168,6 +185,9 @@ class PPOBoxLiftPolicyNode(Node):
         self.start_table_row: Optional[int] = None
         self.start_pose_used = ""
         self.previous_action = np.zeros(14, dtype=np.float64)
+        # -InFlightRep: absolute target sent at the previous tick (None before the first one of a session)
+        self.last_target: Optional[np.ndarray] = None
+        self.controller_mode_checked = False
         self.step_index = 0
         self.sequence = 0
         self.session_start_ns = 0
@@ -234,8 +254,16 @@ class PPOBoxLiftPolicyNode(Node):
             + ("" if self.manifest.hover_joint_position is None else " + hover")
             + f", using start_pose {self.get_parameter('start_pose').value}"
             + f", goal z {goal_z:.3f} m, goal xy {goal_reference} + {goal_xy_offset.tolist()} m ({trained_xy}), "
-            f"mode {'SHADOW' if self.shadow_mode else 'COMMAND'}"
+            f"mode {'SHADOW' if self.shadow_mode else 'COMMAND'}, "
+            f"interface {self.command_interface}, actions obs {self.manifest.actions_obs}"
         )
+        if self.manifest.position_mode is not None:
+            pm = self.manifest.position_mode
+            self.get_logger().info(
+                f"Position-mode checkpoint: set the robot to Franka joint K j1-j7 {pm.get('franka_joint_stiffness')} "
+                f"(both arms) and policy_position_tracker.output_filter {pm.get('output_filter')!r} "
+                f"(trained plant {pm.get('plant')})"
+            )
 
     # ------------------------------------------------------------------ goal settings
     def _goal_settings(self) -> tuple[float, np.ndarray, str]:
@@ -388,6 +416,8 @@ class PPOBoxLiftPolicyNode(Node):
             self._box_marker("goal", self.goal[:3], self.goal[3:7], (0.1, 0.9, 0.2, 0.35))
         )
         self.previous_action.fill(0.0)
+        self.last_target = None
+        self.controller_mode_checked = False
         self.step_index = 0
         self.horizon_warned = False
         self.final_box_pose = None
@@ -444,6 +474,16 @@ class PPOBoxLiftPolicyNode(Node):
         feedback = feedback_msg.feedback
         self.feedback_max_joint_error = float(feedback.max_joint_error)
         self.feedback_command_age = float(feedback.command_age_s)
+        status = str(feedback.status)
+        if not self.controller_mode_checked and status.startswith("tracking"):
+            # the controller says which path it runs once the first command arrived
+            self.controller_mode_checked = True
+            if self.logger_ is not None:
+                self.logger_.metadata["controller_status"] = status
+            is_position = "position" in status
+            if is_position != (self.command_interface == "position") or "physics-step" in status:
+                self._fault(f"controller reports '{status}' but this checkpoint needs "
+                            f"command_interface {self.command_interface}")
 
     def _result_callback(self, future) -> None:
         wrapped = future.result()
@@ -563,7 +603,7 @@ class PPOBoxLiftPolicyNode(Node):
                 "goal_z_m", "goal_xy_offset_m", "goal_xy_reference", "joint_state_timeout_s", "box_pose_timeout_s", "command_timeout_s", "max_duration_s",
                 "max_policy_target_delta_rad", "ready_tolerance_rad", "start_position_margin_m",
                 "start_yaw_margin_rad", "rest_z_tolerance_m", "pregrasp_joint_margin_rad", "start_pose",
-                "hover_joint_margin_rad", "shadow_mode",
+                "hover_joint_margin_rad", "shadow_mode", "command_interface",
             )
         }
         try:
@@ -579,6 +619,8 @@ class PPOBoxLiftPolicyNode(Node):
                     "box_start_quat_base_raw": self.box_quat_b,
                     "box_start_yaw": float(yaw_from_quat(canonicalize_box_quat(self.box_quat_b))),
                     "start_mode": self.manifest.start_mode,
+                    "actions_obs": self.manifest.actions_obs,
+                    "command_interface": self.command_interface,
                     "start_pose": self.start_pose_used,
                     "start_table_row": self.start_table_row,
                     # copy: the logger rewrites metadata at finalize, after joint_position was updated in place
@@ -683,9 +725,14 @@ class PPOBoxLiftPolicyNode(Node):
         now_ns = self._now_ns()
         q = self.joint_position.copy()
         try:
+            if self.manifest.inflight_obs:
+                # target the controller is still tracking - q now (training resets the target to q: 0 at the start)
+                actions_slot = inflight_target(q if self.last_target is None else self.last_target, q)
+            else:
+                actions_slot = self.previous_action
             observation = build_observation(
                 q, self.joint_velocity, self.box_position_b, self.box_quat_b,
-                self.goal, self.previous_action, self.manifest.default_position,
+                self.goal, actions_slot, self.manifest.default_position,
             )
             actor_start_ns = time.monotonic_ns()
             action = np.asarray(self.actor(observation), dtype=np.float64)
@@ -716,6 +763,7 @@ class PPOBoxLiftPolicyNode(Node):
         # q in -> q_target out: from receipt of the oldest joint sample used to the publish (shadow: computed)
         q_to_command_ms = (self._now_ns() - int(self.joint_update_ns.min())) * 1e-6
         self.previous_action = action
+        self.last_target = target.copy()
 
         tick_period_ms = (tick_ns - self.last_tick_ns) * 1e-6 if self.last_tick_ns else float("nan")
         joint_stamp_age_ms = (now_ns - self.joint_stamp_ns) * 1e-6 if self.joint_stamp_ns else float("nan")
