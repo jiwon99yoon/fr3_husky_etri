@@ -56,3 +56,13 @@ def test_append_session_result_never_misaligns_columns(tmp_path):
         assert [r["session"] for r in csv.DictReader(handle)] == ["a", "b"]
     with other.open() as handle:
         assert [(r["session"], r["start_pose"]) for r in csv.DictReader(handle)] == [("c", "hover"), ("d", "hover")]
+
+
+def test_timing_summary_ignores_nan_and_empty():
+    from fr3_husky_nn_policy.boxlift_logger import timing_summary
+
+    s = timing_summary({"actor_ms": [0.1, 0.2, 0.3, float("nan")], "joint_stamp_age_ms": [float("nan")], "x_ms": []})
+    assert set(s) == {"actor_ms"}
+    assert s["actor_ms"]["n"] == 3
+    assert s["actor_ms"]["p50"] == 0.2
+    assert s["actor_ms"]["max"] == 0.3

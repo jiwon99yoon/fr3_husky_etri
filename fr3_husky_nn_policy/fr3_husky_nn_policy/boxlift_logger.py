@@ -37,6 +37,9 @@ TIMING_FIELDS = (
     "box_pose_age_ms",      # time since the box pose was received by this node
     "box_stamp_age_ms",     # now - box pose header stamp (includes vision processing latency)
     "inference_ms",         # observation build + actor + action processing
+    "actor_ms",             # actor forward pass only (part of inference_ms)
+    "joint_stamp_age_ms",   # tick time - header stamp of the latest /joint_states (robot sample -> this tick)
+    "q_to_command_ms",      # command published (shadow: computed) - receipt of the oldest joint sample used
     "max_abs_delta_rad",    # max |q_target - q| sent this tick (<= action clip by construction)
     "feedback_max_joint_error_rad",  # latest controller feedback (NaN before the first one)
     "feedback_command_age_s",
@@ -48,6 +51,23 @@ FIELDNAMES = (
     *(f"q_target_{i}" for i in range(ACTION_DIM)),
     *(f"box_quat_raw_{axis}" for axis in "xyzw"),  # base-frame quaternion before canonicalization
 )
+
+
+def timing_summary(samples: Mapping[str, Any]) -> dict:
+    """Per-key n, mean, p50, p99 and max of per-step timings [ms] (NaN ignored; keys without samples are left out)."""
+    out = {}
+    for name, values in samples.items():
+        v = np.asarray(values, dtype=np.float64)
+        v = v[np.isfinite(v)]
+        if v.size:
+            out[name] = {
+                "n": int(v.size),
+                "mean": round(float(v.mean()), 3),
+                "p50": round(float(np.percentile(v, 50)), 3),
+                "p99": round(float(np.percentile(v, 99)), 3),
+                "max": round(float(v.max()), 3),
+            }
+    return out
 
 
 def append_session_result(path: Path, row: Mapping[str, Any]) -> Path:

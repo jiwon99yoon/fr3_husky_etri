@@ -79,7 +79,7 @@ from .boxlift_core import (
     transform_pose,
     yaw_from_quat,
 )
-from .boxlift_logger import BoxLiftRunLogger, append_session_result
+from .boxlift_logger import BoxLiftRunLogger, append_session_result, timing_summary
 from .observation import DUAL_ARM_JOINT_NAMES
 
 # RunPolicyControl fields that the Isaac-style direct-PD path (isaac_relative_control=True) ignores.
@@ -88,6 +88,9 @@ _LEGACY_MAX_ACTUATOR_STEP_RAD = 0.001
 _LEGACY_JOINT_VELOCITY_SCALE = 0.10
 _LEGACY_JOINT_ACCELERATION_SCALE = 0.20
 _LEGACY_RELATIVE_TARGET_REFRESH_HZ = 1000.0
+
+# Per-step timings [ms] summarised at the end of each session (log line + metadata.json "timing_summary_ms").
+TIMING_SUMMARY_FIELDS = ("inference_ms", "actor_ms", "q_to_command_ms", "joint_stamp_age_ms", "tick_period_ms")
 
 
 class PPOBoxLiftPolicyNode(Node):
@@ -177,6 +180,8 @@ class PPOBoxLiftPolicyNode(Node):
         self.end_reason = ""
         self.logger_: Optional[BoxLiftRunLogger] = None
         self.last_status_log_ns = 0
+        self.joint_stamp_ns = 0  # header stamp of the latest /joint_states (robot-side sample time)
+        self.timing_samples: dict[str, list[float]] = {name: [] for name in TIMING_SUMMARY_FIELDS}
 
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self, spin_thread=False)
@@ -290,6 +295,9 @@ class PPOBoxLiftPolicyNode(Node):
 
     def _joint_state_callback(self, msg: JointState) -> None:
         now = self._now_ns()
+        stamp_ns = int(msg.header.stamp.sec) * 1_000_000_000 + int(msg.header.stamp.nanosec)
+        if stamp_ns > 0:
+            self.joint_stamp_ns = stamp_ns
         index = {name: i for i, name in enumerate(msg.name)}
         for out, name in enumerate(DUAL_ARM_JOINT_NAMES):
             i = index.get(name)
@@ -389,6 +397,7 @@ class PPOBoxLiftPolicyNode(Node):
         self.end_reason = ""
         self.session_start_ns = time.monotonic_ns()
         self.last_tick_ns = 0
+        self.timing_samples = {name: [] for name in TIMING_SUMMARY_FIELDS}
         self._open_log()
 
         row = "" if self.start_table_row is None else f", pre-grasp table row {self.start_table_row}"
@@ -481,8 +490,17 @@ class PPOBoxLiftPolicyNode(Node):
                         *pose, self.goal, self.logger_.metadata.get("box_start_quat_base_raw"))
                 else:  # ended before the trained episode length
                     self._record_result_safely(reason, *pose)
+            summary = timing_summary(self.timing_samples)
+            self.logger_.metadata["timing_summary_ms"] = summary
             run_dir = self.logger_.finalize(reason)
             self.get_logger().info(f"Session ended ({reason}); {self.logger_.row_count} steps logged to {run_dir}")
+            if summary:
+                self.get_logger().info(
+                    "Timing [ms] p50 / p99 / max over {} steps: ".format(
+                        max(s["n"] for s in summary.values()))
+                    + ", ".join(f"{name.removesuffix('_ms')} {s['p50']:.2f} / {s['p99']:.2f} / {s['max']:.2f}"
+                                for name, s in summary.items())
+                )
             self.logger_ = None
         self.final_box_pose = None
 
@@ -669,7 +687,9 @@ class PPOBoxLiftPolicyNode(Node):
                 q, self.joint_velocity, self.box_position_b, self.box_quat_b,
                 self.goal, self.previous_action, self.manifest.default_position,
             )
+            actor_start_ns = time.monotonic_ns()
             action = np.asarray(self.actor(observation), dtype=np.float64)
+            actor_ms = (time.monotonic_ns() - actor_start_ns) * 1e-6
             target, delta = process_action(action, q, self.manifest)
         except (ValueError, FloatingPointError) as error:
             self._fault(f"inference failed: {error}")
@@ -693,7 +713,16 @@ class PPOBoxLiftPolicyNode(Node):
             command.relative_position_offsets = False
             command.gripper_action = 0.0
             self.command_publisher.publish(command)
+        # q in -> q_target out: from receipt of the oldest joint sample used to the publish (shadow: computed)
+        q_to_command_ms = (self._now_ns() - int(self.joint_update_ns.min())) * 1e-6
         self.previous_action = action
+
+        tick_period_ms = (tick_ns - self.last_tick_ns) * 1e-6 if self.last_tick_ns else float("nan")
+        joint_stamp_age_ms = (now_ns - self.joint_stamp_ns) * 1e-6 if self.joint_stamp_ns else float("nan")
+        for name, value in (("inference_ms", inference_ms), ("actor_ms", actor_ms),
+                            ("q_to_command_ms", q_to_command_ms), ("joint_stamp_age_ms", joint_stamp_age_ms),
+                            ("tick_period_ms", tick_period_ms)):
+            self.timing_samples[name].append(value)
 
         if self.logger_ is not None:
             try:
@@ -702,11 +731,14 @@ class PPOBoxLiftPolicyNode(Node):
                         "elapsed_s": (tick_ns - self.session_start_ns) * 1e-9,
                         "ros_time_ns": now_ns,
                         "step": self.step_index,
-                        "tick_period_ms": (tick_ns - self.last_tick_ns) * 1e-6 if self.last_tick_ns else float("nan"),
+                        "tick_period_ms": tick_period_ms,
                         "joint_state_age_ms": (now_ns - int(self.joint_update_ns.min())) * 1e-6,
                         "box_pose_age_ms": (now_ns - self.box_update_ns) * 1e-6,
                         "box_stamp_age_ms": (now_ns - self.box_stamp_ns) * 1e-6 if self.box_stamp_ns else float("nan"),
                         "inference_ms": inference_ms,
+                        "actor_ms": actor_ms,
+                        "joint_stamp_age_ms": joint_stamp_age_ms,
+                        "q_to_command_ms": q_to_command_ms,
                         "max_abs_delta_rad": max_delta,
                         "feedback_max_joint_error_rad": self.feedback_max_joint_error,
                         "feedback_command_age_s": self.feedback_command_age,
