@@ -218,8 +218,8 @@
 <code>realdrop</code>·<code>gendr</code>·<code>sysid3gendr</code></td>
 <td>토크</td>
 <td>날마다 약 2시간</td>
-<td><strong>4A 준비됨</strong>(export 끝). 4B는 <code>gendr</code> sim
-평가와 <code>sysid3gendr</code> 학습(12-09 밤)·평가·export 뒤</td>
+<td>4A 12-09 끝. <strong>4B는 <a
+href="experi_261210.md">experi_261210.md</a> 4절로 옮김</strong></td>
 <td>나. "실로봇 Zero-Shot 전이 검증", 표 5, 3-5</td>
 </tr>
 <tr class="odd">
@@ -227,8 +227,8 @@
 <td>위치 모드 정책 ③-Rep s43 / ②-Rep s45 + <code>post50</code></td>
 <td>위치</td>
 <td></td>
-<td><strong>아직 못 함.</strong> 박스 정책 노드에 남은 명령 관측
-없음</td>
+<td><strong><a href="experi_261210.md">experi_261210.md</a> 2절로
+옮김</strong> (노드 e_k 12-10 빌드)</td>
 <td>나. 위치 모드 "실로봇 검증", 4-7</td>
 </tr>
 <tr class="even">
@@ -236,7 +236,8 @@
 <td>큐브 (팔 식별 + 그리퍼 DR 확대 재학습)</td>
 <td>토크</td>
 <td></td>
-<td><strong>아직 못 함.</strong> 4090 B/C 학습 중</td>
+<td><strong><a href="experi_261210.md">experi_261210.md</a> 5절로
+옮김</strong> (C s43·A s43 export 12-10)</td>
 <td>나. 그리퍼 "실로봇 검증", 4-8</td>
 </tr>
 </tbody>
@@ -2567,6 +2568,9 @@ Ctrl+C</td>
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb111-1"><a href="#cb111-1" aria-hidden="true" tabindex="-1"></a><span class="fu">find</span> ~/.ros/log <span class="at">-maxdepth</span> 1 <span class="at">-name</span> <span class="st">&quot;ros2_control_node_*.log&quot;</span> <span class="at">-newermt</span> <span class="st">&quot;</span><span class="va">$(</span><span class="fu">date</span> +%F<span class="va">)</span><span class="st"> 00:00&quot;</span> <span class="at">-exec</span> grep <span class="at">-Hn</span> <span class="st">&quot;reflex&quot;</span> {} +</span></code></pre></div>
 <h2 id="변경">변경</h2>
 <ul>
+<li>261210: 4B, 5절(위치 모드 정책), 6절(큐브)은 <a
+href="experi_261210.md">experi_261210.md</a>로 옮겼다. 이 문서의
+4B·5·6절은 기록으로 남긴다.</li>
 <li>261209 (5): 4-0 새 노드 코드를 rsync에서 git으로 바꿨다(5070
 커밋·push → 로봇 PC <code>git pull --ff-only</code>, 막히면 두 파일만
 <code>git checkout origin/... --</code>). rsync는 모델(npz)·bag·로그에만
