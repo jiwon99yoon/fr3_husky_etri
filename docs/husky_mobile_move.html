@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Husky 이동 (HuskyMove action + cmd_vel)</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+  <style>
+  :root {
+    --bg: #f3f5f6; --surface: #ffffff; --surface-2: #eaeef1;
+    --ink: #14191d; --ink-2: #4a535b; --ink-3: #78818a;
+    --line: #dde2e6; --line-2: #c3cbd2; --accent: #2a78d6;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+      --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+    --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.7 var(--font-body); word-break: keep-all; overflow-wrap: break-word;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 16px 80px; }
+  h1 { font-size: 1.75rem; line-height: 1.3; margin: 0 0 0.6em; font-weight: 700; }
+  h2 {
+    font-size: 1.3rem; margin: 2.2em 0 0.6em; padding-top: 1em; border-top: 1px solid var(--line-2); font-weight: 600;
+  }
+  h3 { font-size: 1.1rem; margin: 1.6em 0 0.4em; font-weight: 600; }
+  p, ul, ol { margin: 0.6em 0; }
+  li { margin: 0.2em 0; }
+  strong { font-weight: 600; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+  a { color: var(--accent); }
+  code {
+    font-family: var(--font-mono); font-size: 0.86em; background: var(--surface-2);
+    padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere;
+  }
+  img { max-width: 100%; height: auto; }
+  pre { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  /* 표: 좁은 화면에서는 표만 가로로 스크롤 */
+  table {
+    display: block; width: fit-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1em 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font-size: 0.93em;
+  }
+  th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--surface-2); font-weight: 600; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td { font-variant-numeric: tabular-nums; }
+  td:first-child { min-width: 5.5em; }
+  /* 수식 */
+  .katex { font-size: 1.08em; }
+  span.math.display {
+    display: block; margin: 0.9em 0; padding: 12px 16px; background: var(--surface);
+    border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px;
+    overflow-x: auto; overflow-y: hidden;
+  }
+  span.math.display .katex-display { margin: 0; }
+  .src-note { color: var(--ink-3); font-size: 0.85em; margin-bottom: 2em; }
+  </style>
+  <!--[if lt IE 9]>
+    <script src="//cdnjs.cloudflare.com/ajax/libs/html5shiv/3.7.3/html5shiv-printshiv.min.js"></script>
+  <![endif]-->
+</head>
+<body>
+<main>
+<p class="src-note">원본: husky_mobile_move.md (이 html은 scripts/tools/md_to_html.sh로 만든 것)</p>
+<h1 id="husky-이동-huskymove-action--cmd_vel">Husky 이동 (HuskyMove
+action + cmd_vel)</h1>
+<p>양팔 FR3를 현재 자세로 잡은 채 Husky 차체만 속도 명령으로 움직이는
+방법이다. 실제 로봇과 MuJoCo가 같은 절차를 쓰고, T1의
+<code>use_mujoco</code>만 다르다.</p>
+<p>모든 터미널은 먼저 아래 순서로 source한다. 순서가 바뀌면 jh_ws의 예전
+fr3_husky 패키지가 실행된다.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ~/jh_ws/ros2_ws/install/setup.bash <span class="kw">&amp;&amp;</span> <span class="bu">source</span> ~/jw_ws/install/setup.bash</span></code></pre></div>
+<h2 id="1-실행-순서">1. 실행 순서</h2>
+<h3 id="t1-컨트롤러">T1: 컨트롤러</h3>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 실제 로봇</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_controller fr3_husky_action_controller.launch.py robot_side:=dual use_mujoco:=false</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co"># MuJoCo</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_controller fr3_husky_action_controller.launch.py robot_side:=dual use_mujoco:=true</span></code></pre></div>
+<ul>
+<li><code>use_estop: true</code>(실제 설정 기본값)라서
+<code>/joy</code>를 publish하는 노드가 없으면 컨트롤러가 활성화되지
+않는다.</li>
+<li>조이스틱 버튼 5를 누르고 있는 동안 바퀴 명령이 0으로
+강제된다(e-stop). 손을 떼면 풀린다.</li>
+</ul>
+<h3 id="t2-huskymove-action-시작">T2: HuskyMove action 시작</h3>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /fr3_husky_husky_move fr3_husky_msgs/action/MobileMove <span class="st">&quot;{}&quot;</span></span></code></pre></div>
+<ul>
+<li>팔은 시작 순간의 관절값(<code>q_hold_</code>)으로 고정된다. 토크
+모드에서는 관절 PD 토크에서 중력을 뺀 값을 보낸다(중력 보상은 Franka
+쪽이 한다).</li>
+<li>취소할 때까지 끝나지 않는다. T2에서 Ctrl+C를 누르면 취소되고 halt로
+넘어간다.</li>
+</ul>
+<h3 id="t3-속도-명령">T3: 속도 명령</h3>
+<p>HuskyMove는 아래 세 토픽(<code>geometry_msgs/msg/Twist</code>)을 모두
+같은 콜백으로 받는다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>토픽</th>
+<th>주로 보내는 쪽</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>/cmd_vel</code></td>
+<td><code>ros2 topic pub</code> 수동 명령</td>
+</tr>
+<tr class="even">
+<td><code>/joy_teleop/cmd_vel</code></td>
+<td>Husky 조이스틱 teleop</td>
+</tr>
+<tr class="odd">
+<td><code>/fr3_husky/cmd_vel</code></td>
+<td>키보드 스크립트</td>
+</tr>
+</tbody>
+</table>
+<p><strong>① 키보드</strong></p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> ~/jw_ws/src/fr3_husky/fr3_husky_controller/scripts/keyborad_husky_cmd.py</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th>키</th>
+<th>명령</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>w / s</td>
+<td>직진 +0.5 / −0.5 m/s</td>
+</tr>
+<tr class="even">
+<td>a / d</td>
+<td>회전 +1.0 / −1.0 rad/s (좌 / 우)</td>
+</tr>
+<tr class="odd">
+<td>esc</td>
+<td>종료</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>50 Hz로 계속 publish하고, 키를 떼면 0이 나가서 바로 멈춘다.</li>
+<li>pynput 전역 입력이라 다른 창에서 누르는 키도 명령으로 들어간다.</li>
+<li>시작 메시지의 "a/d -&gt; vy, q/e -&gt; w"는 틀린 안내다. 실제로
+a/d가 회전이고 q/e는 동작하지 않는다.</li>
+<li>CMake에 설치되지 않은 스크립트라 <code>ros2 run</code>이 아니라
+<code>python3</code>로 실행한다.</li>
+</ul>
+<p><strong>② 정해진 거리만큼 (토픽)</strong></p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 0.2 m/s 2 s → 약 40 cm 앞으로, 이어서 0을 10번 보내 정지</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic pub <span class="at">-r</span> 10 <span class="at">--times</span> 20 /cmd_vel geometry_msgs/msg/Twist <span class="st">&quot;{linear: {x: 0.2}}&quot;</span> <span class="kw">&amp;&amp;</span> <span class="dt">\</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic pub <span class="at">-r</span> 10 <span class="at">--times</span> 10 /cmd_vel geometry_msgs/msg/Twist <span class="st">&quot;{}&quot;</span></span></code></pre></div>
+<ul>
+<li>정지는 0을 여러 번 보낸다(이유는 2절 필터). <code>--once</code>로
+0을 한 번만 보내면 속도의 2/3가 남은 채 계속 간다.</li>
+</ul>
+<h2 id="2-명령이-바퀴까지-가는-경로">2. 명령이 바퀴까지 가는 경로</h2>
+<ol type="1">
+<li><strong>토픽 콜백 필터</strong>
+(<code>husky_move_action_server.cpp</code>,
+<code>subCMDVelCallback</code>)
+<ul>
+<li><code>cmd = lowPassFilter(msg, cmd, ts=0.001, tau=0.002)</code> →
+메시지 1개마다 새 값 1/3, 이전 값 2/3.</li>
+<li>메시지가 들어올 때만 갱신되고 시간 초과(timeout)가 없다. 마지막
+명령이 그대로 유지된다.</li>
+</ul></li>
+<li><strong>가속 / 속도 제한</strong>
+(<code>dyros_robot_controller</code>,
+<code>Mobile::RobotController::VelocityCommand</code>, 1 kHz)
+<ul>
+<li>축별 가속 제한 → 직진 속도 크기 제한 → 회전 속도 제한.</li>
+</ul></li>
+<li><strong>differential IK</strong>: <code>(v, ω)</code> → 좌우 바퀴
+각속도. <code>wheel = (v ∓ ω·B/2) / r</code>,
+<code>B = wheel_separation × wheel_separation_multiplier</code>,
+<code>r = wheel_radius × wheel_radius_multiplier</code>.</li>
+</ol>
+<h2 id="3-설정값">3. 설정값</h2>
+<p><code>fr3_husky_controller/config/fr3_husky_ros_controllers.yaml</code>의
+<code>dual_fr3_husky_action_controller</code>.
+<code>use_mujoco:=true</code>이면
+<code>fr3_husky_ros_controllers_mujoco.yaml</code>이 바퀴 값만
+덮어쓴다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>항목</th>
+<th>실제 로봇</th>
+<th>MuJoCo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>linear.x.max_velocity</code></td>
+<td>1.0 m/s</td>
+<td>같음</td>
+</tr>
+<tr class="even">
+<td><code>linear.x.max_acceleration</code></td>
+<td>1.0 m/s²</td>
+<td>같음</td>
+</tr>
+<tr class="odd">
+<td><code>angular.z.max_velocity</code></td>
+<td>1.0 rad/s</td>
+<td>같음</td>
+</tr>
+<tr class="even">
+<td><code>angular.z.max_acceleration</code></td>
+<td>1.0 rad/s²</td>
+<td>같음</td>
+</tr>
+<tr class="odd">
+<td>jerk 제한</td>
+<td>0 (코드에서 주석 처리, 미사용)</td>
+<td>같음</td>
+</tr>
+<tr class="even">
+<td><code>wheel_separation</code></td>
+<td>0.55 m</td>
+<td>0.512 m</td>
+</tr>
+<tr class="odd">
+<td><code>wheel_separation_multiplier</code></td>
+<td>1.90339</td>
+<td><strong>5.7</strong></td>
+</tr>
+<tr class="even">
+<td><code>wheel_radius</code> × multiplier</td>
+<td>0.1651 × 0.9455</td>
+<td>0.1651 × 1.0</td>
+</tr>
+<tr class="odd">
+<td><code>wheel_encoder_multiplier</code></td>
+<td>0.5271</td>
+<td>1.0</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>multiplier는 skid-steer 보정이다. 4륜이 회전할 때 바퀴가 옆으로
+미끄러져야 해서 실제 회전이 계산보다 느리고, 바퀴 간격을 넓게 잡아 바퀴
+속도 차이를 키운다.</li>
+<li>MuJoCo 바퀴 actuator는 <code>velocity</code> 타입, ctrlrange ±10
+rad/s(약 1.65 m/s)다. 배율 5.7에서 ω 1.0 rad/s와 v 0.5 m/s를 같이 주면
+바깥 바퀴가 11.9 rad/s로 잘린다(키보드 w+a 동시 입력).</li>
+</ul>
+<h2 id="4-mujoco-확인-결과-2026-12-11">4. MuJoCo 확인 결과
+(2026-12-11)</h2>
+<h3 id="중력">중력</h3>
+<ul>
+<li><code>dual_fr3_husky.xml.xacro</code>에 <code>gravity_z</code>
+인자를 추가했다(기본 −9.81).
+<ul>
+<li>이전에는 Isaac Reach sim2sim에 맞추려고 월드 중력을 0으로
+두었다(4177082).</li>
+<li>Isaac은 월드 중력이 있고 로봇 asset만
+<code>disable_gravity</code>다.</li>
+<li>MuJoCo FR3 body는 <code>gravcomp="1"</code>이라 중력을 켜도 팔은
+중력 없이 동작하고, Husky와 물체에만 중력이 걸린다.</li>
+</ul></li>
+<li>중력 0에서는 바퀴가 바닥을 누르지 못해 팔 반작용만으로 뒷바퀴가
+들리고 차체가 떠올랐다.</li>
+<li>Reach sim2sim을 재현할 때는 <code>gravity_z:=0</code>을 쓴다. 지금은
+launch 인자가 없어서 launch의 <code>xacro_args</code>에 직접 넣어야
+한다.</li>
+</ul>
+<h3 id="회전-배율-측정">회전 배율 측정</h3>
+<p>scratchpad 스크립트로 측정했다. 팔은 home에서 PD로 고정하고 0.5 rad/s
+회전 명령을 5 s 주어, 뒤쪽 2.5 s의 평균 yaw rate를 쟀다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>multiplier</th>
+<th>중력 −9.81</th>
+<th>중력 0</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1.0</td>
+<td>0.053 rad/s (11 %)</td>
+<td>0.032 (6 %)</td>
+</tr>
+<tr class="even">
+<td>1.90339 (실제 값)</td>
+<td>0.092 (18 %)</td>
+<td>0.061 (12 %)</td>
+</tr>
+<tr class="odd">
+<td>5.7 (현재 MuJoCo)</td>
+<td>0.427 (85 %)</td>
+<td>0.146 (29 %)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>직진 0.5 m/s 명령: 중력 −9.81에서 0.500 m/s, 중력 0에서 0.078
+m/s.</li>
+<li>5.7은 2026-05 (4856b7c)에 들어갔다. 중력 0은 2026-09에 들어갔으므로,
+5.7은 중력이 있는 조건에서 맞춘 값이다. 근거는 커밋에 남아 있지
+않다.</li>
+<li>회전 비율이 명령 크기에 대해 선형이 아니다(1.9 → 18 %, 5.7 → 85 %).
+정지 마찰이 미끄러짐을 막는 구간이 있어서다. 배율 하나로는 모든 ω에서
+맞지 않는다.</li>
+</ul>
+<h2 id="5-남은-일">5. 남은 일</h2>
+<ul>
+<li><strong>sysid</strong>: 실제 Husky에서 직진 / 제자리 회전 / 곡선
+명령을 주고 실제 속도를 측정해, MuJoCo multiplier(또는 바퀴 마찰)를
+맞춘다.
+<ul>
+<li>실제 속도는 외부 측정(카메라, 바닥 표시)으로 잰다. 휠 odom은 같은
+multiplier로 계산되어 검증에 쓸 수 없다.</li>
+<li>실제 로봇의 1.90339, 0.9455, 0.5271이 언제 어떻게 정해졌는지도
+확인한다.</li>
+</ul></li>
+<li><code>gravity_z</code>를 launch 인자로 노출할지 결정한다(5070 Reach
+sim2sim 재현용).</li>
+<li>1 kHz 루프에서 cmd_vel 필터가 메시지 단위로 동작하는 문제. 정지 명령
+1개로 멈추지 않고 timeout도 없다. 코드는 바꾸지 않았다.</li>
+</ul>
+</main>
+</body>
+</html>

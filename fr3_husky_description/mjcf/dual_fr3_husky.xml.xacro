@@ -59,6 +59,12 @@
 
     <xacro:arg name="control_mode" default="effort" />
 
+    <!-- gravity_z: world gravity. FR3 bodies are gravcomp="1", so the arms stay gravity-free
+         (like Isaac's per-robot disable_gravity) while the Husky base, wheels and free objects
+         get gravity. Set gravity_z:=0 to reproduce the old zero-gravity Reach sim2sim scene,
+         where the base has no wheel load and the rear wheels can lift off. -->
+    <xacro:arg name="gravity_z" default="-9.81"/>
+
     <xacro:property name="ee2cam_left_tf"
                     value="${xacro.load_yaml('$(find fr3_husky_description)/config/TF_ee2cam_left.yaml')}" />
     <xacro:property name="ee2cam_right_tf"
@@ -122,7 +128,7 @@
     <compiler angle="radian" autolimits="true" />
 
     <!-- ── Option ── -->
-    <option timestep="0.001" integrator="implicitfast" gravity="0 0 0" />
+    <option timestep="0.001" integrator="implicitfast" gravity="0 0 $(arg gravity_z)" />
 
     <!-- ── Visual ── -->
     <visual>
