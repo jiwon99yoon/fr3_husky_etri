@@ -13,6 +13,10 @@ Conventions (Isaac Lab 3.0, as trained):
 
 Policy artifact: an NPZ written by ``dual_fr3_lab/scripts/tools/export_boxlift_actor.py``
 that holds the actor weights and a ``manifest_json`` describing the training run.
+
+The 14-value ``actions`` observation slot is the previous tanh action (``last_action``) or, for ``-InFlightRep``
+runs (``inflight_target_rel``), the joint target sent at the previous step minus the joint positions now
+(:func:`inflight_target`). Both are 56-D, so the node reads :attr:`BoxLiftManifest.actions_obs` to fill it.
 """
 
 from __future__ import annotations
@@ -47,6 +51,11 @@ OBS_TERMS = (
 OBS_DIM = sum(size for _, _, size in OBS_TERMS)
 ACTION_DIM = len(DUAL_ARM_JOINT_NAMES)
 OBS_SLICES = {}
+# -InFlightRep runs (12-03): the actions slot holds the command still in flight (target sent last step - q now)
+ACTIONS_OBS_LAST_ACTION = "last_action"
+ACTIONS_OBS_INFLIGHT = "inflight_target_rel"
+ACTIONS_OBS_FUNCS = (ACTIONS_OBS_LAST_ACTION, ACTIONS_OBS_INFLIGHT)
+COMMAND_INTERFACES = ("effort", "position")
 _offset = 0
 for _name, _func, _size in OBS_TERMS:
     OBS_SLICES[_name] = slice(_offset, _offset + _size)
@@ -228,6 +237,20 @@ class BoxLiftManifest:
     # x/y there independently of the box (UniformPoseCommand), so the trained offset depends on the box start and
     # make_goal checks the final goal x/y instead of the offset. None = offset-range manifest.
     goal_xy_range: np.ndarray | None = None
+    # manifest action.command_interface (exports from 12-09): "effort" or "position". None = older export that did
+    # not record it (all of those except the 11-18 position-mode RealDrop npz are effort).
+    command_interface: str | None = None
+    # manifest position_mode (position runs): tracker output filter and the Franka joint stiffness K (j1-j7) trained
+    position_mode: dict | None = None
+
+    @property
+    def actions_obs(self) -> str:
+        """Function of the ``actions`` observation slot: ``last_action`` or ``inflight_target_rel``."""
+        return dict(self.observation_terms).get("actions", ACTIONS_OBS_LAST_ACTION)
+
+    @property
+    def inflight_obs(self) -> bool:
+        return self.actions_obs == ACTIONS_OBS_INFLIGHT
 
     @classmethod
     def from_dict(cls, raw: dict, arrays: Mapping[str, np.ndarray] | None = None) -> "BoxLiftManifest":
@@ -269,6 +292,8 @@ class BoxLiftManifest:
                 root_height=float(raw["robot"]["root_height_m"]),
                 checkpoint_sha256=str(raw["provenance"]["checkpoint_sha256"]),
                 observation_terms=tuple((str(n), str(f)) for n, f in raw["observation"]["terms"]),
+                command_interface=None if action.get("command_interface") is None else str(action["command_interface"]),
+                position_mode=None if raw.get("position_mode") is None else dict(raw["position_mode"]),
                 **start,
             )
         except (KeyError, TypeError) as error:
@@ -281,6 +306,11 @@ class BoxLiftManifest:
             raise ValueError("manifest box size must be three positive lengths")
         if np.any(np.asarray(goal["quat_xyzw"], dtype=np.float64) != GOAL_QUAT_XYZW):
             raise ValueError("manifest goal quaternion must be the identity (0, 0, 0, 1)")
+        if manifest.command_interface is not None and manifest.command_interface not in COMMAND_INTERFACES:
+            raise ValueError(f"manifest command_interface must be one of {COMMAND_INTERFACES}, "
+                             f"got {manifest.command_interface!r}")
+        if manifest.command_interface == "position" and manifest.position_mode is None:
+            raise ValueError("position-mode manifest has no position_mode block (output filter, Franka K)")
         return manifest
 
     def box_size_bounds(self) -> np.ndarray:
@@ -344,8 +374,11 @@ def validate_manifest(manifest: BoxLiftManifest, physical_box_size: Sequence[flo
     """Raise ``ValueError`` listing every way this run does not match the deployed setup."""
     problems = []
     expected_terms = tuple((name, func) for name, func, _ in OBS_TERMS)
-    if manifest.observation_terms != expected_terms:
-        problems.append(f"observation terms {manifest.observation_terms} != {expected_terms}")
+    accepted = [expected_terms] + [tuple((n, slot if n == "actions" else f) for n, f in expected_terms)
+                                   for slot in ACTIONS_OBS_FUNCS if slot != ACTIONS_OBS_LAST_ACTION]
+    if manifest.observation_terms not in accepted:
+        problems.append(f"observation terms {manifest.observation_terms} != {expected_terms} "
+                        f"(actions slot may be one of {ACTIONS_OBS_FUNCS})")
     if manifest.joint_names != tuple(DUAL_ARM_JOINT_NAMES):
         problems.append(f"joint order {manifest.joint_names} != {tuple(DUAL_ARM_JOINT_NAMES)}")
     if manifest.reference_mode != "policy_step":
@@ -482,6 +515,8 @@ def build_observation(joint_position, joint_velocity, box_position_b, box_quat_b
 
     The box quaternion is canonicalized here (180-degree yaw choice, ``w >= 0``), so callers can
     pass the detector output as is once it is expressed at the box center in the base frame.
+    ``previous_action`` fills the ``actions`` slot: the previous action, or ``inflight_target(...)`` when
+    ``manifest.inflight_obs`` (``-InFlightRep`` runs).
     """
     parts = {
         "joint_position": (joint_position, (ACTION_DIM,)),
@@ -512,6 +547,18 @@ def build_observation(joint_position, joint_velocity, box_position_b, box_quat_b
     ).astype(np.float32)
     assert observation.shape == (OBS_DIM,)
     return observation
+
+
+def inflight_target(last_target, joint_position) -> np.ndarray:
+    """``actions`` slot of ``-InFlightRep`` runs (sim ``inflight_target_rel``): the absolute joint target sent at the
+    previous policy step (the one the controller is still tracking) minus the joint positions now, in action order.
+    Before the first command of a session pass the current joint positions as ``last_target`` (training resets the
+    target to q, so the slot starts at 0)."""
+    last_target = np.asarray(last_target, dtype=np.float64)
+    joint_position = np.asarray(joint_position, dtype=np.float64)
+    if last_target.shape != (ACTION_DIM,) or joint_position.shape != (ACTION_DIM,):
+        raise ValueError("last_target and joint_position must have 14 values")
+    return last_target - joint_position
 
 
 def process_action(action, joint_position, manifest: BoxLiftManifest) -> tuple[np.ndarray, np.ndarray]:

@@ -17,6 +17,7 @@ from fr3_husky_nn_policy.boxlift_core import (
     box_goal_error,
     check_goal_settings,
     check_start_conditions,
+    inflight_target,
     load_boxlift_policy,
     make_goal,
     pose_in_base,
@@ -279,6 +280,59 @@ def test_manifest_rejects_reordered_observation():
     raw["observation"]["terms"][0], raw["observation"]["terms"][1] = raw["observation"]["terms"][1], raw["observation"]["terms"][0]
     with pytest.raises(ValueError, match="observation terms"):
         validate_manifest(BoxLiftManifest.from_dict(raw), NEW_BOX)
+
+
+def inflight_manifest_dict(command_interface="position", position_mode=True):
+    raw = manifest_dict()
+    raw["observation"]["terms"] = [[n, "inflight_target_rel" if n == "actions" else f] for n, f, _ in OBS_TERMS]
+    if command_interface is not None:
+        raw["action"]["command_interface"] = command_interface
+    if position_mode:
+        raw["position_mode"] = {"plant": "measured", "output_filter": "post50",
+                                "franka_joint_stiffness": [300.0] * 4 + [100.0] * 3}
+    return raw
+
+
+def test_manifest_accepts_inflight_actions_slot():
+    manifest = BoxLiftManifest.from_dict(inflight_manifest_dict())
+    validate_manifest(manifest, NEW_BOX)
+    assert manifest.inflight_obs and manifest.actions_obs == "inflight_target_rel"
+    assert manifest.command_interface == "position"
+    assert manifest.position_mode["output_filter"] == "post50"
+
+
+def test_manifest_default_slot_is_last_action(manifest):
+    assert manifest.actions_obs == "last_action" and not manifest.inflight_obs
+    assert manifest.command_interface is None and manifest.position_mode is None
+
+
+def test_manifest_rejects_unknown_actions_slot():
+    raw = manifest_dict()
+    raw["observation"]["terms"] = [[n, "something_else" if n == "actions" else f] for n, f, _ in OBS_TERMS]
+    with pytest.raises(ValueError, match="observation terms"):
+        validate_manifest(BoxLiftManifest.from_dict(raw), NEW_BOX)
+
+
+def test_manifest_rejects_bad_command_interface():
+    with pytest.raises(ValueError, match="command_interface"):
+        BoxLiftManifest.from_dict(inflight_manifest_dict(command_interface="velocity"))
+    with pytest.raises(ValueError, match="position_mode"):
+        BoxLiftManifest.from_dict(inflight_manifest_dict(position_mode=False))
+
+
+def test_inflight_target_is_last_target_minus_q(manifest):
+    q = np.asarray(DEFAULT_POSE)
+    assert np.all(inflight_target(q, q) == 0.0)  # session start: target = q
+    target, _ = process_action(np.full(14, 0.5), q, manifest)
+    q_next = q + 0.02
+    slot = inflight_target(target, q_next)
+    np.testing.assert_allclose(slot, target - q_next)
+    np.testing.assert_allclose(slot, 0.05 - 0.02)
+    obs = build_observation(q_next, np.zeros(14), [0.5, 0.0, -0.265], GOAL_QUAT_XYZW, [0.5, 0.0, 0.2, 0, 0, 0, 1],
+                            slot, manifest.default_position)
+    np.testing.assert_allclose(obs[OBS_SLICES["actions"]], slot, atol=1e-6)
+    with pytest.raises(ValueError, match="14 values"):
+        inflight_target(np.zeros(13), q)
 
 
 def test_manifest_rejects_wxyz_goal_quaternion():

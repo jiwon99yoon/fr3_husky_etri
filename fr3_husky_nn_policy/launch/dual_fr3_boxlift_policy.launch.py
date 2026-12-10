@@ -151,6 +151,8 @@ def _launch_setup(context, *args, **kwargs):
             {
                 "model_path": LaunchConfiguration("model_path"),
                 "shadow_mode": ParameterValue(LaunchConfiguration("shadow_mode"), value_type=bool),
+                # the node refuses a checkpoint trained for the other interface
+                "command_interface": LaunchConfiguration("command_interface"),
                 "goal_z_m": ParameterValue(LaunchConfiguration("goal_z_m"), value_type=float),
                 "goal_xy_offset_m": ParameterValue(LaunchConfiguration("goal_xy_offset_m"), value_type=list[float]),
                 "goal_xy_reference": LaunchConfiguration("goal_xy_reference"),
