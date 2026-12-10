@@ -1,0 +1,9 @@
+mode,delay_s,cycle,a_cmd,b_cmd,a_status,a_success,a_result_s,b_accepted,b_status,b_success,b_error,b_accept_s,b_result_s,a_result_after_b_send_s,cancel_ack_s,cancel_code,width_at_a_send_mm,width_at_b_send_mm,b_onset_s,b_start_minus_a_result_s,width_end_mm,a_kept_moving_mm,verdict
+cancel,0.3,0,grasp,open,canceled,False,2.014191514,True,aborted,False,libfranka gripper: Command aborted!,0.042897563,1.2988464020000001,1.706995488,0.043359596,0,76.563,76.565,nan,nan,48.724999999999994,27.839999999999996,B refused
+cancel,0.3,1,grasp,open,canceled,False,1.93436369,True,aborted,False,libfranka gripper: Command aborted!,0.000942904,1.128169773,1.62695772,0.001085712,0,76.559,76.559,1.310654516,-0.316303204,48.446999999999996,34.446000000000005,A cut short
+cancel,0.3,2,grasp,open,canceled,False,2.84806435,True,succeeded,True,,0.021742096000000002,3.82764104,2.545241346,0.022216304000000003,0,76.559,76.559,2.50821813,-0.037023216000000136,76.509,34.448,A cut short
+cancel,0.9,0,grasp,open,,,nan,True,,,,0.023921828000000003,nan,nan,0.024132097,0,76.561,76.561,1.399231974,nan,48.311,34.45400000000001,B waited for A's result
+cancel,0.9,1,grasp,open,,,nan,,,,,nan,nan,nan,nan,before accept,48.311,48.311,nan,nan,nan,nan,B no motion
+cancel,0.9,2,grasp,open,,,nan,,,,,nan,nan,nan,nan,before accept,48.311,48.311,nan,nan,nan,nan,B no motion
+cancel,1.6,0,grasp,open,,,nan,,,,,nan,nan,nan,nan,before accept,48.311,48.311,nan,nan,nan,nan,B no motion
+cancel,1.6,1,grasp,open,,,nan,,,,,nan,nan,nan,nan,before accept,48.311,48.311,nan,nan,nan,nan,B no motion

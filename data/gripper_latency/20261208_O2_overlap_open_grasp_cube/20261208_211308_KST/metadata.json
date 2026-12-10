@@ -1,0 +1,45 @@
+{
+  "started_at": "2026-12-08T21:13:08.084007+09:00",
+  "args": {
+    "side": "right",
+    "cycles": 3,
+    "speeds": [
+      0.1
+    ],
+    "grasp_width": 0.0,
+    "epsilon": 0.08,
+    "force": 30.0,
+    "open_width": 0.08,
+    "move_close": false,
+    "move_close_width": 0.01,
+    "idle_open": false,
+    "settle": 1.0,
+    "timeout": 6.0,
+    "motion_threshold": 0.001,
+    "out": "/home/husky-rcu/jw_ws/src/fr3_husky/data/gripper_latency/20261208_O2_overlap_open_grasp_cube",
+    "yes": false,
+    "analyze": null,
+    "mode": "overlap",
+    "delays": [
+      0.3,
+      0.7,
+      1.0,
+      1.4
+    ],
+    "pair": "open-grasp",
+    "cancel_then": "now",
+    "duration": 60.0,
+    "queue": "latest",
+    "hold_short": [
+      0.05,
+      0.4
+    ],
+    "hold_long": [
+      0.4,
+      3.0
+    ],
+    "short_prob": 0.5,
+    "seed": 0
+  },
+  "gripper_ns": "/right_franka_gripper"
+}

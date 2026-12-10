@@ -1,0 +1,45 @@
+{
+  "started_at": "2026-12-08T21:18:34.727184+09:00",
+  "args": {
+    "side": "right",
+    "cycles": 10,
+    "speeds": [
+      0.1
+    ],
+    "grasp_width": 0.0,
+    "epsilon": 0.08,
+    "force": 30.0,
+    "open_width": 0.08,
+    "move_close": false,
+    "move_close_width": 0.01,
+    "idle_open": false,
+    "settle": 1.0,
+    "timeout": 6.0,
+    "motion_threshold": 0.001,
+    "out": "/home/husky-rcu/jw_ws/src/fr3_husky/data/gripper_latency/20261208_R2_random_preempt_cube",
+    "yes": false,
+    "analyze": null,
+    "mode": "random",
+    "delays": [
+      0.3,
+      0.9,
+      1.6,
+      2.3
+    ],
+    "pair": "grasp-open",
+    "cancel_then": "now",
+    "duration": 60.0,
+    "queue": "preempt",
+    "hold_short": [
+      0.05,
+      0.4
+    ],
+    "hold_long": [
+      0.4,
+      3.0
+    ],
+    "short_prob": 0.5,
+    "seed": 2
+  },
+  "gripper_ns": "/right_franka_gripper"
+}
