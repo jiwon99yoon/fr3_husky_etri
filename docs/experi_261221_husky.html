@@ -226,7 +226,7 @@ odom으로</td>
 <tbody>
 <tr class="odd">
 <td>T1</td>
-<td>컨트롤러 launch (FR3 두 대 + Husky + 조이스틱 + EKF)</td>
+<td>컨트롤러 launch (FR3 두 대 + Husky + joy_node + EKF)</td>
 </tr>
 <tr class="even">
 <td>T2</td>
@@ -246,21 +246,63 @@ odom으로</td>
 </table>
 <p><strong>안전 (읽고 시작)</strong></p>
 <ul>
-<li>조이스틱 <strong>RB(버튼 5)를 누르고 있는 동안 바퀴 명령이
-0</strong>이 된다(컨트롤러 e-stop). 스크립트도 RB를 보면 회차를 멈추고
-0을 1 s 보낸다.
+<li><strong>조이스틱은 없어도 된다.</strong> 컨트롤러는
+<code>/joy</code>를 내는 노드(launch 안의 joy_node)가 있는지만 보고,
+joy_node는 F710이 없어도 뜬다. 조이스틱이 없으면 RB 정지만 없다. 이
+문서에서 <strong>(조이스틱 없으면 실행 X)</strong> 표시가 붙은 줄은
+조이스틱 없이 진행할 때 건너뛰고, (조이스틱 없으면 해당 없음)는 읽기만
+한다. 멈추는 방법:</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>방법</th>
+<th>누가·어디서</th>
+<th>얼마나 빨리</th>
+<th>주의</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>T3 Ctrl+C</strong> (기본)</td>
+<td>회차를 돌리는 사람</td>
+<td>스크립트가 0을 1 s 보냄 → 필터·가속 제한을 거쳐 0.3 m/s에서 약 0.5
+s, 5–8 cm 더 감. 0.05 m/s면 1 cm 안</td>
+<td>여러 번 눌러도 0은 끝까지 간다</td>
+</tr>
+<tr class="even">
+<td><strong>T2 Ctrl+C</strong> (HuskyMove 취소, 급정지)</td>
+<td>두 번째 사람이 T2 앞에</td>
+<td>바퀴 명령이 바로 0 → MCU가 감속(<code>max_accel</code> 5 m/s²), 1–2
+cm 안</td>
+<td>움직이는 중에 취소했으면 <strong>T1도 Ctrl+C로 끄고 다시
+띄운다</strong>. 컨트롤러의 가속 제한 상태가 취소 순간 속도로 남아, 다음
+HuskyMove 시작 첫 0.3 s에 최대 약 5 cm 튈 수 있다</td>
+</tr>
+<tr class="odd">
+<td>Husky 차체 비상정지 버튼</td>
+<td>로봇 옆 사람</td>
+<td>모터 전원 차단</td>
+<td>0-3에서 위치·동작을 확인해 둔다. 누른 뒤에는 T2·T1 다시 시작</td>
+</tr>
+<tr class="even">
+<td>조이스틱 RB <strong>(조이스틱 없으면 실행 X)</strong></td>
+<td>조이스틱 쥔 사람</td>
+<td>누르는 동안 바퀴 명령 0</td>
+<td><strong>스크립트가 <code>stopped (abort: e-stop button)</code>을
+찍을 때까지 누르고 있는다.</strong> HuskyMove는 마지막 명령을 계속 들고
+있어서(timeout 없음), 0이 다 가기 전에 떼면 다시 달린다</td>
+</tr>
+</tbody>
+</table>
 <ul>
-<li><strong>RB는 스크립트가
-<code>stopped (abort: e-stop button)</code>을 찍을 때까지 누르고
-있는다.</strong> HuskyMove는 마지막 명령을 계속 들고 있어서(timeout
-없음), 0이 다 가기 전에 떼면 다시 달린다.</li>
-</ul></li>
 <li>키보드 스크립트(<code>keyborad_husky_cmd.py</code>)는 쓰지 않는다.
 w가 0.5 m/s 고정이라 오늘 상한(0.3 m/s)을 넘는다. 조이스틱 LB(teleop
-enable)도 누르지 않는다. 같은 필터에 섞인다.</li>
+enable)도 누르지 않는다. 같은 필터에 섞인다(조이스틱 없으면 해당
+없음).</li>
 <li>스크립트는 |v| &gt; 0.30 m/s, 6 s 넘는 계단, 0.6 m 넘는 P 제어
-목표를 거절한다. 끝·Ctrl+C·에러·RB 어느 경우든 0을 20번(1 s) 보낸다.
-Ctrl+C를 여러 번 눌러도 0은 끝까지 간다.</li>
+목표를 거절한다. 끝·Ctrl+C·에러·RB(조이스틱 있을 때만) 어느 경우든 0을
+20번(1 s) 보낸다. Ctrl+C를 여러 번 눌러도 0은 끝까지 간다.</li>
 <li>바닥: Husky 앞 1.0 m, 뒤 0.7 m를 비운다. 로봇에 연결된 케이블(전원,
 랜, 비상정지)이 1 m 움직여도 당겨지지 않게 여유를 둔다.</li>
 </ul>
@@ -348,7 +390,8 @@ Ctrl+C를 여러 번 눌러도 0은 끝까지 간다.</li>
 <td>조이스틱 teleop, e-stop</td>
 <td><code>husky_control</code>(jh_ws) + 컨트롤러
 <code>estop_button_index</code> 5</td>
-<td>있음</td>
+<td>있음, 오늘은 선택 (F710이 있으면 RB 정지용, 조이스틱 없으면 실행
+X)</td>
 </tr>
 <tr class="odd">
 <td>키보드 teleop</td>
@@ -424,7 +467,7 @@ Hz)를 odom으로 8 s</td>
 Enter면 값 없이 진행한다.</li>
 <li>HuskyMove가 실행 중이 아니면 <code>step</code>·<code>pgoal</code>은
 시작하지 않는다(<code>--dry</code>만 예외). RB가 눌려 있어도 시작하지
-않는다.</li>
+않는다(조이스틱 없으면 해당 없음).</li>
 <li>bag 토픽: <code>/cmd_vel</code>, <code>/joy_teleop/cmd_vel</code>,
 <code>/fr3_husky/cmd_vel</code>, <code>/husky_sysid/dry_cmd_vel</code>,
 <code>/dual_fr3_husky/joint_states</code>, <code>/odom</code>,
@@ -484,8 +527,8 @@ wheel_separation_multiplier: 1.90339
 wheel_radius_multiplier: 0.9455 ...
 wheel_encoder_multiplier: 0.5271 ...
 publish_rate: 50.0
-use_estop: true
-estop_button_index: 5
+use_estop: true            # 조이스틱 없어도 이 값 그대로 (joy_node만 떠 있으면 통과)
+estop_button_index: 5      # RB, 조이스틱 없으면 쓰이지 않음
 linear.x.max_velocity: 1.0
 linear.x.max_acceleration: 1.0</code></pre>
 <ul>
@@ -503,8 +546,10 @@ MB × 32)</label></li>
 <ul class="task-list">
 <li><label><input type="checkbox" />Husky 전원, 배터리 표시 (기록 표에
 적는다), 차체 비상정지 버튼 풀림</label></li>
-<li><label><input type="checkbox" />조이스틱(F710) 켜짐, 수신기 꽂힘.
-<strong>RB를 쥘 사람</strong>이 따로 있다</label></li>
+<li><label><input type="checkbox" />정지 담당: T2 앞에 한 사람(Ctrl+C =
+HuskyMove 취소), 로봇 옆에서 차체 비상정지 버튼 위치 확인</label></li>
+<li><label><input type="checkbox" /><strong>(조이스틱 없으면 실행
+X)</strong> 조이스틱(F710)을 켜서 수신기를 꽂고 RB를 쥔다</label></li>
 <li><label><input type="checkbox" />FR3 두 대 Desk에서 FCI 켬, 브레이크
 풀림. 팔은 몸체 위로 접힌 자세, 그리퍼·EE에 물체 없음</label></li>
 <li><label><input type="checkbox" />EE 종류: Franka Hand가 두 팔에 다
@@ -543,7 +588,10 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="
 두 줄. Husky 드라이버의 <code>Port: /dev/ttyUSB0</code> 줄.</p>
 <ul>
 <li><code>use_estop=true but joystick is not connected on topic '/joy'</code>가
-나오면 조이스틱을 켜고(아무 버튼) T1을 다시 띄운다.</li>
+나오면 joy_node가 안 뜬 것이다(조이스틱 유무와 무관, 조이스틱 없어도
+확인). T1 로그에서 <code>joy_node</code> 에러를 사진으로 남기고 T1을
+다시 띄운다. 그래도 같으면 다른 터미널에서
+<code>ros2 run joy joy_node</code>를 띄운 뒤 T1을 다시 띄운다.</li>
 <li>컨트롤러가 활성화되지 않거나 FR3 연결 에러면 Desk에서 FCI·에러를
 풀고 다시 띄운다.</li>
 </ul>
@@ -555,13 +603,13 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="
   /dual_fr3_husky/joint_states     ~1000 Hz
   /odom                              ~50 Hz
   /odometry/filtered                 ~50 Hz
-  /joy                               &gt; 0 Hz
+  /joy                               &gt; 0 Hz (조이스틱이 없으면 0.0 Hz &lt;-- none, 괜찮다)
   /imu/data                         (수십–수백) Hz
   IMU topics: /imu/data [sensor_msgs/msg/Imu], /imu/data_zupt [...] ...
   wheels: all 4 present  velocity [rad/s]: +0.000 +0.000 +0.000 +0.000
   odom pose x ... y ... yaw ... deg, v +0.0000 m/s
   HuskyMove goal: no goal yet
-  e-stop button 5 held: False
+  e-stop button 5 held: False   (조이스틱 없으면 항상 False)
   /cmd_vel               publishers -  subscribers [컨트롤러 노드]
   /joy_teleop/cmd_vel    publishers [&#39;teleop_twist_joy_node&#39;]  subscribers [컨트롤러 노드]
   /fr3_husky/cmd_vel     publishers -  subscribers [컨트롤러 노드]</code></pre>
@@ -574,8 +622,8 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="
 것이다. 계속한다(지연은 엔코더로 잰다).</li>
 <li><code>/cmd_vel</code>의 publishers에 다른 노드가 있으면(키보드 등)
 그 노드를 끈다. <code>teleop_twist_joy_node</code>는
-<code>/joy_teleop/cmd_vel</code>에 있어도 된다(LB를 안 누르면 안
-보낸다).</li>
+<code>/joy_teleop/cmd_vel</code>에 있어도 된다(LB를 안 누르면 안 보낸다.
+조이스틱 없으면 보낼 일 없음).</li>
 <li><code>HuskyMove goal</code>이 <code>EXECUTING</code>이면 누가 이미
 HuskyMove를 켠 것이다. 2절 T2부터 하지 않고 그대로 쓴다.</li>
 </ul>
@@ -594,8 +642,8 @@ Count <code>140</code>, <code>/dual_fr3_husky/joint_states</code> Count
 수천(1 kHz면 약 9000), <code>/odom</code> 약 480, <code>/imu/data</code>
 0 아님.</p>
 <ul>
-<li>Husky가 움직이면 안 된다(<code>--dry</code>). 움직이면 RB를 누르고
-T1을 Ctrl+C로 끈 뒤 기록한다.</li>
+<li>Husky가 움직이면 안 된다(<code>--dry</code>). 움직이면 T1을 Ctrl+C로
+끄고 기록한다.</li>
 <li>bag 줄에 <code>bag recorder exited</code>가 나오면
 <code>cat ~/jw_ws/bags/husky_sysid_261221/dry1_*/bag_record.log</code>를
 사진으로 남기고, 3절은 bag 없이(명령 CSV만) 하지 말고 7절 수동 bag으로
@@ -617,7 +665,8 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href=
 <div class="sourceCode" id="cb12"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="va">$HS</span> check <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-E</span> <span class="st">&quot;HuskyMove|e-stop&quot;</span></span></code></pre></div>
 <p>→ <code>HuskyMove goal: EXECUTING</code>,
-<code>e-stop button 5 held: False</code>.</p>
+<code>e-stop button 5 held: False</code>(조이스틱 없으면 항상
+False).</p>
 <h3 id="2-2-방향줄자-확인-앞-005-한-번-뒤-005-한-번">2-2. 방향·줄자 확인
 (앞 0.05 한 번, 뒤 0.05 한 번)</h3>
 <p><strong>회차 진행 (2·3·4절 공통)</strong></p>
@@ -633,7 +682,9 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href=
 벗어난 거리(줄자 선에서 지시점까지, cm)를 눈으로 재서 적는다.</li>
 </ol>
 <ul>
-<li>위험하면 RB를 누르고 <code>stopped (abort: e-stop button)</code>이
+<li>위험하면 T3에서 Ctrl+C(기본). 더 급하면 T2 Ctrl+C(HuskyMove 취소) →
+T1도 다시 띄우고 2-1부터. <strong>(조이스틱 없으면 실행 X)</strong>
+조이스틱이 있으면 RB를 <code>stopped (abort: e-stop button)</code>이
 나올 때까지 누르고 있는다.</li>
 </ul>
 <div class="sourceCode" id="cb13"><pre
@@ -980,8 +1031,8 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb53-1"><a href=
 <hr />
 <h2 id="8-기록-표">8. 기록 표</h2>
 <p><strong>세션</strong>: 날짜 2026-12-21, 시작 시각 ______, 바닥
-______, Husky 배터리 ______, <code>load_gripper</code> ______, 사람(RB)
-______</p>
+______, Husky 배터리 ______, <code>load_gripper</code> ______, T2 정지
+담당 ______, 조이스틱 있음/없음 ______</p>
 <p><strong>0-2 로봇 PC 값</strong>: <code>wheel_diameter</code> ______,
 <code>max_accel</code> ______, <code>max_speed</code> ______,
 <code>io_rate</code> ______, <code>serial_port</code> ______,
@@ -989,7 +1040,8 @@ ______</p>
 <code>wheel_radius_multiplier</code> ______,
 <code>wheel_encoder_multiplier</code> ______</p>
 <p><strong>1-2 check</strong>: joint_states ______ Hz, odom ______ Hz,
-filtered ______ Hz, joy ______ Hz, IMU 토픽 ______ ______ Hz</p>
+filtered ______ Hz, joy ______ Hz(조이스틱 없으면 0), IMU 토픽 ______
+______ Hz</p>
 <p><strong>2-2</strong>: 방향 맞음 ______, 차체 앞 = 팔이 일하는 쪽
 ______, <code>f005_0</code> tape/odom ______, <code>b005_0</code>
 tape/odom ______</p>
@@ -1322,6 +1374,24 @@ tape/odom ______</p>
 <hr />
 <h2 id="9-세션-뒤-5070-결과는-분석-후-기입">9. 세션 뒤 (5070, 결과는
 분석 후 기입)</h2>
+<p>분석 (5070, ROS 없이 system <code>python3</code>로 됨). 6절 rsync가
+끝난 뒤:</p>
+<div class="sourceCode" id="cb54"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> ~/dual_fr3_lab/scripts/tools/mobile_base/husky_sysid_fit.py /home/dyros/bags/robot_261221/husky_sysid_261221 <span class="dt">\</span></span>
+<span id="cb54-2"><a href="#cb54-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--out</span> /home/dyros/etri_ws/src/fr3_husky_etri/data/robot_261221/husky_sysid/fit</span></code></pre></div>
+<p>→ 회차별 표, 속도·방향별 중앙값, sim 범위
+제안(<code>CARRY_BASE_DELAY_STEPS</code>·<code>LAG_TAU</code>·<code>LIN_SCALE</code>)을
+출력하고, <code>fit/</code>에 <code>fit_trials.csv</code>,
+<code>fit_summary.json</code>,
+<code>plots/&lt;회차&gt;.png</code>(명령·v_ref·바퀴·fit·IMU),
+<code>overview.png</code>를 만든다.</p>
+<ul>
+<li>검증(12-22, 가짜 Husky, 값을 아는 plant): 지연 60 ms·τ 100 ms·배율
+0.95·바퀴 단위 ×0.53·odom ×0.5를 넣으면 55–60 ms, 100 ms, 0.950,
+줄자/odom 2.000이 나온다.</li>
+<li>bag 하나만 열어 토픽·형식 확인:
+<code>python3 ~/dual_fr3_lab/scripts/tools/mobile_base/husky_sysid_fit.py --dump &lt;회차&gt;/bag</code></li>
+</ul>
 <table>
 <thead>
 <tr class="header">

@@ -19,16 +19,22 @@
 
 | 터미널 | 하는 일 |
 |---|---|
-| T1 | 컨트롤러 launch (FR3 두 대 + Husky + 조이스틱 + EKF) |
+| T1 | 컨트롤러 launch (FR3 두 대 + Husky + joy_node + EKF) |
 | T2 | HuskyMove action (시작·취소) |
 | T3 | `husky_sysid_cmd.py`: 확인, 시험 실행, 회차, 요약. **bag도 이 스크립트가 회차마다 자동으로 남긴다** |
 | T4 | 비상용: 정지 명령 한 줄을 미리 쳐 둔다(7절 수동 방법을 쓸 때만 필요) |
 
 **안전 (읽고 시작)**
-- 조이스틱 **RB(버튼 5)를 누르고 있는 동안 바퀴 명령이 0**이 된다(컨트롤러 e-stop). 스크립트도 RB를 보면 회차를 멈추고 0을 1 s 보낸다.
-  - **RB는 스크립트가 `stopped (abort: e-stop button)`을 찍을 때까지 누르고 있는다.** HuskyMove는 마지막 명령을 계속 들고 있어서(timeout 없음), 0이 다 가기 전에 떼면 다시 달린다.
-- 키보드 스크립트(`keyborad_husky_cmd.py`)는 쓰지 않는다. w가 0.5 m/s 고정이라 오늘 상한(0.3 m/s)을 넘는다. 조이스틱 LB(teleop enable)도 누르지 않는다. 같은 필터에 섞인다.
-- 스크립트는 |v| > 0.30 m/s, 6 s 넘는 계단, 0.6 m 넘는 P 제어 목표를 거절한다. 끝·Ctrl+C·에러·RB 어느 경우든 0을 20번(1 s) 보낸다. Ctrl+C를 여러 번 눌러도 0은 끝까지 간다.
+- **조이스틱은 없어도 된다.** 컨트롤러는 `/joy`를 내는 노드(launch 안의 joy_node)가 있는지만 보고, joy_node는 F710이 없어도 뜬다. 조이스틱이 없으면 RB 정지만 없다. 이 문서에서 **(조이스틱 없으면 실행 X)** 표시가 붙은 줄은 조이스틱 없이 진행할 때 건너뛰고, (조이스틱 없으면 해당 없음)는 읽기만 한다. 멈추는 방법:
+
+| 방법 | 누가·어디서 | 얼마나 빨리 | 주의 |
+|---|---|---|---|
+| **T3 Ctrl+C** (기본) | 회차를 돌리는 사람 | 스크립트가 0을 1 s 보냄 → 필터·가속 제한을 거쳐 0.3 m/s에서 약 0.5 s, 5–8 cm 더 감. 0.05 m/s면 1 cm 안 | 여러 번 눌러도 0은 끝까지 간다 |
+| **T2 Ctrl+C** (HuskyMove 취소, 급정지) | 두 번째 사람이 T2 앞에 | 바퀴 명령이 바로 0 → MCU가 감속(`max_accel` 5 m/s²), 1–2 cm 안 | 움직이는 중에 취소했으면 **T1도 Ctrl+C로 끄고 다시 띄운다**. 컨트롤러의 가속 제한 상태가 취소 순간 속도로 남아, 다음 HuskyMove 시작 첫 0.3 s에 최대 약 5 cm 튈 수 있다 |
+| Husky 차체 비상정지 버튼 | 로봇 옆 사람 | 모터 전원 차단 | 0-3에서 위치·동작을 확인해 둔다. 누른 뒤에는 T2·T1 다시 시작 |
+| 조이스틱 RB **(조이스틱 없으면 실행 X)** | 조이스틱 쥔 사람 | 누르는 동안 바퀴 명령 0 | **스크립트가 `stopped (abort: e-stop button)`을 찍을 때까지 누르고 있는다.** HuskyMove는 마지막 명령을 계속 들고 있어서(timeout 없음), 0이 다 가기 전에 떼면 다시 달린다 |
+- 키보드 스크립트(`keyborad_husky_cmd.py`)는 쓰지 않는다. w가 0.5 m/s 고정이라 오늘 상한(0.3 m/s)을 넘는다. 조이스틱 LB(teleop enable)도 누르지 않는다. 같은 필터에 섞인다(조이스틱 없으면 해당 없음).
+- 스크립트는 |v| > 0.30 m/s, 6 s 넘는 계단, 0.6 m 넘는 P 제어 목표를 거절한다. 끝·Ctrl+C·에러·RB(조이스틱 있을 때만) 어느 경우든 0을 20번(1 s) 보낸다. Ctrl+C를 여러 번 눌러도 0은 끝까지 간다.
 - 바닥: Husky 앞 1.0 m, 뒤 0.7 m를 비운다. 로봇에 연결된 케이블(전원, 랜, 비상정지)이 1 m 움직여도 당겨지지 않게 여유를 둔다.
 
 ## 명령이 바퀴까지 가는 길 (이 문서만 보고 판단할 수 있게)
@@ -51,7 +57,7 @@
 | | 위치 | 상태 |
 |---|---|---|
 | HuskyMove action 서버 (Twist → 바퀴, 팔 고정) | `fr3_husky_controller/src/servers/fr3_husky/husky_move_action_server.cpp` | 있음. 컨트롤러 launch에 들어 있다 |
-| 조이스틱 teleop, e-stop | `husky_control`(jh_ws) + 컨트롤러 `estop_button_index` 5 | 있음 |
+| 조이스틱 teleop, e-stop | `husky_control`(jh_ws) + 컨트롤러 `estop_button_index` 5 | 있음, 오늘은 선택 (F710이 있으면 RB 정지용, 조이스틱 없으면 실행 X) |
 | 키보드 teleop | `fr3_husky_controller/scripts/keyborad_husky_cmd.py` | 있음, 오늘은 안 씀(0.5 m/s) |
 | **SysID 명령 + 로깅** | `fr3_husky_controller/scripts/husky_sysid_cmd.py` (12-21 새로, 빌드 필요 없음) | 오늘 씀 |
 | 분석·fit | dual_fr3_lab (세션 뒤 5070) | 세션 뒤에 만든다 |
@@ -68,7 +74,7 @@
 | `summary` | 오늘 회차 전부: 예상 이동, odom 이동, 줄자 이동, 줄자/odom, 옆 벗어남, yaw | 없음 |
 
 - `step`·`pgoal`은 시작 전에 **줄자 출발 눈금(cm)**, 멈춘 뒤 **도착 눈금(cm)**을 묻는다. 값은 회차 `meta.json`과 `~/jw_ws/bags/husky_sysid_261221/tape.csv`에 쌓인다. 빈칸 Enter면 값 없이 진행한다.
-- HuskyMove가 실행 중이 아니면 `step`·`pgoal`은 시작하지 않는다(`--dry`만 예외). RB가 눌려 있어도 시작하지 않는다.
+- HuskyMove가 실행 중이 아니면 `step`·`pgoal`은 시작하지 않는다(`--dry`만 예외). RB가 눌려 있어도 시작하지 않는다(조이스틱 없으면 해당 없음).
 - bag 토픽: `/cmd_vel`, `/joy_teleop/cmd_vel`, `/fr3_husky/cmd_vel`, `/husky_sysid/dry_cmd_vel`, `/dual_fr3_husky/joint_states`, `/odom`, `/odometry/filtered`, `/imu/data`, `/imu/data_zupt`, `/joy`, HuskyMove action status, `/husky_sysid/event`(구간 표시), `/rosout`.
 
 ---
@@ -125,8 +131,8 @@ wheel_separation_multiplier: 1.90339
 wheel_radius_multiplier: 0.9455 ...
 wheel_encoder_multiplier: 0.5271 ...
 publish_rate: 50.0
-use_estop: true
-estop_button_index: 5
+use_estop: true            # 조이스틱 없어도 이 값 그대로 (joy_node만 떠 있으면 통과)
+estop_button_index: 5      # RB, 조이스틱 없으면 쓰이지 않음
 linear.x.max_velocity: 1.0
 linear.x.max_acceleration: 1.0
 ```
@@ -137,7 +143,8 @@ linear.x.max_acceleration: 1.0
 ### 0-3. 하드웨어·바닥
 
 - [ ] Husky 전원, 배터리 표시 (기록 표에 적는다), 차체 비상정지 버튼 풀림
-- [ ] 조이스틱(F710) 켜짐, 수신기 꽂힘. **RB를 쥘 사람**이 따로 있다
+- [ ] 정지 담당: T2 앞에 한 사람(Ctrl+C = HuskyMove 취소), 로봇 옆에서 차체 비상정지 버튼 위치 확인
+- [ ] **(조이스틱 없으면 실행 X)** 조이스틱(F710)을 켜서 수신기를 꽂고 RB를 쥔다
 - [ ] FR3 두 대 Desk에서 FCI 켬, 브레이크 풀림. 팔은 몸체 위로 접힌 자세, 그리퍼·EE에 물체 없음
 - [ ] EE 종류: Franka Hand가 두 팔에 다 있으면 `load_gripper:=true`, 판 EE 등 Hand가 없으면 `load_gripper:=false` (1-1에서 고른다)
 - [ ] 줄자: Husky 옆 바닥에 진행 방향으로 펴서 테이프로 고정. **눈금이 Husky 앞쪽으로 커지게** 놓는다(그래야 앞으로 간 회차가 +)
@@ -169,7 +176,7 @@ Hand가 없을 때(판 EE 등):
 ros2 launch fr3_husky_controller fr3_husky_action_controller.launch.py robot_side:=dual use_mujoco:=false load_gripper:=false launch_move_group:=false
 ```
 → 몇 초 안에 `Configured and activated joint_state_broadcaster`, `Configured and activated dual_fr3_husky_action_controller` 두 줄. Husky 드라이버의 `Port: /dev/ttyUSB0` 줄.
-- `use_estop=true but joystick is not connected on topic '/joy'`가 나오면 조이스틱을 켜고(아무 버튼) T1을 다시 띄운다.
+- `use_estop=true but joystick is not connected on topic '/joy'`가 나오면 joy_node가 안 뜬 것이다(조이스틱 유무와 무관, 조이스틱 없어도 확인). T1 로그에서 `joy_node` 에러를 사진으로 남기고 T1을 다시 띄운다. 그래도 같으면 다른 터미널에서 `ros2 run joy joy_node`를 띄운 뒤 T1을 다시 띄운다.
 - 컨트롤러가 활성화되지 않거나 FR3 연결 에러면 Desk에서 FCI·에러를 풀고 다시 띄운다.
 
 ### 1-2. T3: 확인
@@ -183,13 +190,13 @@ python3 $HS check
   /dual_fr3_husky/joint_states     ~1000 Hz
   /odom                              ~50 Hz
   /odometry/filtered                 ~50 Hz
-  /joy                               > 0 Hz
+  /joy                               > 0 Hz (조이스틱이 없으면 0.0 Hz <-- none, 괜찮다)
   /imu/data                         (수십–수백) Hz
   IMU topics: /imu/data [sensor_msgs/msg/Imu], /imu/data_zupt [...] ...
   wheels: all 4 present  velocity [rad/s]: +0.000 +0.000 +0.000 +0.000
   odom pose x ... y ... yaw ... deg, v +0.0000 m/s
   HuskyMove goal: no goal yet
-  e-stop button 5 held: False
+  e-stop button 5 held: False   (조이스틱 없으면 항상 False)
   /cmd_vel               publishers -  subscribers [컨트롤러 노드]
   /joy_teleop/cmd_vel    publishers ['teleop_twist_joy_node']  subscribers [컨트롤러 노드]
   /fr3_husky/cmd_vel     publishers -  subscribers [컨트롤러 노드]
@@ -197,7 +204,7 @@ python3 $HS check
 판정 (기록 표 "1-2"에 Hz 다섯 개와 IMU 토픽 이름을 적는다):
 - `wheels: MISSING` 또는 `/odom` 0 Hz → Husky 드라이버가 안 붙은 것. 3절을 하지 않고 T1 로그의 HuskyHardware 줄을 사진으로 남긴다.
 - `/imu/data`가 `<-- none`이면 IMU만 없는 것이다. 계속한다(지연은 엔코더로 잰다).
-- `/cmd_vel`의 publishers에 다른 노드가 있으면(키보드 등) 그 노드를 끈다. `teleop_twist_joy_node`는 `/joy_teleop/cmd_vel`에 있어도 된다(LB를 안 누르면 안 보낸다).
+- `/cmd_vel`의 publishers에 다른 노드가 있으면(키보드 등) 그 노드를 끈다. `teleop_twist_joy_node`는 `/joy_teleop/cmd_vel`에 있어도 된다(LB를 안 누르면 안 보낸다. 조이스틱 없으면 보낼 일 없음).
 - `HuskyMove goal`이 `EXECUTING`이면 누가 이미 HuskyMove를 켠 것이다. 2절 T2부터 하지 않고 그대로 쓴다.
 
 ### 1-3. T3: 시험 실행 (`--dry`, 아무것도 안 움직임)
@@ -208,7 +215,7 @@ ros2 bag info $(ls -d ~/jw_ws/bags/husky_sysid_261221/dry1_*/bag | tail -1) | gr
 ```
 → 첫 줄 `[DRY: nothing moves] step v +0.15 m/s for 3.0 s -> about +0.450 m (forward)`, 끝 `stopped (completed). odom: forward +0.0000 m ...; commanded +0.450 m`, `saved ... (cmd.csv, meta.json, bag/)`.
 → bag info: `Duration` 약 9–10 s, `/husky_sysid/dry_cmd_vel` Count `140`, `/dual_fr3_husky/joint_states` Count 수천(1 kHz면 약 9000), `/odom` 약 480, `/imu/data` 0 아님.
-- Husky가 움직이면 안 된다(`--dry`). 움직이면 RB를 누르고 T1을 Ctrl+C로 끈 뒤 기록한다.
+- Husky가 움직이면 안 된다(`--dry`). 움직이면 T1을 Ctrl+C로 끄고 기록한다.
 - bag 줄에 `bag recorder exited`가 나오면 `cat ~/jw_ws/bags/husky_sysid_261221/dry1_*/bag_record.log`를 사진으로 남기고, 3절은 bag 없이(명령 CSV만) 하지 말고 7절 수동 bag으로 한다.
 
 ---
@@ -227,7 +234,7 @@ T3:
 ```bash
 python3 $HS check | grep -E "HuskyMove|e-stop"
 ```
-→ `HuskyMove goal: EXECUTING`, `e-stop button 5 held: False`.
+→ `HuskyMove goal: EXECUTING`, `e-stop button 5 held: False`(조이스틱 없으면 항상 False).
 
 ### 2-2. 방향·줄자 확인 (앞 0.05 한 번, 뒤 0.05 한 번)
 
@@ -236,7 +243,7 @@ python3 $HS check | grep -E "HuskyMove|e-stop"
 2. 지시점의 줄자 눈금을 읽어 **cm로 치고 Enter**(예: `123.4`) → bag 준비 2.5 s 뒤 0 1 s, 그다음 움직인다.
 3. 멈추면 `stopped (completed). odom: forward ...`가 나온다 → 도착 눈금을 cm로 치고 Enter.
 4. `tape ... m, odom ... m -> tape / odom ...` 줄이 나오면 그 회차 끝. 기록 표(7절)에 odom·줄자/odom을 옮겨 적고, 옆으로 벗어난 거리(줄자 선에서 지시점까지, cm)를 눈으로 재서 적는다.
-- 위험하면 RB를 누르고 `stopped (abort: e-stop button)`이 나올 때까지 누르고 있는다.
+- 위험하면 T3에서 Ctrl+C(기본). 더 급하면 T2 Ctrl+C(HuskyMove 취소) → T1도 다시 띄우고 2-1부터. **(조이스틱 없으면 실행 X)** 조이스틱이 있으면 RB를 `stopped (abort: e-stop button)`이 나올 때까지 누르고 있는다.
 
 ```bash
 python3 $HS step --v 0.05 --dur 4 --name f005_0 --bag
@@ -547,11 +554,11 @@ kill -INT $BP; wait $BP
 
 ## 8. 기록 표
 
-**세션**: 날짜 2026-12-21, 시작 시각 ______, 바닥 ______, Husky 배터리 ______, `load_gripper` ______, 사람(RB) ______
+**세션**: 날짜 2026-12-21, 시작 시각 ______, 바닥 ______, Husky 배터리 ______, `load_gripper` ______, T2 정지 담당 ______, 조이스틱 있음/없음 ______
 
 **0-2 로봇 PC 값**: `wheel_diameter` ______, `max_accel` ______, `max_speed` ______, `io_rate` ______, `serial_port` ______, `wheel_separation_multiplier` ______, `wheel_radius_multiplier` ______, `wheel_encoder_multiplier` ______
 
-**1-2 check**: joint_states ______ Hz, odom ______ Hz, filtered ______ Hz, joy ______ Hz, IMU 토픽 ______ ______ Hz
+**1-2 check**: joint_states ______ Hz, odom ______ Hz, filtered ______ Hz, joy ______ Hz(조이스틱 없으면 0), IMU 토픽 ______ ______ Hz
 
 **2-2**: 방향 맞음 ______, 차체 앞 = 팔이 일하는 쪽 ______, `f005_0` tape/odom ______, `b005_0` tape/odom ______
 
@@ -596,6 +603,15 @@ kill -INT $BP; wait $BP
 ---
 
 ## 9. 세션 뒤 (5070, 결과는 분석 후 기입)
+
+분석 (5070, ROS 없이 system `python3`로 됨). 6절 rsync가 끝난 뒤:
+```bash
+python3 ~/dual_fr3_lab/scripts/tools/mobile_base/husky_sysid_fit.py /home/dyros/bags/robot_261221/husky_sysid_261221 \
+  --out /home/dyros/etri_ws/src/fr3_husky_etri/data/robot_261221/husky_sysid/fit
+```
+→ 회차별 표, 속도·방향별 중앙값, sim 범위 제안(`CARRY_BASE_DELAY_STEPS`·`LAG_TAU`·`LIN_SCALE`)을 출력하고, `fit/`에 `fit_trials.csv`, `fit_summary.json`, `plots/<회차>.png`(명령·v_ref·바퀴·fit·IMU), `overview.png`를 만든다.
+- 검증(12-22, 가짜 Husky, 값을 아는 plant): 지연 60 ms·τ 100 ms·배율 0.95·바퀴 단위 ×0.53·odom ×0.5를 넣으면 55–60 ms, 100 ms, 0.950, 줄자/odom 2.000이 나온다.
+- bag 하나만 열어 토픽·형식 확인: `python3 ~/dual_fr3_lab/scripts/tools/mobile_base/husky_sysid_fit.py --dump <회차>/bag`
 
 | 무엇 | 어떻게 | 결과 |
 |---|---|---|
