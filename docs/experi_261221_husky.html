@@ -149,9 +149,6 @@
   span.math.display .katex-display { margin: 0; }
   .src-note { color: var(--ink-3); font-size: 0.85em; margin-bottom: 2em; }
   </style>
-  <!--[if lt IE 9]>
-    <script src="//cdnjs.cloudflare.com/ajax/libs/html5shiv/3.7.3/html5shiv-printshiv.min.js"></script>
-  <![endif]-->
 </head>
 <body>
 <main>
@@ -1099,6 +1096,16 @@ odom 이동의 약 2배가 정상(0.5배 때문).</li>
 10 s 안에 다 못 간 것이다. 메모만 한다.</li>
 <li>정지 오차 = 줄자 이동 − 목표(cm). 8절 5-A 표에 적는다. 1 cm 안이면
 운반 task 성공 기준 안.</li>
+<li><strong>12-23 결과: 6회 모두 <code>completed</code>. 정지 오차는
+odom으로 −5.3 ~ −5.5 mm(줄자 −0.5 ~ −1.0 cm)이고, 6회 모두 목표보다 덜
+갔다(넘어간 회차 없음).</strong>
+<ul>
+<li>1 cm 안에 들어온 시각: 4.6 s(30 cm), 5.4 s(40 cm), 6.2 s(50
+cm).</li>
+<li>남은 5 mm는 저속 데드밴드 때문이다. P 명령이 0.008 m/s로 줄면 바퀴가
+서고, 그 뒤에는 명령이 남아 있어도 움직이지 않는다. 오차 ≈ 0.008 / 1.5 =
+5.4 mm. 분석은 9절.</li>
+</ul></li>
 </ul>
 <h3 id="5-a-4-끝내기">5-A-4. 끝내기</h3>
 <p>T3:</p>
@@ -1170,9 +1177,10 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb66-1"><a href=
 </ul>
 <hr />
 <h2 id="8-기록-표">8. 기록 표</h2>
-<p><strong>세션</strong>: 날짜 2026-12-21, 시작 시각 ______, 바닥
-______, Husky 배터리 ______, <code>load_gripper</code> ______, T2 정지
-담당 ______, 조이스틱 있음/없음 ______</p>
+<p><strong>세션</strong>: 날짜 2026-12-21 (실제 세션 2026-12-23), 시작
+시각 22:11 (첫 회차 <code>f005_0</code>, 5-A는 22:38), 바닥 ______,
+Husky 배터리 ______, <code>load_gripper</code> ______, T2 정지 담당
+______, 조이스틱 있음/없음 ______</p>
 <p><strong>0-2 로봇 PC 값</strong>: <code>wheel_diameter</code> ______,
 <code>max_accel</code> ______, <code>max_speed</code> ______,
 <code>io_rate</code> ______, <code>serial_port</code> ______,
@@ -1183,8 +1191,8 @@ ______, Husky 배터리 ______, <code>load_gripper</code> ______, T2 정지
 filtered ______ Hz, joy ______ Hz(조이스틱 없으면 0), IMU 토픽 ______
 ______ Hz</p>
 <p><strong>2-2</strong>: 방향 맞음 ______, 차체 앞 = 팔이 일하는 쪽
-______, <code>f005_0</code> tape/odom ______, <code>b005_0</code>
-tape/odom ______</p>
+______, <code>f005_0</code> tape/odom 0.966, <code>b005_0</code>
+tape/odom 0.966</p>
 <table>
 <thead>
 <tr class="header">
@@ -1202,246 +1210,247 @@ tape/odom ______</p>
 <tr class="odd">
 <td>1</td>
 <td><code>f005_1</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>44.5</td>
+<td>54</td>
+<td>+0.098</td>
+<td>0.966</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="even">
 <td>2</td>
 <td><code>b005_1</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>54</td>
+<td>44.5</td>
+<td>−0.098</td>
+<td>0.969</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="odd">
 <td>3</td>
 <td><code>f005_2</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>44.5</td>
+<td>54</td>
+<td>+0.098</td>
+<td>0.969</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="even">
 <td>4</td>
 <td><code>b005_2</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>54</td>
+<td>44.5</td>
+<td>−0.098</td>
+<td>0.969</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="odd">
 <td>5</td>
 <td><code>f005_3</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>44.5</td>
+<td>54</td>
+<td>+0.098</td>
+<td>0.966</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="even">
 <td>6</td>
 <td><code>b005_3</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>54</td>
+<td>44.5</td>
+<td>−0.098</td>
+<td>0.966</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="odd">
 <td>7</td>
 <td><code>f015_1</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>44.5</td>
+<td>67</td>
+<td>+0.224</td>
+<td>1.005</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="even">
 <td>8</td>
 <td><code>b015_1</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>67</td>
+<td>44.5</td>
+<td>−0.224</td>
+<td>1.004</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="odd">
 <td>9</td>
 <td><code>f015_2</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>44.5</td>
+<td>67</td>
+<td>+0.224</td>
+<td>1.004</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="even">
 <td>10</td>
 <td><code>b015_2</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>67</td>
+<td>44.5</td>
+<td>−0.224</td>
+<td>1.004</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="odd">
 <td>11</td>
 <td><code>f015_3</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>44.5</td>
+<td>67</td>
+<td>+0.224</td>
+<td>1.005</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="even">
 <td>12</td>
 <td><code>b015_3</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>67</td>
+<td>44.5</td>
+<td>−0.224</td>
+<td>1.004</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="odd">
 <td>13</td>
 <td><code>f020_1</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>44.5</td>
+<td>75.5</td>
+<td>+0.311</td>
+<td>0.996</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="even">
 <td>14</td>
 <td><code>b020_1</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>75.5</td>
+<td>44.5</td>
+<td>−0.311</td>
+<td>0.996</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="odd">
 <td>15</td>
 <td><code>f020_2</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>44.5</td>
+<td>75.5</td>
+<td>+0.311</td>
+<td>0.996</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="even">
 <td>16</td>
 <td><code>b020_2</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>75.5</td>
+<td>44.5</td>
+<td>−0.311</td>
+<td>0.997</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="odd">
 <td>17</td>
 <td><code>f020_3</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>44.5</td>
+<td>75.5</td>
+<td>+0.311</td>
+<td>0.996</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="even">
 <td>18</td>
 <td><code>b020_3</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>75.5</td>
+<td>44.5</td>
+<td>−0.311</td>
+<td>0.996</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="odd">
 <td>19</td>
 <td><code>f030_1</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>44.5</td>
+<td>75.5</td>
+<td>+0.307</td>
+<td>1.009</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="even">
 <td>20</td>
 <td><code>b030_1</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>75.5</td>
+<td>44.8</td>
+<td>−0.308</td>
+<td>0.997</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="odd">
 <td>21</td>
 <td><code>f030_2</code></td>
+<td>44.8</td>
+<td>75.5</td>
+<td>+0.308</td>
+<td>0.997</td>
 <td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>줄자 기록 444.8 → 44.8로 읽음(오기, odom 0.308 m)</td>
 </tr>
 <tr class="even">
 <td>22</td>
 <td><code>b030_2</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>75.5</td>
+<td>45</td>
+<td>−0.308</td>
+<td>0.992</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="odd">
 <td>23</td>
 <td><code>f030_3</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>45</td>
+<td>75.5</td>
+<td>+0.308</td>
+<td>0.991</td>
 <td></td>
 <td></td>
 </tr>
 <tr class="even">
 <td>24</td>
 <td><code>b030_3</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>75.5</td>
+<td>45</td>
+<td>−0.308</td>
+<td>0.990</td>
 <td></td>
 <td></td>
 </tr>
 </tbody>
 </table>
-<p><strong>4절</strong>: <code>R</code> = ______</p>
+<p><strong>4절</strong>: <code>R</code> = 1.000 (0.15·0.20 회차 12개
+줄자/odom 중앙값)</p>
 <table>
 <thead>
 <tr class="header">
@@ -1458,60 +1467,62 @@ tape/odom ______</p>
 <tr class="odd">
 <td><code>p030f_1</code></td>
 <td>+30 cm</td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>45</td>
+<td>67.5</td>
+<td>+22.5 cm</td>
+<td>해당 없음(목표 75 %에서 중단)</td>
+<td>abort (명령 누적 &gt; 1.3 d + 0.05)</td>
 </tr>
 <tr class="even">
 <td><code>p030b_1</code></td>
 <td>−30 cm</td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>67.5</td>
+<td>45</td>
+<td>−22.5 cm</td>
+<td>해당 없음(목표 75 %에서 중단)</td>
+<td>abort (명령 누적 &gt; 1.3 d + 0.05)</td>
 </tr>
 <tr class="odd">
 <td><code>p050f_1</code></td>
 <td>+50 cm</td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>45</td>
+<td>82</td>
+<td>+37.0 cm</td>
+<td>해당 없음(목표 74 %에서 중단)</td>
+<td>abort (명령 누적 &gt; 1.3 d + 0.05)</td>
 </tr>
 <tr class="even">
 <td><code>p050b_1</code></td>
 <td>−50 cm</td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>82</td>
+<td>45</td>
+<td>−37.0 cm</td>
+<td>해당 없음(목표 74 %에서 중단)</td>
+<td>abort (명령 누적 &gt; 1.3 d + 0.05)</td>
 </tr>
 <tr class="odd">
 <td><code>p040f_1</code></td>
 <td>+40 cm</td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>45</td>
+<td>74.5</td>
+<td>+29.5 cm</td>
+<td>해당 없음(목표 74 %에서 중단)</td>
+<td>abort (명령 누적 &gt; 1.3 d + 0.05)</td>
 </tr>
 <tr class="even">
 <td><code>p040b_1</code></td>
 <td>−40 cm</td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>74.5</td>
+<td>45.5</td>
+<td>−29.0 cm</td>
+<td>해당 없음(목표 72 %에서 중단)</td>
+<td>abort (명령 누적 &gt; 1.3 d + 0.05)</td>
 </tr>
 </tbody>
 </table>
 <p><strong>5-A (<code>--cmd_guard 2.5 --dur 10</code>)</strong></p>
+<p>정지 오차는 진행 방향 기준이다(음수 = 목표보다 덜 감). 줄자는 0.5 cm
+눈금이라 odom 값을 같이 적었다.</p>
 <table>
 <thead>
 <tr class="header">
@@ -1528,56 +1539,56 @@ tape/odom ______</p>
 <tr class="odd">
 <td><code>p030f_2</code></td>
 <td>+30 cm</td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>45.5</td>
+<td>75</td>
+<td>+29.5 cm</td>
+<td>−0.5 cm (odom −5.3 mm)</td>
+<td>completed</td>
 </tr>
 <tr class="even">
 <td><code>p030b_2</code></td>
 <td>−30 cm</td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>75</td>
+<td>46</td>
+<td>−29.0 cm</td>
+<td>−1.0 cm (odom −5.4 mm)</td>
+<td>completed</td>
 </tr>
 <tr class="odd">
 <td><code>p050f_2</code></td>
 <td>+50 cm</td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>46</td>
+<td>95</td>
+<td>+49.0 cm</td>
+<td>−1.0 cm (odom −5.5 mm)</td>
+<td>completed</td>
 </tr>
 <tr class="even">
 <td><code>p050b_2</code></td>
 <td>−50 cm</td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>95</td>
+<td>45.5</td>
+<td>−49.5 cm</td>
+<td>−0.5 cm (odom −5.4 mm)</td>
+<td>completed</td>
 </tr>
 <tr class="odd">
 <td><code>p040f_2</code></td>
 <td>+40 cm</td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>45.5</td>
+<td>85</td>
+<td>+39.5 cm</td>
+<td>−0.5 cm (odom −5.3 mm)</td>
+<td>completed; 줄자 기록 885.0 → 85.0으로 읽음(오기, odom 0.395 m)</td>
 </tr>
 <tr class="even">
 <td><code>p040b_2</code></td>
 <td>−40 cm</td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>85</td>
+<td>46</td>
+<td>−39.0 cm</td>
+<td>−1.0 cm (odom −5.4 mm)</td>
+<td>completed</td>
 </tr>
 </tbody>
 </table>
@@ -1602,6 +1613,36 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb67-1"><a href=
 <li>bag 하나만 열어 토픽·형식 확인:
 <code>python3 ~/dual_fr3_lab/scripts/tools/mobile_base/husky_sysid_fit.py --dump &lt;회차&gt;/bag</code></li>
 </ul>
+<p>P 제어 정지(4절·5-A) 분석. bag 없이
+<code>cmd.csv</code>·<code>meta.json</code>만 쓴다:</p>
+<div class="sourceCode" id="cb68"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> ~/dual_fr3_lab/scripts/tools/mobile_base/husky_sysid_fit.py /home/dyros/bags/robot_261221/husky_sysid_261221 <span class="dt">\</span></span>
+<span id="cb68-2"><a href="#cb68-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--out</span> /home/dyros/etri_ws/src/fr3_husky_etri/data/robot_261221/husky_sysid/fit_pgoal2 <span class="dt">\</span></span>
+<span id="cb68-3"><a href="#cb68-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--only</span> p030f_2 p030b_2 p040f_2 p040b_2 p050f_2 p050b_2</span>
+<span id="cb68-4"><a href="#cb68-4" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> ~/dual_fr3_lab/scripts/tools/mobile_base/husky_pgoal_check.py /home/dyros/etri_ws/src/fr3_husky_etri/data/robot_261221/husky_sysid <span class="dt">\</span></span>
+<span id="cb68-5"><a href="#cb68-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--json</span> /home/dyros/etri_ws/src/fr3_husky_etri/data/robot_261221/husky_sysid/fit_pgoal2/pgoal_check.json</span></code></pre></div>
+<p>→ 출력 내용:</p>
+<ul>
+<li>회차별 정지 오차, 5 / 2 / 1 cm 안 도착 시각, 멈출 때 남은 명령</li>
+<li>체인 모델 fit(배율·지연·데드밴드)</li>
+<li>같은 P 제어를 모델로 돌린 궤적과 실물의 RMS (회차별로 fit한
+배율·지연·데드밴드 모델 <code>clfit</code>, 지금 sim 중심 배율 1.0 모델
+<code>cl10</code> 각각)</li>
+</ul>
+<p><strong>줄자 오기 2개.</strong> 분석에는 고친 값을 썼고,
+<code>tape.csv</code> 원본은 그대로 두었다.</p>
+<ul>
+<li><code>f030_2</code> 출발 444.8 → 44.8 (앞 회차 <code>b030_1</code>
+도착이 44.8, odom 0.308 m)</li>
+<li><code>p040f_2</code> 도착 885.0 → 85.0 (odom 0.395 m)</li>
+<li><code>husky_sysid_fit.py</code>는 <code>tape.csv</code>를 그대로
+읽는다. 그래서 이 두 회차의
+<code>s_tape</code>·<code>K_real</code>·<code>tape/odom</code>과 sim
+제안의 <code>LIN_SCALE</code> 최솟값(−6.19)은 틀린 값이다.</li>
+</ul>
+<p>12-23 결과 (계단 26회 + 4절 6회 + 5-A 6회. 출력:
+<code>data/robot_261221/husky_sysid/fit/</code>,
+<code>fit_pgoal2/</code>)</p>
 <table>
 <thead>
 <tr class="header">
@@ -1615,39 +1656,97 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb67-1"><a href=
 <td>명령 → 바퀴 지연</td>
 <td>bag <code>/cmd_vel</code>로 ②③을 다시 계산한 기준 속도 대
 <code>joint_states</code> 바퀴 속도(MCU), 지연·τ·배율 격자 fit</td>
-<td>XXX (분석 후 기입)</td>
+<td>지연 d 35–50 ms(중앙 40), τ 0–25 ms(중앙 10), d + τ ≈ 50 ms.
+속도·방향과 관계없이 같다. 바퀴 값 × 0.1651 m는 기준 속도와 같다(K_w
+0.99–1.05). 즉 엔코더 단위로는 명령만큼 돌았다고 나온다</td>
 </tr>
 <tr class="even">
-<td>출발 순간 (엔코더와 독립)</td>
-<td><code>/imu/data</code> 전진 가속이 뜨는 시각</td>
-<td>XXX (분석 후 기입)</td>
+<td>실제 속도 / 명령</td>
+<td>줄자 이동 / 기준 속도 적분</td>
+<td><strong>0.48 (0.05 m/s), 0.50 (0.15), 0.52 (0.20), 0.51
+(0.30)</strong>. Husky는 명령의 약 0.5배로 움직인다. 원인은 컨트롤러
+yaml <code>wheel_encoder_multiplier: 0.5271</code>이다. 읽기(odom,
+<code>fr3_husky_model_updater.cpp</code> 211–212행)에만 곱해지고, 바퀴
+명령(같은 파일 457–458행)에는 안 들어간다. 이 값을 넣은 커밋은
+676804d</td>
 </tr>
 <tr class="odd">
-<td>odom 오차</td>
-<td>줄자 이동 대 odom 이동(속도별), 배율 0.5271 등의 맞는 값</td>
-<td>XXX (분석 후 기입)</td>
+<td>출발 순간 (엔코더와 독립)</td>
+<td><code>/imu/data</code> 전진 가속이 뜨는 시각</td>
+<td>IMU 전진축은 −y로 자동 선택됐다(상관 0.78). 기준 가속도 대비 140–210
+ms, 바퀴로 같은 계산을 하면 40–60 ms다. IMU는 출발·정지 뒤 약 2 Hz로 1
+s쯤 흔들리고, 그 첫 봉우리 시각이 잡힌 것이라 순수 지연으로 보기
+어렵다</td>
 </tr>
 <tr class="even">
+<td>odom 오차</td>
+<td>줄자 이동 대 odom 이동(속도별), 배율 0.5271 등의 맞는 값</td>
+<td>줄자/odom 0.97–1.01(<code>R</code> = 1.000). 0.05 m/s의 0.97은 9.5
+cm 중 3 mm라 줄자 눈금 안이다. <strong>odom은 맞다</strong>(배율 0.5271
+× 0.9455 ≈ 0.50이 실제와 맞음). 다만 좌우 바퀴 값이 같아 odom의 옆·yaw가
+모든 회차에서 0.000이다. 직진 여부는 odom으로 확인할 수 없다. 회전은
+시험 안 함</td>
+</tr>
+<tr class="odd">
 <td>저속</td>
 <td>0.05 m/s에서도 같은 지연·배율인가 (P 제어 끝부분이 0.01–0.05
 m/s)</td>
-<td>XXX (분석 후 기입)</td>
+<td>0.05 m/s도 지연 35–50 ms로 같고, 배율은 0.48로 조금 낮다.
+<strong>데드밴드</strong>: 명령 약 0.01 m/s 아래에서 바퀴가 0이 된다.
+바퀴 속도는 실제 속도 0.005 m/s 단위로 계단처럼
+바뀐다(<code>fit_pgoal2/plots/p050f_2_*.png</code>)</td>
+</tr>
+<tr class="even">
+<td>P 제어 정지 (4절·5-A)</td>
+<td>정지 오차 분포 대 sim 1 cm 기준</td>
+<td>4절 6회는 안전장치로 목표의 72–75 %에서 중단. 5-A 6회는 정지 오차
+odom −5.3 ~ −5.5 mm(줄자 −0.5 ~ −1.0 cm)로 1 cm 기준 안이지만, 6회 모두
+덜 갔다. 1 cm 안 도착 4.6 / 5.4 / 6.2 s(30 / 40 / 50 cm), 완전 정지 5.6
+/ 6.3 / 7.1 s. sim의 베이스 도착 오차는 0.00 cm였다</td>
 </tr>
 <tr class="odd">
+<td>모델 확인</td>
+<td>같은 P 제어를 체인 모델로 돌린 궤적 대 실물</td>
+<td>배율 0.51, 지연 40 ms, τ 10 ms, 데드밴드 0.010–0.012 m/s(Twist 기준)
+모델이 실물과 열린 고리 RMS 1.0–1.4 mm, 같은 P 제어를 모델로 돌린 닫힌
+고리 RMS 1.2–1.3 mm로 맞는다. 모델의 정지 오차도 −6.6 ~ −6.7 mm로
+비슷하다. 지금 sim 중심(배율 1.0, 데드밴드 없음)은 RMS 40–84 mm이고, 2
+cm 안 도착이 1.7–2.5 s로 실물의 약 2배 빠르며 정지 오차가 0이다</td>
+</tr>
+<tr class="even">
 <td>sim 반영</td>
 <td><code>CARRY_BASE_DELAY_STEPS</code>,
 <code>CARRY_BASE_LAG_TAU</code>, <code>CARRY_BASE_LIN_SCALE</code>를
 측정 중심 ± 폭으로, 운반 평가 다시</td>
-<td>XXX (분석 후 기입)</td>
-</tr>
-<tr class="even">
-<td>P 제어 정지 (4절)</td>
-<td>정지 오차 분포 대 sim 1 cm 기준</td>
-<td>XXX (4절 했으면)</td>
+<td>측정값은 지연 3–5 step(지금 범위 0–10 안), τ 0–0.025 s(지금 0–0.2
+안), 배율 0.48–0.52(지금 0.9–1.1 <strong>밖</strong>). 데드밴드 항은
+sim에 없다. 배율을 컨트롤러에서 고칠지 sim을 0.5에 맞출지 정한 뒤
+반영하고 운반을 다시 평가한다. XXX (결정·재평가 후 기입)</td>
 </tr>
 </tbody>
 </table>
-<p>빈칸 목록: 9절 표 전부(분석 후), 8절 기록 표(세션 중).</p>
+<p>빈칸 목록</p>
+<table>
+<thead>
+<tr class="header">
+<th>위치</th>
+<th>내용</th>
+<th>채우는 시점</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>9절 sim 반영</td>
+<td>배율 처리(컨트롤러 수정 / sim 0.5)와 운반 재평가 결과</td>
+<td>결정·재평가 뒤</td>
+</tr>
+<tr class="even">
+<td>8절 세션·0-2·1-2 줄, 3절 표의 옆 cm</td>
+<td>세션 중 손으로 적은 값(사진)</td>
+<td>사진 받은 뒤</td>
+</tr>
+</tbody>
+</table>
 </main>
 </body>
 </html>

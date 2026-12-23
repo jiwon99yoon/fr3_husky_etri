@@ -454,8 +454,12 @@ void FR3HuskyModelUpdater:: writeCommand(const Eigen::VectorXd& command_mani, co
         }
         
         // for Husky
-        for (size_t i = 0; i < robot_handle_.left_wheels.size(); ++i) robot_handle_.left_wheels[i].command.get().set_value(command_mobi(0));
-        for (size_t i = 0; i < robot_handle_.right_wheels.size(); ++i) robot_handle_.right_wheels[i].command.get().set_value(command_mobi(1));
+        // command_mobi is in true wheel rad/s (the same units as wheel_vel_, which readJointState scales by
+        // wheel_encoder_multiplier_). The hardware interface speaks raw encoder units, so divide here; otherwise the
+        // base moves wheel_encoder_multiplier_ x the commanded twist (12-23 tape measurement: 0.48-0.52 x with 0.5271).
+        const double enc = (wheel_encoder_multiplier_ > 0.0) ? wheel_encoder_multiplier_ : 1.0;
+        for (size_t i = 0; i < robot_handle_.left_wheels.size(); ++i) robot_handle_.left_wheels[i].command.get().set_value(command_mobi(0) / enc);
+        for (size_t i = 0; i < robot_handle_.right_wheels.size(); ++i) robot_handle_.right_wheels[i].command.get().set_value(command_mobi(1) / enc);
 
     }
     else
