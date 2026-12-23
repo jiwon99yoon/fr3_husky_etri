@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Husky SysID: T3에 무엇을 치나 (입력 가이드)</title>
+<style>
+  :root { --ink:#1d232b; --mute:#5b6573; --line:#d9dee5; --bg:#f6f7f9; --card:#fff;
+          --cmd:#0b5cad; --num:#b4530a; --ok:#1f7a3a; --warn:#a1261b; --term:#15191f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.55 system-ui,-apple-system,"Noto Sans KR",sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:880px; margin:0 auto; padding:24px 18px 80px; }
+  h1 { font-size:1.45rem; margin:0 0 4px; }
+  h2 { font-size:1.15rem; margin:36px 0 10px; padding-top:8px; border-top:1px solid var(--line); }
+  .sub { color:var(--mute); margin:0 0 18px; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:12px 0; }
+  .rule { border-left:5px solid var(--cmd); }
+  .bad { border-left:5px solid var(--warn); }
+  .good { border-left:5px solid var(--ok); }
+  code, .t { font-family:ui-monospace,"DejaVu Sans Mono",monospace; font-size:.92em; }
+  .term { background:var(--term); color:#cfd6df; border-radius:8px; padding:10px 12px; white-space:pre-wrap;
+          font-family:ui-monospace,"DejaVu Sans Mono",monospace; font-size:.86rem; line-height:1.5; overflow-x:auto; }
+  .term .c { color:#7cc0ff; font-weight:600; }     /* 사람이 치는 명령 */
+  .term .n { color:#ffb36b; font-weight:700; }     /* 사람이 치는 숫자 */
+  .term .x { color:#ff7b72; text-decoration:line-through; }
+  .term .dim { color:#8590a0; }
+  table.rules { border-collapse:collapse; width:100%; }
+  table.rules td { padding:8px 10px; border-top:1px solid var(--line); vertical-align:top; }
+  table.rules tr:first-child td { border-top:0; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:99px; font-weight:700; font-family:ui-monospace,monospace; }
+  .p-cmd { background:#e4f0fc; color:var(--cmd); }
+  .p-num { background:#fdeedd; color:var(--num); }
+  .trial { background:var(--card); border:1px solid var(--line); border-radius:10px; margin:10px 0; padding:10px 14px; }
+  .trial.done { opacity:.5; }
+  .trial.next { border:2px solid var(--cmd); box-shadow:0 0 0 3px #e4f0fc; }
+  .trial .head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .trial .head b { font-family:ui-monospace,monospace; }
+  .trial .head .meta { color:var(--mute); font-size:.9rem; }
+  .trial .head label { margin-left:auto; font-size:.9rem; color:var(--mute); cursor:pointer; user-select:none; }
+  .steps { margin:8px 0 2px; padding-left:0; list-style:none; counter-reset:s; }
+  .steps li { counter-increment:s; display:grid; grid-template-columns:26px 1fr; gap:6px; margin:6px 0; align-items:start; }
+  .steps li::before { content:counter(s); width:22px; height:22px; border-radius:50%; background:#e9edf2; color:var(--mute);
+                      font-size:.8rem; display:flex; align-items:center; justify-content:center; margin-top:2px; }
+  .cmdrow { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .cmdrow code { background:#eef3f9; border:1px solid #cfdcec; border-radius:6px; padding:4px 8px; color:var(--cmd); }
+  button.copy { font:inherit; font-size:.85rem; padding:3px 10px; border-radius:6px; border:1px solid #9db8d6; background:#fff; color:var(--cmd); cursor:pointer; }
+  button.copy:active { transform:translateY(1px); }
+  button.copy.ok { border-color:var(--ok); color:var(--ok); }
+  .see { color:var(--mute); font-size:.92rem; }
+  .see code { color:var(--ink); }
+  .note { color:var(--mute); font-size:.92rem; }
+  .skipnote { background:#fff7e8; border:1px solid #f1d9a8; border-radius:8px; padding:8px 12px; margin:8px 0; font-size:.95rem; }
+  .stop { background:#fff1f0; border:1px solid #f3c2bd; }
+  nav { position:sticky; top:0; z-index:5; background:rgba(246,247,249,.96); border-bottom:1px solid var(--line);
+        padding:8px 18px; display:flex; gap:12px; flex-wrap:wrap; font-size:.92rem; }
+  nav a { color:var(--cmd); text-decoration:none; }
+  #nextbar { margin-left:auto; color:var(--ink); font-weight:600; }
+  @media print { nav { display:none; } .trial.done { opacity:1; } }
+</style>
+</head>
+<body>
+<nav>
+  <a href="#rules">규칙</a><a href="#stop">정지</a><a href="#s31">3-1</a><a href="#s32">3-2</a><a href="#s33">3-3</a>
+  <a href="#s34">3-4</a><a href="#s4">4·5-A</a><a href="#s5">5</a><a href="#s6">6</a>
+  <span id="nextbar"></span>
+</nav>
+<main>
+<h1>Husky SysID (12-23): T3에 정확히 무엇을 치나</h1>
+<p class="sub">본 진행표 <code>experi_261221_husky.html</code>의 2-2절부터 5절까지에서 <b>터미널 입력만</b> 뽑았다. 판정·기록 표는 본 진행표를 본다.
+회차마다 <b>복사</b> 버튼으로 명령 한 줄만 복사하고, 끝나면 오른쪽 <b>완료</b>에 체크한다(체크는 이 브라우저에 남는다).</p>
+
+<h2 id="rules">규칙은 하나: 줄 끝 글자를 본다</h2>
+<div class="box rule">
+<table class="rules">
+<tr><td style="width:46%">줄 끝이 <span class="pill p-cmd">$</span><br><span class="t">husky-rcu@husky-rcu:~/jw_ws/src/fr3_husky$</span></td>
+    <td><b>명령 한 줄</b>을 붙여 넣고 Enter.<br><span class="note">아래 카드의 <code>python3 $HS ...</code> 한 줄만. 그 밑의 설명 문장은 치지 않는다.</span></td></tr>
+<tr><td>줄 끝이 <span class="pill p-num">&gt;</span><br><span class="t">tape START [cm], ... &gt;</span><br><span class="t">tape END [cm] (empty = none) &gt;</span></td>
+    <td><b>줄자 숫자만</b> 치고 Enter. 예: <code>109</code>, <code>118.5</code><br><span class="note">cm, 단위·글자 없이. 못 읽었으면 그냥 Enter(값 없이 진행).</span></td></tr>
+</table>
+</div>
+
+<div class="box good">
+<b>맞게 한 화면</b> (파란색 = 붙여 넣은 명령, 주황색 = 친 숫자)
+<div class="term"><span class="dim">husky-rcu@husky-rcu:~/jw_ws/src/fr3_husky$</span> <span class="c">python3 $HS step --v 0.15 --dur 3 --name f015_1 --bag</span>
+step v +0.15 m/s for 3.0 s -&gt; about +0.450 m (forward)          <span class="dim">← 스크립트가 찍음. 치지 않는다</span>
+tape START [cm], then Enter = start (empty = no value), Ctrl+C = cancel &gt; <span class="n">109</span>
+<span class="dim">                                         … 약 3.5 s 뒤 출발, 멈출 때까지 기다린다 …</span>
+stopped (completed). odom: forward +0.2xxx m, lateral ..., yaw ...; commanded +0.450 m
+tape END [cm] (empty = none) &gt; <span class="n">131.5</span>
+tape +0.2250 m, odom +0.2xxx m -&gt; tape / odom 0.9xx          <span class="dim">← 이 줄 = 회차 끝</span>
+saved /home/husky-rcu/jw_ws/bags/husky_sysid_261221/f015_1_... (cmd.csv, meta.json, bag/)
+<span class="dim">husky-rcu@husky-rcu:~/jw_ws/src/fr3_husky$</span>   <span class="dim">← 다시 $ = 다음 명령</span></div>
+</div>
+
+<div class="box bad">
+<b>틀린 화면</b> (f005_0, b005_0에서 있었던 일)
+<div class="term">tape START [cm], then Enter = start (empty = no value), Ctrl+C = cancel &gt; <span class="x">step v +0.05 m/s for 4.0 s -&gt; about -0.200 m (backward)</span>
+not a number: '...', kept empty            <span class="dim">← 숫자가 아니라 빈 값. 그래도 출발한다</span>
+...
+tape END [cm] (empty = none) &gt; <span class="x">python3 $HS step --v -0.05 --dur 4 --name b005_0 --bag</span>
+not a number: '...', kept empty            <span class="dim">← 다음 명령이 실행되지 않고 버려진다</span></div>
+<p class="note" style="margin:8px 0 0"><code>&gt;</code> 뒤에는 계획 문장도, 다음 명령도 아닌 <b>숫자</b>만 친다. <code>not a number</code>가 나오면 그 회차는 줄자 값이 빠진 것이니 기록 표에 손으로 적거나 이름 끝에 <code>r</code>을 붙여 한 번 더 한다.</p>
+</div>
+
+<h2 id="stop">위험하면</h2>
+<div class="box stop">
+<ol style="margin:0;padding-left:20px">
+<li><b>T3에서 Ctrl+C</b> (기본). 0을 1 s 보내고 선다. 0.3 m/s에서 5–8 cm 더 감.</li>
+<li>안 서면 <b>T2에서 Ctrl+C</b> (HuskyMove 취소, 급정지). 그다음 T1도 Ctrl+C로 끄고 다시 띄운 뒤 2-1부터.</li>
+<li>그래도 안 서면 <b>차체 비상정지 버튼</b>. 오늘은 조이스틱 없음 → RB 정지 없음.</li>
+</ol>
+<p class="note" style="margin:8px 0 0">회차 사이에 Ctrl+C는 필요 없다. 도착 숫자를 치면 스크립트가 스스로 끝나고 <code>$</code>로 돌아온다. T3 창은 닫지 않는다(HuskyMove는 마지막 명령을 계속 들고 있다).</p>
+</div>
+
+<h2>지금까지 (12-23)</h2>
+<div class="box">
+<ul style="margin:0;padding-left:20px">
+<li>1-3 시험 실행, 2-1 HuskyMove 시작: 정상. Husky 드라이버가 엔코더 데이터를 받음(통신 OK).</li>
+<li>2-2 <code>f005_0</code> (앞), <code>b005_0</code> (뒤): 둘 다 odom ±9.8 cm, 줄자 값은 빠짐. <b>앞으로 간 것은 실측 약 9 cm</b> (명령 20 cm).
+  → odom은 실제와 거의 같고, Husky가 명령의 약 절반만 움직인다. 기록 표에 손으로 적는다.</li>
+<li>3절 24회 완료: 모든 속도에서 실측/명령 약 0.5(0.48 / 0.50 / 0.52 / 0.51), 줄자/odom 0.97–1.01. 저속 문제가 아니라 명령 배율 문제다. (<code>f030_2</code> 출발 눈금 오타 444.8 → 44.8)</li>
+<li>4절 6회(<code>p0xx_1</code>): 모두 안전장치 abort, 목표의 약 75 %에서 섬. → <b>다음은 5-A(<code>p030f_2</code>부터)</b>, 끝나면 5절 끝내기 → 6절 데이터 옮기기.</li>
+<li>스크립트가 찍는 <code>about +0.xxx m</code>는 지금 실제의 약 2배다. 실제 이동은 더 짧으니 바닥 여유(앞 1.0 m, 뒤 0.7 m)는 넉넉하다.</li>
+</ul>
+</div>
+
+<div id="sections"></div>
+
+<h2 id="s4">5-A. P 제어 정지 시험 다시 (<code>--cmd_guard 2.5</code>)</h2>
+<div class="skipnote">12-23 4절(<code>p0xx_1</code>)은 6회 모두 안전장치(명령 누적 &gt; 1.3 d + 5 cm)에 걸려 목표의 약 75 %에서 섰다(Husky가 명령의 0.5배만 움직임). 아래는 안전장치를 2.5로 넓혀 다시 하는 6회(<code>p0xx_2</code>). T1·T2를 껐으면 본 진행표 5-A-1(T1 launch), 5-A-2(T2 HuskyMove)부터. R은 1.000으로 나왔으니 <code>--odom_scale 1.0</code>을 직접 넣었다(아래 R 계산은 다시 안 해도 된다).</div>
+<div class="box">
+<p style="margin-top:0">(참고, 4절 원래 절차) T3에서 <code>R</code>을 계산한다. 아래 블록 <b>전체</b>를 한 번에 붙여 넣는다(여러 줄이지만 이것만 예외).</p>
+<div class="cmdrow"><button class="copy" data-copy="r">복사</button><span class="note">여러 줄 블록</span></div>
+<pre class="term" id="rblock">R=$(python3 - &lt;&lt;'EOF'
+import csv, os, statistics
+rows = csv.DictReader(open(os.path.expanduser('~/jw_ws/bags/husky_sysid_261221/tape.csv')))
+r = [float(x['tape_travel_m']) / float(x['odom_forward_m']) for x in rows
+     if x['tape_travel_m'] and x['name'][1:4] in ('015', '020') and abs(float(x['odom_forward_m'])) &gt; 0.05]
+print('%.3f' % statistics.median(r) if len(r) &gt;= 4 else 'none')
+EOF
+); echo "R=$R"</pre>
+<p class="see">→ <code>R=0.9xx</code> 한 줄. <b><code>R</code>이 0.80–1.25 밖이거나 <code>none</code>이면 4절은 하지 않고 5절로.</b>
+<code>$R</code>은 이 T3 창에만 남는다. T3를 새로 열었으면 위 블록을 다시 붙여 넣는다.</p>
+</div>
+<div id="pgoal"></div>
+
+<h2 id="s5">5. 끝내기</h2>
+<div class="box">
+<ol class="steps">
+<li><div>T3 <span class="pill p-cmd">$</span>
+  <div class="cmdrow"><code>python3 $HS summary</code><button class="copy" data-cmd="python3 $HS summary">복사</button></div>
+  <div class="see">→ 회차 전부가 표로 나온다. 화면을 사진으로 남긴다.</div></div></li>
+<li><div>T2에서 <b>Ctrl+C</b> (HuskyMove 취소) → <code>Goal canceled</code> 류의 줄.</div></li>
+<li><div>T1에서 <b>Ctrl+C</b>.</div></li>
+</ol>
+</div>
+<h2 id="s6">6. 5070으로 데이터 옮기기</h2>
+<div class="box">
+<p style="margin-top:0">5절(T2·T1 Ctrl+C) 뒤, 로봇 PC 아무 터미널. 아래 블록 <b>전체</b>를 한 번에 붙여 넣는다(여러 줄 예외). 5070 비밀번호는 <code>echo ok</code> 줄에서 <b>한 번</b> 묻는다(30분 동안 다시 안 묻는다).</p>
+<div class="cmdrow"><button class="copy" data-copy="sync">복사</button><span class="note">여러 줄 블록</span></div>
+<pre class="term" id="syncblock">D=dyros@147.46.148.135
+SSH="ssh -p 50020 -o ControlMaster=auto -o ControlPath=$HOME/.ssh/cm-%r@%h:%p -o ControlPersist=30m"
+E=/home/dyros/etri_ws/src/fr3_husky_etri/data/robot_261221
+B=/home/dyros/bags/robot_261221
+$SSH $D echo ok
+$SSH $D mkdir -p $E/husky_sysid $E/ros_logs $B
+rsync -av --partial -e "$SSH" ~/jw_ws/bags/husky_sysid_261221 $D:$B/
+rsync -av --exclude 'bag' --exclude '*_record.log' -e "$SSH" ~/jw_ws/bags/husky_sysid_261221/ $D:$E/husky_sysid/
+find ~/.ros/log -mindepth 1 -maxdepth 1 -newermt "$(date +%F) 00:00" -print0 | xargs -0 -I{} rsync -av -e "$SSH" {} $D:$E/ros_logs/
+$SSH $D "ls $B/husky_sysid_261221 | wc -l; ls $E/husky_sysid | wc -l"
+ls ~/jw_ws/bags/husky_sysid_261221 | wc -l</pre>
+<p class="see">→ 마지막 세 숫자가 같으면 끝(회차 폴더 수 + <code>tape.csv</code> 1). 12-23은 2-2·3절 26 + 4절 6 + 5-A 6 = 38폴더라 <code>39</code>.
+bag은 5070 <code>/home/dyros/bags/robot_261221/</code>(저장소 밖), cmd.csv·meta.json·tape.csv는 etri <code>data/robot_261221/husky_sysid/</code>.
+5-A를 나중에 따로 했으면 이 블록을 한 번 더 붙여 넣는다(이미 보낸 것은 건너뛴다). 기록 표·summary 사진도 5070으로 보낸다.</p>
+</div>
+</main>
+
+<script>
+const HS_TRIALS = [
+  { id:'s31', title:'3-1. 0.05 m/s × 4 s (명령 20 cm)', v:'0.05', dur:4, tag:'005',
+    skip:'12-23: 3절 24회 모두 끝남(실측/명령 0.48–0.52, 줄자/odom 0.97–1.01). 다음 세션에 다시 할 때 참고용.' },
+  { id:'s32', title:'3-2. 0.15 m/s × 3 s (명령 45 cm)', v:'0.15', dur:3, tag:'015' },
+  { id:'s33', title:'3-3. 0.20 m/s × 3 s (명령 60 cm)', v:'0.20', dur:3, tag:'020' },
+  { id:'s34', title:'3-4. 0.30 m/s × 2 s (명령 60 cm)', v:'0.30', dur:2, tag:'030' },
+];
+const PGOAL = [['0.30','p030f_2'],['-0.30','p030b_2'],['0.50','p050f_2'],['-0.50','p050b_2'],['0.40','p040f_2'],['-0.40','p040b_2']];
+const KEY = 'husky_sysid_261223_done';
+const done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]'));
+const order = [];
+
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function signed(x){ const n = parseFloat(x); return (n >= 0 ? '+' : '-') + Math.abs(n).toFixed(2); }
+
+function card(name, label, cmd, plan, extra){
+  order.push(name);
+  return `<div class="trial" data-name="${name}">
+    <div class="head"><b>${name}</b><span class="meta">${label}</span>
+      <label><input type="checkbox" data-done="${name}"> 완료</label></div>
+    <ol class="steps">
+      <li><div><span class="pill p-cmd">$</span> 에 붙여 넣기
+        <div class="cmdrow"><code>${esc(cmd)}</code><button class="copy" data-cmd="${esc(cmd)}">복사</button></div>
+        <div class="see">→ 화면에 <code>${esc(plan)}</code> (치지 않는다)</div></div></li>
+      <li><div><span class="pill p-num">&gt;</span> <code>tape START</code> 에 지시점 눈금 <b>숫자만</b> + Enter → 약 3.5 s 뒤 출발</div></li>
+      <li><div>멈추고 <code>stopped (completed)</code> → <span class="pill p-num">&gt;</span> <code>tape END</code> 에 <b>숫자만</b> + Enter</div></li>
+      <li><div><code>tape … -&gt; tape / odom …</code> 줄 → 기록 표에 odom, tape/odom, 옆 벗어남(cm)${extra||''}</div></li>
+    </ol></div>`;
+}
+
+let html = '';
+for (const s of HS_TRIALS) {
+  html += `<h2 id="${s.id}">${s.title}</h2>`;
+  if (s.skip) html += `<div class="skipnote">${s.skip}</div>`;
+  let k = 0;
+  for (let i = 1; i <= 3; i++) for (const sign of ['', '-']) {
+    const v = sign + s.v, dir = sign ? 'b' : 'f', name = `${dir}${s.tag}_${i}`;
+    const exp = (parseFloat(v) * s.dur).toFixed(3);
+    const plan = `step v ${signed(v)} m/s for ${s.dur.toFixed(1)} s -> about ${parseFloat(exp) >= 0 ? '+' : ''}${exp} m (${sign ? 'backward' : 'forward'})`;
+    k++;
+    html += card(name, `${sign ? '뒤' : '앞'} ${s.v} m/s × ${s.dur} s · ${k}/6`,
+                 `python3 $HS step --v ${v} --dur ${s.dur} --name ${name} --bag`, plan);
+  }
+  const sc = 'python3 $HS summary | tail -7';
+  html += `<div class="box"><b>${s.v} 6회 끝나면</b> <span class="pill p-cmd">$</span>
+    <div class="cmdrow" style="margin-top:6px"><code>${sc}</code><button class="copy" data-cmd="${sc}">복사</button></div>
+    <div class="see">→ 6회의 <code>tape/od</code>가 서로 ±5 % 안이면 정상. 한 회차만 크게 다르면 이름 끝에 <code>r</code>을 붙여 그 회차만 다시(예: <code>--name b${s.tag}_3r</code>).</div></div>`;
+}
+html += `<div class="box"><b>Husky가 줄자 범위를 벗어날 것 같으면</b> (분석에서 빠지는 이동 회차)
+  <div class="cmdrow" style="margin-top:6px"><code>python3 $HS step --v -0.05 --dur 2 --name move1 --bag</code><button class="copy" data-cmd="python3 $HS step --v -0.05 --dur 2 --name move1 --bag">복사</button></div>
+  <div class="see">뒤로(명령 10 cm, 지금은 실제 약 5 cm). 앞으로는 <code>--v 0.05</code>. 두 번째부터 <code>move2</code>, <code>move3</code>…. <code>&gt;</code>에는 그냥 Enter.</div></div>`;
+document.getElementById('sections').innerHTML = html;
+
+let ph = '';
+PGOAL.forEach(([d, name], i) => {
+  ph += card(name, `목표 ${parseFloat(d) > 0 ? '앞' : '뒤'} ${Math.abs(parseFloat(d)) * 100} cm · ${i + 1}/6`,
+    `python3 $HS pgoal --d ${d} --odom_scale 1.0 --cmd_guard 2.5 --dur 10 --name ${name} --bag`,
+    `pgoal d ${signed(d)} m on /odom x 1.000, 10.0 s, |v| <= 0.25, guard 2.5 d + 0.05 = ${(2.5 * Math.abs(parseFloat(d)) + 0.05).toFixed(2)} m`,
+    ', 상태 completed 확인, 정지 오차 = 줄자 이동 − 목표 (1 cm 안이면 성공 기준 안). abort면 남은 회차 하지 않는다');
+});
+document.getElementById('pgoal').innerHTML = ph;
+
+function refresh(){
+  const skipped = new Set(order.filter(n => !n.startsWith('p')));  // 3절 24회는 12-23에 끝남
+  let next = null;
+  document.querySelectorAll('.trial').forEach(el => {
+    const n = el.dataset.name, d = done.has(n);
+    el.classList.toggle('done', d);
+    el.classList.remove('next');
+    el.querySelector('[data-done]').checked = d;
+  });
+  next = order.find(n => !done.has(n) && !skipped.has(n));
+  if (next) document.querySelector(`.trial[data-name="${next}"]`).classList.add('next');
+  const bar = document.getElementById('nextbar');
+  bar.innerHTML = next ? `다음: <a href="#" id="gonext">${next}</a>` : '3·4절 끝 → 5절';
+  const g = document.getElementById('gonext');
+  if (g) g.onclick = e => { e.preventDefault(); document.querySelector(`.trial[data-name="${next}"]`).scrollIntoView({behavior:'smooth', block:'center'}); };
+}
+document.addEventListener('change', e => {
+  const n = e.target.dataset && e.target.dataset.done; if (!n) return;
+  e.target.checked ? done.add(n) : done.delete(n);
+  localStorage.setItem(KEY, JSON.stringify([...done])); refresh();
+});
+
+async function copyText(t){
+  try { await navigator.clipboard.writeText(t); return true; } catch (_) {
+    const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy'); ta.remove(); return ok;
+  }
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button.copy'); if (!b) return;
+  const t = b.dataset.copy === 'r' ? document.getElementById('rblock').textContent
+          : b.dataset.copy === 'sync' ? document.getElementById('syncblock').textContent : b.dataset.cmd;
+  const ok = await copyText(t);
+  b.textContent = ok ? '복사됨' : '복사 실패: 직접 선택'; b.classList.toggle('ok', ok);
+  setTimeout(() => { b.textContent = '복사'; b.classList.remove('ok'); }, 1500);
+});
+refresh();
+</script>
+</body>
+</html>

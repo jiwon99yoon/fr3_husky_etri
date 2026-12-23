@@ -490,8 +490,9 @@ python3 $HS pgoal --d 0.40 --odom_scale $R --name p040f_1 --bag
 ```bash
 python3 $HS pgoal --d -0.40 --odom_scale $R --name p040b_1 --bag
 ```
-→ 각각 `pgoal d +0.30 m on /odom x R, 8.0 s, |v| <= 0.25` → 출발 cm + Enter → 약 11 s 뒤 `stopped (completed). odom: forward +0.300x m` → 도착 cm + Enter.
+→ 각각 `pgoal d +0.30 m on /odom x R, 8.0 s, |v| <= 0.25, guard 1.3 d + 0.05 = 0.44 m` → 출발 cm + Enter → 약 11 s 뒤 `stopped (completed). odom: forward +0.300x m` → 도착 cm + Enter.
 - 정지 오차 = 줄자 이동 − 목표. 기록 표에 적는다(1 cm 안이면 운반 task의 성공 기준 안).
+- **12-23 결과: 6회 모두 `abort: commanded distance ... > 1.3 d + 0.05`로 목표의 약 75 %에서 섰다.** Husky가 명령의 약 0.5배만 움직여서다(3절). 정지 오차는 재지 못했다. 다시 할 때는 5-A절.
 
 ---
 
@@ -504,6 +505,110 @@ python3 $HS summary
 → 회차 전부(시험 실행 포함 약 32줄). 화면을 사진으로 남긴다.
 
 T2에서 **Ctrl+C**(HuskyMove 취소) → `Goal canceled` 류의 줄. 그다음 T1에서 Ctrl+C.
+
+---
+
+## 5-A. (12-23 추가) 4절 다시: 안전장치 `--cmd_guard 2.5` (20분, 6회)
+
+**왜**: 12-23 3절에서 Husky는 모든 속도에서 명령의 약 0.5배만 움직였다(0.05 / 0.15 / 0.20 / 0.30 m/s에서 실측/명령 0.48 / 0.50 / 0.52 / 0.51). 줄자/odom은 0.97–1.01이라 odom은 맞다. bag에서 바퀴 엔코더는 명령만큼(20 cm) 돌았다고 나오고, odom이 배율(0.5271 × 0.9455 ≈ 0.50)로 줄여 실제와 맞춘다. 그래서 P 제어가 목표까지 가려면 명령 누적이 목표의 약 2.1배가 필요한데, 4절의 안전장치(1.3배 + 5 cm)가 그 전에 끊었다.
+
+**무엇을 바꿨나**: `husky_sysid_cmd.py`에 `--cmd_guard G`를 넣었다(기본 1.3, 1.3–2.5만 받는다). 안전장치가 명령 누적 `G × |d| + 0.05 m`에서 끊는다. 0.5배는 그대로 두고 G = 2.5로 돌려, **지금 실물에 배포하면 P 제어가 몇 cm 안에 서는지** 본다.
+- odom이 틀려 안 서더라도 실제 이동은 50 cm 목표에서 최대 약 68 cm(명령 1.30 m × 0.52)에서 끊긴다. 뒤 여유 0.7 m 안이다.
+- 실제 최고 속도가 약 0.125 m/s(명령 0.25의 절반)라 50 cm에 7–8 s 걸린다. 그래서 `--dur 10`(최대 12).
+- 그 밖의 안전장치(odom 0.3 s 끊김, |v| ≤ 0.25, 끝·Ctrl+C·에러 때 0을 1 s)는 같다.
+
+**터미널 입력 규칙**: 줄 끝이 `$`이면 명령 한 줄을 붙여 넣고 Enter. 줄 끝이 `>`(`tape START ... >`, `tape END ... >`)이면 지시점이 가리키는 **바닥 줄자 눈금 숫자만**(예: `45`) 치고 Enter. `→`로 시작하는 줄은 화면에 나오는 것이니 치지 않는다. 회차별 복사 버튼은 `experi_261221_husky_input.html`.
+
+### 5-A-1. T1: 컨트롤러 다시 띄우기
+
+5절에서 T1·T2를 껐으면 여기부터. 터미널마다 0-4의 source 줄을 먼저 친다:
+```bash
+source ~/jh_ws/ros2_ws/install/setup.bash
+source ~/jw_ws/install/setup.bash
+cd ~/jw_ws/src/fr3_husky
+HS=~/jw_ws/src/fr3_husky/fr3_husky_controller/scripts/husky_sysid_cmd.py
+```
+- FR3 두 대 Desk에서 FCI 켜짐·브레이크 풀림, Husky 차체 비상정지 버튼 풀림을 본다.
+
+T1, Hand가 두 팔에 다 있을 때:
+```bash
+ros2 launch fr3_husky_controller fr3_husky_action_controller.launch.py robot_side:=dual use_mujoco:=false load_gripper:=true launch_move_group:=false
+```
+Hand가 없을 때(판 EE 등):
+```bash
+ros2 launch fr3_husky_controller fr3_husky_action_controller.launch.py robot_side:=dual use_mujoco:=false load_gripper:=false launch_move_group:=false
+```
+→ 1-1과 같다: `Configured and activated dual_fr3_husky_action_controller`, Husky 드라이버의 `Port: /dev/ttyUSB0`. 시작 직후 `Dropping overflow measurement from encoder` 4줄은 정상(엔코더 첫 값을 버린 것, Husky와 통신이 된다는 뜻).
+
+### 5-A-2. T2: HuskyMove 시작, T3: 확인
+
+T2:
+```bash
+ros2 action send_goal /fr3_husky_husky_move fr3_husky_msgs/action/MobileMove "{}"
+```
+→ `Goal accepted with ID: ...`에서 멈춰 있다. 5-A-4까지 그대로 둔다.
+
+T3:
+```bash
+python3 $HS check | grep -E "HuskyMove|e-stop"
+```
+→ `HuskyMove goal: EXECUTING`, `e-stop button 5 held: False`. 이 명령은 저절로 끝나고 `$`로 돌아온다(Husky 안 움직임).
+
+### 5-A-3. T3: P 제어 6회
+
+- Husky 지시점을 줄자 45 cm 근처(4절과 같은 출발점)에 둔다. 앞·뒤를 번갈아 해서 출발점 근처로 돌아온다.
+- 정지: T3 Ctrl+C(기본) → 안 서면 T2 Ctrl+C → 차체 비상정지 버튼. T2 앞, 버튼 옆에 사람을 둔다.
+
+**1/6 `p030f_2`** 목표 앞 30 cm
+```bash
+python3 $HS pgoal --d 0.30 --odom_scale 1.0 --cmd_guard 2.5 --dur 10 --name p030f_2 --bag
+```
+**2/6 `p030b_2`** 목표 뒤 30 cm
+```bash
+python3 $HS pgoal --d -0.30 --odom_scale 1.0 --cmd_guard 2.5 --dur 10 --name p030b_2 --bag
+```
+**3/6 `p050f_2`** 목표 앞 50 cm
+```bash
+python3 $HS pgoal --d 0.50 --odom_scale 1.0 --cmd_guard 2.5 --dur 10 --name p050f_2 --bag
+```
+**4/6 `p050b_2`** 목표 뒤 50 cm
+```bash
+python3 $HS pgoal --d -0.50 --odom_scale 1.0 --cmd_guard 2.5 --dur 10 --name p050b_2 --bag
+```
+**5/6 `p040f_2`** 목표 앞 40 cm
+```bash
+python3 $HS pgoal --d 0.40 --odom_scale 1.0 --cmd_guard 2.5 --dur 10 --name p040f_2 --bag
+```
+**6/6 `p040b_2`** 목표 뒤 40 cm
+```bash
+python3 $HS pgoal --d -0.40 --odom_scale 1.0 --cmd_guard 2.5 --dur 10 --name p040b_2 --bag
+```
+한 회차 화면(예: `p030f_2`, 주석은 치지 않는다):
+```text
+$ python3 $HS pgoal --d 0.30 --odom_scale 1.0 --cmd_guard 2.5 --dur 10 --name p030f_2 --bag
+pgoal d +0.30 m on /odom x 1.000, 10.0 s, |v| <= 0.25, guard 2.5 d + 0.05 = 0.80 m
+tape START [cm], then Enter = start (empty = no value), Ctrl+C = cancel > 45        # ← 45만 친다
+                                         # 약 3.5 s 뒤 출발, 약 10 s 뒤 멈춤
+stopped (completed). odom: forward +0.29xx m, lateral ..., yaw ...; commanded +0.6xx m
+tape END [cm] (empty = none) > 74.5                                                   # ← 74.5만 친다
+tape +0.2950 m, odom +0.29xx m -> tape / odom 0.99x
+saved /home/husky-rcu/jw_ws/bags/husky_sysid_261221/p030f_2_... (cmd.csv, meta.json, bag/)
+```
+- 첫 줄 끝에 `guard 2.5 d + 0.05 = ...`가 없으면 옛 스크립트다. `echo $HS`와 `git log -1 -- fr3_husky_controller/scripts/husky_sysid_cmd.py`를 본다. 안전장치 한계: 30 cm 0.80 m, 40 cm 1.05 m, 50 cm 1.30 m.
+- 상태가 `completed`여야 한다. `commanded`는 odom 이동의 약 2배가 정상(0.5배 때문).
+- **또 `abort`가 나오면 그 줄을 기록하고 남은 회차는 하지 않는다.** 5-A-4로.
+- `completed`인데 줄자 이동이 목표보다 2 cm 넘게 모자라면 10 s 안에 다 못 간 것이다. 메모만 한다.
+- 정지 오차 = 줄자 이동 − 목표(cm). 8절 5-A 표에 적는다. 1 cm 안이면 운반 task 성공 기준 안.
+
+### 5-A-4. 끝내기
+
+T3:
+```bash
+python3 $HS summary | tail -8
+```
+→ 맨 아래 6줄이 `p0xx_2`, 상태 `completed`. 화면을 사진으로 남긴다.
+
+T2에서 **Ctrl+C**(HuskyMove 취소), 그다음 T1에서 **Ctrl+C**. 그리고 6절로 데이터를 옮긴다(5-A 회차도 같은 폴더 `~/jw_ws/bags/husky_sysid_261221`에 있어 6절 명령 그대로).
 
 ---
 
@@ -523,7 +628,9 @@ find ~/.ros/log -mindepth 1 -maxdepth 1 -newermt "$(date +%F) 00:00" -print0 | x
 $SSH $D "ls $B/husky_sysid_261221 | wc -l; ls $E/husky_sysid | wc -l"
 ls ~/jw_ws/bags/husky_sysid_261221 | wc -l
 ```
-→ 마지막 세 숫자가 같다(회차 폴더 수 + `tape.csv` 1). bag은 `$B`(저장소 밖), 명령 CSV·meta·tape.csv는 etri `data/robot_261221/husky_sysid/`로 간다.
+→ 마지막 세 숫자가 같다(회차 폴더 수 + `tape.csv` 1). 12-23은 3절까지 26 + 4절 6 + 5-A 6 = 38폴더라 `39`(시험 실행 `dry1`을 다시 했으면 `40`). bag은 `$B`(저장소 밖), 명령 CSV·meta·tape.csv는 etri `data/robot_261221/husky_sysid/`로 간다.
+- 5-A를 나중에 따로 했으면 이 블록을 한 번 더 돌린다. rsync는 이미 보낸 것은 건너뛰고 새 회차만 보낸다.
+- 비밀번호를 다시 묻지 않게 `ControlPersist=30m`로 연결을 30분 열어 둔다. 30분이 지나면 `$SSH $D echo ok`에서 다시 한 번 친다.
 - 기록 표(7절) 사진, 0-2 출력 사진, 1-2 `check` 출력 사진도 5070으로 보낸다.
 
 ---
@@ -599,6 +706,17 @@ kill -INT $BP; wait $BP
 | `p050b_1` | −50 cm | | | | | |
 | `p040f_1` | +40 cm | | | | | |
 | `p040b_1` | −40 cm | | | | | |
+
+**5-A (`--cmd_guard 2.5 --dur 10`)**
+
+| 회차 | 목표 | 출발 cm | 도착 cm | 줄자 이동 | 정지 오차 (줄자 − 목표) | 상태 (completed / abort) |
+|---|---|---|---|---|---|---|
+| `p030f_2` | +30 cm | | | | | |
+| `p030b_2` | −30 cm | | | | | |
+| `p050f_2` | +50 cm | | | | | |
+| `p050b_2` | −50 cm | | | | | |
+| `p040f_2` | +40 cm | | | | | |
+| `p040b_2` | −40 cm | | | | | |
 
 ---
 

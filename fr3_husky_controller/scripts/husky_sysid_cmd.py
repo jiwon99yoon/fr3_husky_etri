@@ -19,7 +19,8 @@ Safety:
     One zero message would leave 2/3 of the speed in HuskyMove's filter.
   - Joystick e-stop (button 5 on /joy) aborts the trial and sends zeros. Keep holding the button until the script prints
     "stopped": HuskyMove keeps the last command, so releasing the button with a nonzero command would drive again.
-  - pgoal aborts if the odom is older than 0.3 s, or the commanded distance passes 1.3 D + 0.05 m (odom scale wrong).
+  - pgoal aborts if the odom is older than 0.3 s, or the commanded distance passes G D + 0.05 m (odom scale wrong;
+    G = --cmd_guard, default 1.3, up to 2.5 when the base is known to move less than commanded, e.g. 0.5x on 12-23).
 
 Tape: step / pgoal ask for the floor tape-measure reading [cm] before the start and after the stop (pointer on the
 Husky, tape numbers growing toward the Husky front), and append them to <out>/tape.csv. `summary` prints all trials
@@ -54,6 +55,8 @@ STEP_DUR_MAX = 6.0    # s
 PGOAL_D_MAX = 0.6     # m
 PGOAL_KP = 1.5        # 1/s, sim CARRY_BASE_PRIOR_KP
 PGOAL_VMAX = 0.25     # m/s, sim CARRY_BASE_SCALE[0] (|a| = 1)
+PGOAL_GUARD = 1.3     # abort when commanded distance > G * |D| + 0.05 m
+PGOAL_GUARD_MAX = 2.5 # 12-23: real travel ~0.5x command, so P control needs ~2.1 D of command
 PRE_S = 1.0
 POST_S = 2.0
 STOP_MSGS = 20
@@ -232,6 +235,8 @@ def main():
     ap.add_argument('--dur', type=float, default=None, help='step: time at V [s]; pgoal: control time [s] (default 8)')
     ap.add_argument('--d', type=float, default=0.0, help='pgoal distance [m], + forward')
     ap.add_argument('--odom_scale', type=float, default=1.0, help='pgoal: real travel / odom travel (from step trials)')
+    ap.add_argument('--cmd_guard', type=float, default=PGOAL_GUARD,
+                    help=f'pgoal: abort when commanded distance > G |d| + 0.05 m (default {PGOAL_GUARD}, max {PGOAL_GUARD_MAX})')
     ap.add_argument('--rate', type=float, default=20.0)
     ap.add_argument('--name', default=None, help='trial id, e.g. f015_1')
     ap.add_argument('--out', default=os.path.expanduser('~/jw_ws/bags/husky_sysid_261221'))
@@ -254,6 +259,8 @@ def main():
             sys.exit(f'pgoal needs 0 < |--d| <= {PGOAL_D_MAX} m and 0 < --dur <= 12 s')
         if not (0.5 <= a.odom_scale <= 2.0):
             sys.exit('--odom_scale must be in [0.5, 2.0]')
+        if not (PGOAL_GUARD <= a.cmd_guard <= PGOAL_GUARD_MAX):
+            sys.exit(f'--cmd_guard must be in [{PGOAL_GUARD}, {PGOAL_GUARD_MAX}]')
     if a.mode != 'check' and not a.name:
         sys.exit('--name is required for step / pgoal')
 
@@ -294,7 +301,8 @@ def main():
         exp = expected_travel(a.v, a.dur, a.rate)
         plan = f'step v {a.v:+.2f} m/s for {a.dur:.1f} s -> about {exp:+.3f} m ({"forward" if a.v > 0 else "backward"})'
     else:
-        plan = f'pgoal d {a.d:+.2f} m on /odom x {a.odom_scale:.3f}, {a.dur:.1f} s, |v| <= {PGOAL_VMAX}'
+        plan = (f'pgoal d {a.d:+.2f} m on /odom x {a.odom_scale:.3f}, {a.dur:.1f} s, |v| <= {PGOAL_VMAX}, '
+                f'guard {a.cmd_guard:g} d + 0.05 = {a.cmd_guard * abs(a.d) + 0.05:.2f} m')
     print(('[DRY: nothing moves] ' if a.dry else '') + plan)
     tape0 = None
     if not a.yes:
@@ -359,8 +367,8 @@ def main():
                         raise Abort('odom stale')
                     rem = a.d - fwd_travel(od)
                     v = max(-PGOAL_VMAX, min(PGOAL_VMAX, PGOAL_KP * rem))
-                    if abs(cmd_int) > 1.3 * abs(a.d) + 0.05:
-                        raise Abort(f'commanded distance {cmd_int:+.3f} m > 1.3 d + 0.05 (odom scale?)')
+                    if abs(cmd_int) > a.cmd_guard * abs(a.d) + 0.05:
+                        raise Abort(f'commanded distance {cmd_int:+.3f} m > {a.cmd_guard:g} d + 0.05 (odom scale?)')
             else:
                 ph, v = 'post', 0.0
             v = max(-V_MAX, min(V_MAX, v))
@@ -403,7 +411,8 @@ def main():
         c, s = math.cos(p0[2]), math.sin(p0[2])
         fwd, lat = dx * c + dy * s, -dx * s + dy * c
         dyaw = math.degrees(math.atan2(math.sin(od_end[3] - p0[2]), math.cos(od_end[3] - p0[2])))
-    meta = dict(name=a.name, mode=a.mode, v=a.v, dur=a.dur, d=a.d, odom_scale=a.odom_scale, rate=a.rate, dry=a.dry,
+    meta = dict(name=a.name, mode=a.mode, v=a.v, dur=a.dur, d=a.d, odom_scale=a.odom_scale, cmd_guard=a.cmd_guard,
+                rate=a.rate, dry=a.dry,
                 topic=topic, status=status, start=stamp, host=socket.gethostname(), n_cmd=len(rows),
                 cmd_distance_m=cmd_int, expected_travel_m=expected_travel(a.v, a.dur, a.rate) if a.mode == 'step' else None,
                 odom_forward_m=fwd, odom_lateral_m=lat, odom_dyaw_deg=dyaw, bag=bool(bag_p))
