@@ -235,6 +235,80 @@ class GripperCommandQueue:
         self.in_flight = False
 
 
+# Carry detection for the injected blackout: the hand holds the 5 cm cube (UMI tips read 42-47 mm, 12-08), steadily
+# (a close on nothing passes this band in < 0.5 s), with the fingertips lifted above the standing cube centre.
+CARRY_WIDTH_M = (0.03, 0.06)
+CARRY_STEADY_S = 0.5
+CARRY_LIFT_DZ_M = 0.03
+
+
+class CubeVisionInjector:
+    """Injected cube vision delay and carry blackout for the real-robot vision tests (12-11). ROS-free.
+
+    - ``delay_s``: the policy sees each accepted pose this long after it arrived, on top of the real latency
+      (~1-3 policy steps). Sim counterpart: ``eval_dual_fr3_pick_place_grasp.py --vis_delay k k`` (a fixed k steps).
+    - ``blackout_s``: once per session, every pose that arrives within this long after the cube is first carried
+      (``update_carry``) is dropped and the policy keeps the last one, as a hand occlusion while carrying. Sim
+      counterpart: ``--vis_drop_len n n`` (every carry dropout n steps long, started at random while carrying).
+    Both 0 (the default): every pose is released at once, as before 12-11.
+    The node keeps the raw latest pose apart for the start checks, the success stop and the final result.
+    """
+
+    def __init__(self, delay_s: float = 0.0, blackout_s: float = 0.0):
+        self.configure(delay_s, blackout_s)
+        self._queue: list[tuple[int, object]] = []
+        self.reset_session()
+
+    def configure(self, delay_s: float, blackout_s: float) -> None:
+        if not (0.0 <= delay_s <= 1.0) or not (0.0 <= blackout_s <= 5.0):
+            raise ValueError(f"vision delay must be 0-1 s and blackout 0-5 s, got {delay_s}, {blackout_s}")
+        self.delay_ns = int(round(delay_s * 1e9))
+        self.blackout_ns = int(round(blackout_s * 1e9))
+
+    def reset_session(self) -> None:
+        """Call at start_policy: the blackout may fire once in the new session. Queued poses are kept."""
+        self.blackout_start_ns = 0
+        self.blackout_end_ns = 0
+        self.dropped = 0
+        self._carry_since_ns = 0
+
+    def blacked_out(self, now_ns: int) -> bool:
+        return self.blackout_start_ns > 0 and self.blackout_start_ns <= now_ns < self.blackout_end_ns
+
+    def push(self, now_ns: int, item) -> None:
+        """A pose arrived (already outlier-checked). Dropped while blacked out."""
+        if self.blacked_out(now_ns):
+            self.dropped += 1
+            return
+        self._queue.append((now_ns, item))
+        if len(self._queue) > 500:  # 1 s at 30 Hz is ~30; this only bounds a stuck timer
+            del self._queue[:-500]
+
+    def pop_ready(self, now_ns: int):
+        """(arrival ns, item) of the newest pose old enough for the policy, or None. Older queued poses are dropped."""
+        ready = None
+        while self._queue and self._queue[0][0] <= now_ns - self.delay_ns:
+            ready = self._queue.pop(0)
+        return ready
+
+    def update_carry(self, now_ns: int, finger_width_m: float, tcp_z_m: float, grasp_sent: bool) -> bool:
+        """Start the blackout the first time the cube is carried. True on the tick it starts."""
+        if self.blackout_ns <= 0 or self.blackout_start_ns > 0:
+            return False
+        holding = grasp_sent and CARRY_WIDTH_M[0] <= finger_width_m <= CARRY_WIDTH_M[1]
+        if not holding:
+            self._carry_since_ns = 0
+            return False
+        if not self._carry_since_ns:
+            self._carry_since_ns = now_ns
+        steady = now_ns - self._carry_since_ns >= int(CARRY_STEADY_S * 1e9)
+        if steady and tcp_z_m >= CUBE_REST_Z + CARRY_LIFT_DZ_M:
+            self.blackout_start_ns = now_ns
+            self.blackout_end_ns = now_ns + self.blackout_ns
+            return True
+        return False
+
+
 def pick_place_result(cube_position, cube_quat, goal_position, tcp_position, released: bool,
                       cube_pose_fresh: bool = True) -> dict:
     """Cube vs goal for metadata.json / results.csv (and the node's per-tick success check).

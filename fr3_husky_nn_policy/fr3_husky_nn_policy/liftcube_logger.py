@@ -56,6 +56,14 @@ STATE_AGE_FIELDS = (
     "finger_state_age_ms",        # now - oldest receive time of the 2 right finger joints (gripper topic)
     "finger_state_stamp_age_ms",  # now - oldest header stamp of those samples (gripper node stamp -> this tick)
 )
+# Cube vision as received vs as the policy saw it (pick-place node, 12-11 vision injection tests; NaN otherwise).
+# object_pose_age_ms above is the policy's view, which includes an injected delay / blackout.
+VISION_FIELDS = (
+    "object_raw_age_ms",        # now - newest pose received (before injection): the real dropout length
+    "object_raw_stamp_age_ms",  # now - its header stamp
+    "vision_extra_delay_ms",    # injected delay (0 = off)
+    "vision_blackout",          # 1 while the injected carry blackout drops poses
+)
 
 
 def fieldnames(obs_dim: int = OBS_DIM) -> tuple[str, ...]:
@@ -67,6 +75,7 @@ def fieldnames(obs_dim: int = OBS_DIM) -> tuple[str, ...]:
         *(f"q_target_{i}" for i in range(ARM_DOF)),
         *(f"object_quat_raw_{axis}" for axis in "xyzw"),  # base-frame cube orientation as received
         *STATE_AGE_FIELDS,
+        *VISION_FIELDS,
     )
 
 
@@ -125,7 +134,7 @@ class LiftCubeRunLogger:
         row = [timing[name] for name in TIMING_FIELDS] + [gripper[name] for name in GRIPPER_FIELDS]
         for array, _, _ in arrays:
             row.extend(f"{value:.9g}" for value in array)
-        row.extend(timing.get(name, float("nan")) for name in STATE_AGE_FIELDS)
+        row.extend(timing.get(name, float("nan")) for name in (*STATE_AGE_FIELDS, *VISION_FIELDS))
         self._writer.writerow(row)
         self.row_count += 1
         # A crash or e-stop should still leave the trace up to the last tick on disk.

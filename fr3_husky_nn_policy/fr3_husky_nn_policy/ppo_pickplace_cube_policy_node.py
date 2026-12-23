@@ -19,6 +19,9 @@ while IDLE, e.g. +-0.05 m around a fixed centre), z is the standing cube height.
 Cube pose: ``geometry_msgs/PoseStamped`` of the CUBE CENTRE (``/cube_tf`` as in the cube-lift runs), any frame with
 a TF to ``base``. A lost marker (the hand covers it while holding) does not stop the session: the last pose is kept,
 as in training (vision dropout). Poses outside ``object_workspace_*`` are dropped as outliers.
+Vision tests (12-11, ``CubeVisionInjector``, both 0 by default): ``vision_extra_delay_s`` delays every pose the policy
+sees, ``vision_carry_blackout_s`` drops the poses for that long once the cube is first carried. The start checks, the
+success stop and the final result use the raw latest pose (``object_raw_*``), so they are not affected.
 
 TCP: FR3 DH FK of /dual_fr3/joint_states with the base <- right link0 mount from TF; at start_policy FK link7 is
 checked against the TF link7 (``fk_tf_check_tolerance_m``).
@@ -77,6 +80,7 @@ from .pickplace_cube_core import (
     TABLE_TOP_Z,
     TARGET_LOWER,
     TARGET_UPPER,
+    CubeVisionInjector,
     GripperCommandQueue,
     build_pickplace_observation,
     cube_start_error,
@@ -131,6 +135,10 @@ class PPOPickPlaceCubePolicyNode(Node):
         # fingers: franka_gripper joint_states arrive at ~10 Hz with gaps up to ~0.15 s (2026-11-07 real runs)
         self.declare_parameter("gripper_joint_state_timeout_s", 0.5)
         self.declare_parameter("object_pose_timeout_s", 0.20)  # start_policy only; a lost marker never stops a session
+        # 12-11 vision tests (ros2 param set while IDLE): policy-side delay on top of the real one, and a blackout
+        # that starts once per session when the cube is first carried (CubeVisionInjector). 0 = off.
+        self.declare_parameter("vision_extra_delay_s", 0.0)
+        self.declare_parameter("vision_carry_blackout_s", 0.0)
         self.declare_parameter("command_timeout_s", 0.15)
         self.declare_parameter("max_policy_target_delta_rad", 0.20)
         self.declare_parameter("ready_tolerance_rad", 0.20)
@@ -189,9 +197,17 @@ class PPOPickPlaceCubePolicyNode(Node):
         self.joint_stamp_ns = np.zeros(n, dtype=np.int64)  # header stamp of the sample (0: unstamped)
         self.object_position = np.full(3, np.nan, dtype=np.float64)
         self.object_quat = np.asarray([0.0, 0.0, 0.0, 1.0], dtype=np.float64)
-        self.object_update_ns = 0
+        self.object_update_ns = 0  # policy view (after the injected delay / blackout)
         self.object_stamp_ns = 0
         self.object_rejected = 0
+        # raw latest pose as received (start checks, success stop, final result)
+        self.object_raw_position = np.full(3, np.nan, dtype=np.float64)
+        self.object_raw_quat = np.asarray([0.0, 0.0, 0.0, 1.0], dtype=np.float64)
+        self.object_raw_update_ns = 0
+        self.object_raw_stamp_ns = 0
+        self.blackout_started_s = float("nan")  # session time the injected carry blackout started
+        self.vision = CubeVisionInjector(float(self.get_parameter("vision_extra_delay_s").value),
+                                         float(self.get_parameter("vision_carry_blackout_s").value))
 
         self.state = "IDLE"  # IDLE -> PENDING -> RUNNING -> (STOPPING) -> IDLE
         self.goal_handle = None
@@ -250,6 +266,7 @@ class PPOPickPlaceCubePolicyNode(Node):
             f"mode={'SHADOW' if self.shadow_mode else 'COMMAND'}, rate={rate:.1f} Hz, "
             f"{float(self.get_parameter('episode_length_s').value):.1f} s horizon, gripper goals on {ns}, "
             f"goal xy {self._goal_xy().round(4).tolist()} (goal_xy_m + goal_offset_xy_m)"
+            f"{self._vision_note()}"
         )
 
     # ------------------------------------------------------------------ goal
@@ -259,7 +276,24 @@ class PPOPickPlaceCubePolicyNode(Node):
         value = lambda name: np.asarray(changed.get(name, self.get_parameter(name).value), dtype=np.float64)
         return value("goal_xy_m") + value("goal_offset_xy_m")
 
+    def _vision_note(self) -> str:
+        delay_s, blackout_s = self.vision.delay_ns * 1e-9, self.vision.blackout_ns * 1e-9
+        if delay_s == 0.0 and blackout_s == 0.0:
+            return ""
+        return f", VISION TEST: extra delay {delay_s:.2f} s, carry blackout {blackout_s:.2f} s"
+
     def _on_set_parameters(self, parameters) -> SetParametersResult:
+        vision = {p.name: p.value for p in parameters if p.name in ("vision_extra_delay_s", "vision_carry_blackout_s")}
+        if vision:
+            if self.state != "IDLE":
+                return SetParametersResult(successful=False, reason=f"{', '.join(vision)} can only change while IDLE ({self.state})")
+            delay_s = float(vision.get("vision_extra_delay_s", self.vision.delay_ns * 1e-9))
+            blackout_s = float(vision.get("vision_carry_blackout_s", self.vision.blackout_ns * 1e-9))
+            try:
+                self.vision.configure(delay_s, blackout_s)
+            except ValueError as error:
+                return SetParametersResult(successful=False, reason=str(error))
+            self.get_logger().info(f"vision test set: extra delay {delay_s:.2f} s, carry blackout {blackout_s:.2f} s")
         changed = {p.name: p.value for p in parameters if p.name in ("goal_xy_m", "goal_offset_xy_m")}
         if not changed:
             return SetParametersResult(successful=True)
@@ -336,10 +370,21 @@ class PPOPickPlaceCubePolicyNode(Node):
             self.object_rejected += 1
             self._log_status(f"Dropping cube pose outside the workspace: {np.round(position, 3).tolist()}")
             return
-        self.object_position = position
-        self.object_quat = quat
-        self.object_update_ns = self._now_ns()
-        self.object_stamp_ns = msg.header.stamp.sec * 1_000_000_000 + msg.header.stamp.nanosec
+        now_ns = self._now_ns()
+        stamp_ns = msg.header.stamp.sec * 1_000_000_000 + msg.header.stamp.nanosec
+        self.object_raw_position, self.object_raw_quat = position, quat
+        self.object_raw_update_ns, self.object_raw_stamp_ns = now_ns, stamp_ns
+        self.vision.push(now_ns, (position, quat, stamp_ns))
+        self._release_vision(now_ns)
+
+    def _release_vision(self, now_ns: int) -> None:
+        """Hand the newest pose old enough (injected delay) to the policy view."""
+        ready = self.vision.pop_ready(now_ns)
+        if ready is None:
+            return
+        received_ns, (position, quat, stamp_ns) = ready
+        self.object_position, self.object_quat = position, quat
+        self.object_update_ns, self.object_stamp_ns = received_ns, stamp_ns
 
     def _finger_width(self) -> float:
         return float(self.joint_position[FINGER1] + self.joint_position[FINGER1 + 1])
@@ -359,14 +404,14 @@ class PPOPickPlaceCubePolicyNode(Node):
         ready, message = self._joints_ready()
         if not ready:
             return False, message
-        if self.object_update_ns == 0:
+        if self.object_raw_update_ns == 0 or self.object_update_ns == 0:
             return False, "waiting for the cube pose"
-        if self._now_ns() - self.object_update_ns > float(self.get_parameter("object_pose_timeout_s").value) * 1e9:
+        if not self._cube_pose_fresh():
             return False, "cube pose is stale (marker not visible?)"
-        error = cube_start_error(self.object_position, self.object_quat,
+        error = cube_start_error(self.object_raw_position, self.object_raw_quat,
                                  float(self.get_parameter("max_start_tilt_deg").value), region=self.region)
         if error is None:
-            error = goal_error(self._goal_xy(), self.object_position[:2], region=self.region)
+            error = goal_error(self._goal_xy(), self.object_raw_position[:2], region=self.region)
         if error is not None:
             return False, error
         ready_error = float(np.max(np.abs(self.joint_position[RIGHT_ARM] - READY_RIGHT_ARM)))
@@ -402,12 +447,13 @@ class PPOPickPlaceCubePolicyNode(Node):
                                  self._vector_parameter("tcp_offset_position_m"))
 
     def _cube_pose_fresh(self) -> bool:
-        return self._now_ns() - self.object_update_ns <= float(self.get_parameter("object_pose_timeout_s").value) * 1e9
+        """Raw pose (not the injected policy view): start checks, success stop and final result."""
+        return self._now_ns() - self.object_raw_update_ns <= float(self.get_parameter("object_pose_timeout_s").value) * 1e9
 
     def _success_held(self, tick_ns: int) -> bool:
         """Track the success condition every tick (first_success_s); True once it has held stop_on_success_s."""
-        success = pick_place_result(self.object_position, self.object_quat, self.target_position, self._tcp_position(),
-                                    self.gripper.released, self._cube_pose_fresh())["success"]
+        success = pick_place_result(self.object_raw_position, self.object_raw_quat, self.target_position,
+                                    self._tcp_position(), self.gripper.released, self._cube_pose_fresh())["success"]
         if not success:
             self.success_since_ns = 0
             return False
@@ -456,12 +502,14 @@ class PPOPickPlaceCubePolicyNode(Node):
         self.success_since_ns = 0
         self.first_success_s = float("nan")
         self.object_rejected = 0
+        self.vision.reset_session()
+        self.blackout_started_s = float("nan")
         self.end_reason = ""
         self.session_start_ns = time.monotonic_ns()
         self.last_tick_ns = 0
         self._open_log()
-        info = (f": cube {np.round(self.object_position, 3).tolist()}, goal {np.round(self.target_position, 3).tolist()} "
-                "(base)")
+        info = (f": cube {np.round(self.object_raw_position, 3).tolist()}, goal {np.round(self.target_position, 3).tolist()} "
+                f"(base){self._vision_note()}")
         if self.shadow_mode:
             self.state = "RUNNING"
             return True, f"shadow session started{info} (inference and logging only, no commands)"
@@ -545,9 +593,17 @@ class PPOPickPlaceCubePolicyNode(Node):
     def _record_result(self, reason: str) -> None:
         """Final cube vs goal into metadata.json and one row of <result_root>/<task>/results.csv."""
         metadata = self.logger_.metadata
-        final = pick_place_result(self.object_position, self.object_quat, self.target_position, self._tcp_position(),
-                                  self.gripper.released, self._cube_pose_fresh())
-        final["cube_pose_age_ms"] = round((self._now_ns() - self.object_update_ns) * 1e-6, 1)
+        final = pick_place_result(self.object_raw_position, self.object_raw_quat, self.target_position,
+                                  self._tcp_position(), self.gripper.released, self._cube_pose_fresh())
+        final["cube_pose_age_ms"] = round((self._now_ns() - self.object_raw_update_ns) * 1e-6, 1)
+        blackout_s = None if np.isnan(self.blackout_started_s) else round(self.blackout_started_s, 2)
+        final["vision_test"] = {
+            "extra_delay_s": round(self.vision.delay_ns * 1e-9, 3),
+            "carry_blackout_s": round(self.vision.blackout_ns * 1e-9, 3),
+            "blackout_started_s": blackout_s,  # since the session start; None = not triggered (or off)
+            "poses_blacked_out": self.vision.dropped,
+        }
+        metadata["vision_test"] = final["vision_test"]
         final["first_success_s"] = None if np.isnan(self.first_success_s) else round(self.first_success_s, 2)
         metadata["final_cube_vs_goal"] = final
         e = final["error_xyz_m"]
@@ -579,6 +635,10 @@ class PPOPickPlaceCubePolicyNode(Node):
             "finger_width_m": round(self._finger_width(), 4),
             "cube_pose_age_ms": final["cube_pose_age_ms"],
             "cube_pose_rejected": self.object_rejected,
+            "vision_extra_delay_s": final["vision_test"]["extra_delay_s"],
+            "vision_carry_blackout_s": final["vision_test"]["carry_blackout_s"],
+            "vision_blackout_started_s": blackout_s,
+            "vision_poses_blacked_out": self.vision.dropped,
             "clamped_steps": self.clamped_steps,
             "log_dir": str(self.logger_.run_dir),
         }
@@ -600,6 +660,7 @@ class PPOPickPlaceCubePolicyNode(Node):
             "command_timeout_s", "max_policy_target_delta_rad", "ready_tolerance_rad", "max_start_tilt_deg",
             "control_gripper", "grasp_width_m", "grasp_speed_mps", "grasp_force_n", "grasp_epsilon_m", "open_width_m",
             "open_speed_mps", "goal_xy_m", "goal_offset_xy_m", "object_workspace_min", "object_workspace_max", "shadow_mode",
+            "vision_extra_delay_s", "vision_carry_blackout_s",
         )
         try:
             self.logger_ = LiftCubeRunLogger(
@@ -610,8 +671,8 @@ class PPOPickPlaceCubePolicyNode(Node):
                     "model_source_sha256": self.actor.source_sha256,
                     "mode": "shadow" if self.shadow_mode else "command",
                     "target_position_base": self.target_position,
-                    "cube_start_position_base": self.object_position.copy(),
-                    "cube_start_quat_base": self.object_quat.copy(),
+                    "cube_start_position_base": self.object_raw_position.copy(),
+                    "cube_start_quat_base": self.object_raw_quat.copy(),
                     # copy: the logger rewrites metadata at finalize, after joint_position was updated in place
                     "joint_start_position": self.joint_position.copy(),
                     "joint_names": list(JOINT_NAMES),
@@ -726,6 +787,7 @@ class PPOPickPlaceCubePolicyNode(Node):
 
     # ------------------------------------------------------------------ policy tick
     def _tick(self) -> None:
+        self._release_vision(self._now_ns())
         self._publish_markers()
         if self.state != "RUNNING":
             if self.state == "IDLE":
@@ -749,6 +811,11 @@ class PPOPickPlaceCubePolicyNode(Node):
 
         now_ns = self._now_ns()
         q = self.joint_position.copy()
+        if self.vision.update_carry(now_ns, self._finger_width(), float(self._tcp_position()[2]), self.gripper.sent_close):
+            self.blackout_started_s = (tick_ns - self.session_start_ns) * 1e-9
+            self.get_logger().info(
+                f"VISION TEST: carry blackout {self.vision.blackout_ns * 1e-9:.2f} s from "
+                f"{(tick_ns - self.session_start_ns) * 1e-9:.2f} s (cube poses dropped, the policy keeps the last one)")
         try:
             if self.inflight_obs:
                 # sim: send -> the next observation reads one policy step (50 ms); 0 once the result came back
@@ -809,6 +876,10 @@ class PPOPickPlaceCubePolicyNode(Node):
                         "feedback_max_joint_error_rad": self.feedback_max_joint_error,
                         "feedback_command_age_s": self.feedback_command_age,
                         **self._state_ages_ms(now_ns),
+                        "object_raw_age_ms": (now_ns - self.object_raw_update_ns) * 1e-6,
+                        "object_raw_stamp_age_ms": (now_ns - self.object_raw_stamp_ns) * 1e-6 if self.object_raw_stamp_ns else float("nan"),
+                        "vision_extra_delay_ms": self.vision.delay_ns * 1e-6,
+                        "vision_blackout": float(self.vision.blacked_out(now_ns)),
                     },
                     {
                         "gripper_raw_action": float(action[7]),

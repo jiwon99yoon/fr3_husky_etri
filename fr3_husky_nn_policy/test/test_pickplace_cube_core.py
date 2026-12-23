@@ -8,6 +8,7 @@ from fr3_husky_nn_policy.liftcube_logger import (
     GRIPPER_FIELDS,
     STATE_AGE_FIELDS,
     TIMING_FIELDS,
+    VISION_FIELDS,
     LiftCubeRunLogger,
 )
 from fr3_husky_nn_policy.pickplace_cube_core import (
@@ -16,6 +17,7 @@ from fr3_husky_nn_policy.pickplace_cube_core import (
     OBS_DIM_INFLIGHT,
     READY_RIGHT_ARM,
     REAL_REGION,
+    CubeVisionInjector,
     GripperCommandQueue,
     build_pickplace_observation,
     canonical_cube_quat,
@@ -167,8 +169,10 @@ def test_logger_observation_width(tmp_path):
     run_dir = logger.finalize("test")
     rows = list(csv.reader((run_dir / "trace.csv").open()))
     assert "obs_36" in rows[0] and len(rows[1]) == len(rows[0])
-    # arm / finger state ages come after the fixed columns; a node that does not report them writes NaN
-    assert rows[0][-4:] == list(STATE_AGE_FIELDS) and rows[1][-4:] == ["nan"] * 4
+    # arm / finger state ages and the vision columns come after the fixed columns; a node that does not report them
+    # writes NaN
+    tail = [*STATE_AGE_FIELDS, *VISION_FIELDS]
+    assert rows[0][-len(tail):] == tail and rows[1][-len(tail):] == ["nan"] * len(tail)
 
 
 def test_logger_state_age_columns(tmp_path):
@@ -179,3 +183,61 @@ def test_logger_state_age_columns(tmp_path):
     logger.append(timing, gripper, np.zeros(OBS_DIM), np.zeros(8), np.zeros(7), [0.0, 0.0, 0.0, 1.0])
     row = next(csv.DictReader((logger.finalize("test") / "trace.csv").open()))
     assert float(row["arm_state_age_ms"]) == 1.5 and float(row["finger_state_stamp_age_ms"]) == 95.0
+
+
+def test_vision_injector_off_passes_every_pose_at_once():
+    v = CubeVisionInjector()
+    v.push(1_000, "a")
+    assert v.pop_ready(1_000) == (1_000, "a") and v.pop_ready(2_000) is None
+    assert not v.update_carry(5_000_000_000, 0.045, CUBE_REST_Z + 0.1, True)  # no blackout when off
+
+
+def test_vision_injector_delay():
+    ms = 1_000_000
+    v = CubeVisionInjector(delay_s=0.3)
+    for t in (0, 33, 66):
+        v.push(t * ms, t)
+    assert v.pop_ready(250 * ms) is None
+    assert v.pop_ready(340 * ms) == (33 * ms, 33)  # newest pose at least 300 ms old; the older one is dropped
+    assert v.pop_ready(370 * ms) == (66 * ms, 66)
+
+
+def test_vision_injector_carry_blackout_once():
+    ms = 1_000_000
+    v = CubeVisionInjector(blackout_s=2.0)
+    lifted = CUBE_REST_Z + 0.05
+    # closing on nothing passes the holding band in < 0.5 s: no blackout
+    assert not v.update_carry(0, 0.05, lifted, True)
+    assert not v.update_carry(300 * ms, 0.0, lifted, True)
+    # holding steadily but not lifted yet, then lifted
+    assert not v.update_carry(1000 * ms, 0.045, CUBE_REST_Z, True)
+    assert not v.update_carry(1600 * ms, 0.045, CUBE_REST_Z, True)
+    assert v.update_carry(1650 * ms, 0.045, lifted, True)
+    v.push(1700 * ms, "hidden")
+    assert v.dropped == 1 and v.pop_ready(1700 * ms) is None
+    v.push(3700 * ms, "seen")  # after 2 s the camera sees the cube again
+    assert v.pop_ready(3700 * ms) == (3700 * ms, "seen")
+    assert not v.update_carry(4000 * ms, 0.045, lifted, True)  # once per session
+    v.reset_session()
+    assert v.dropped == 0 and not v.blacked_out(1700 * ms)
+
+
+def test_vision_injector_limits():
+    for bad in ((-0.1, 0.0), (1.5, 0.0), (0.0, 6.0)):
+        try:
+            CubeVisionInjector(*bad)
+        except ValueError:
+            continue
+        raise AssertionError(bad)
+
+
+def test_cube_run_summary_vision_gaps():
+    from fr3_husky_nn_policy.cube_run_summary import vision_gaps
+
+    t = [0.05 * k for k in range(10)]
+    age = [30.0, 60.0, 250.0, 300.0, 350.0, 20.0, 40.0, 210.0, 260.0, 310.0]  # one gap inside, one to the end
+    width = [0.08, 0.08, 0.045, 0.045, 0.045, 0.045, 0.045, 0.08, 0.08, 0.08]
+    gaps = vision_gaps(t, age, width)
+    assert len(gaps) == 2
+    assert abs(gaps[0]["length_s"] - 0.35) < 1e-9 and gaps[0]["closed"] and abs(gaps[0]["start_s"] - (0.1 - 0.25)) < 1e-9
+    assert abs(gaps[1]["length_s"] - 0.31) < 1e-9 and not gaps[1]["closed"]
