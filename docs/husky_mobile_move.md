@@ -93,6 +93,7 @@ ros2 topic pub -r 10 --times 10 /cmd_vel geometry_msgs/msg/Twist "{}"
 | `wheel_radius` × multiplier | 0.1651 × 0.9455 | 0.1651 × 1.0 |
 | `wheel_encoder_multiplier` | 0.5271 | 1.0 |
 
+- **`wheel_encoder_multiplier`는 a8a4b55(12-23)부터 바퀴 명령에도 적용된다**(명령 ÷ 0.5271, yaml 값은 그대로). 그 전에는 읽기(odom)에만 곱해져서 실물이 Twist의 약 0.5배로 움직였다. 지금은 같은 Twist에 약 2배 빨리 움직인다. 측정과 근거는 `husky_base_sysid_summary.md`.
 - multiplier는 skid-steer 보정이다. 4륜이 회전할 때 바퀴가 옆으로 미끄러져야 해서 실제 회전이 계산보다 느리고, 바퀴 간격을 넓게 잡아 바퀴 속도 차이를 키운다.
 - MuJoCo 바퀴 actuator는 `velocity` 타입, ctrlrange ±10 rad/s(약 1.65 m/s)다. 배율 5.7에서 ω 1.0 rad/s와 v 0.5 m/s를 같이 주면 바깥 바퀴가 11.9 rad/s로 잘린다(키보드 w+a 동시 입력).
 
@@ -125,6 +126,8 @@ scratchpad 스크립트로 측정했다. 팔은 home에서 PD로 고정하고 0.
 
 - **sysid**: 실제 Husky에서 직진 / 제자리 회전 / 곡선 명령을 주고 실제 속도를 측정해, MuJoCo multiplier(또는 바퀴 마찰)를 맞춘다.
   - 실제 속도는 외부 측정(카메라, 바닥 표시)으로 잰다. 휠 odom은 같은 multiplier로 계산되어 검증에 쓸 수 없다.
-  - 실제 로봇의 1.90339, 0.9455, 0.5271이 언제 어떻게 정해졌는지도 확인한다.
+  - **직진은 끝났다(12-23·12-24, `husky_base_sysid_summary.md`)**: 0.5271이 명령에 빠져 있던 것을 고쳤고, 고친 뒤 실제/명령 0.96–1.01, odom ±3 % 안이다.
+  - 회전·곡선은 `experi_261224_husky`에서 잰다(1.90339 확인).
+  - 1.90339, 0.9455, 0.5271이 언제 어떻게 정해졌는지는 676804d(2026-05-20)까지 확인했다. 0.5271을 명령에 넣지 않은 것이 의도였는지는 원저자 확인이 필요하다.
 - `gravity_z`를 launch 인자로 노출할지 결정한다(5070 Reach sim2sim 재현용).
 - 1 kHz 루프에서 cmd_vel 필터가 메시지 단위로 동작하는 문제. 정지 명령 1개로 멈추지 않고 timeout도 없다. 코드는 바꾸지 않았다.

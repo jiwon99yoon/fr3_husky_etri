@@ -11,6 +11,8 @@ Modes (python3, no build):
                                  other /cmd_vel publishers
   step  --v V [--w W] --dur T    1 s zeros, (V m/s, W rad/s) for T s, 2 s zeros. W > 0 = turn left (counter-clockwise
                                  seen from above); V and W together = arc
+        [--period P]             zigzag: w = W cos(2 pi t / P) for T = whole periods (heading swings +-W P / 2 pi
+                                 around the start heading and comes back); --v -V --w -W retraces the same path backward
   pgoal --d D [--dur 8]          the sim carry base prior on /odom: v = clip(1.5 * (D - forward odom travel), -0.25, 0.25)
   summary                        all trials in --out (no robot needed)
 Common: --name (trial id, folder name), --bag (record a rosbag2 sqlite3 bag of the trial), --dry (publish to
@@ -18,13 +20,15 @@ Common: --name (trial id, folder name), --bag (record a rosbag2 sqlite3 bag of t
 
 Safety:
   - |v| <= 0.30 m/s, |w| <= 0.30 rad/s, step |v| T <= 1.3 m and |w| T <= 0.50 rad (29 deg), T <= 6 s,
+    zigzag 2 <= P <= 8 s, T <= 10 s, heading peak |W| P / 2 pi <= 0.50 rad,
     pgoal D <= 0.6 m and |v| <= 0.25 m/s, refused otherwise.
   - Every exit path (end, Ctrl+C, SIGTERM, error, e-stop) sends 1 s of zeros (20 messages) before the bag stops.
     One zero message would leave 2/3 of the speed in HuskyMove's filter.
   - Joystick e-stop (button 5 on /joy) aborts the trial and sends zeros. Keep holding the button until the script prints
     "stopped": HuskyMove keeps the last command, so releasing the button with a nonzero command would drive again.
   - step aborts if the odom is older than 0.3 s, or the odom travel / yaw passes G x the planned one + 0.10 m / 10 deg
-    (G = --plan_guard, default 1.6: the base moves much more than commanded, e.g. a wrong wheel scale).
+    (G = --plan_guard, default 1.6: the base moves much more than commanded, e.g. a wrong wheel scale). The yaw limit
+    uses the planned peak heading (zigzag: the swing amplitude, steps: the end yaw).
   - pgoal aborts if the odom is older than 0.3 s, or the commanded distance passes G D + 0.05 m (odom scale wrong;
     G = --cmd_guard, default 1.3, up to 2.5 when the base is known to move less than commanded, e.g. 0.5x on 12-23).
 
@@ -65,6 +69,8 @@ from action_msgs.msg import GoalStatusArray
 V_MAX = 0.30          # m/s, hard limit of this script (session limit 12-21)
 W_MAX = 0.30          # rad/s, hard limit of this script (12-23)
 STEP_DUR_MAX = 6.0    # s
+ZZ_DUR_MAX = 10.0     # s, zigzag (--period)
+ZZ_PERIOD = (2.0, 8.0)  # s
 STEP_DIST_MAX = 1.3   # m, |v| * T
 STEP_YAW_MAX = 0.50   # rad, |w| * T
 PLAN_GUARD = 1.6      # step: abort when odom travel / yaw > G * planned + 0.10 m / 10 deg
@@ -90,21 +96,32 @@ MEAS_FIELDS = ('tape_start_cm', 'tape_end_cm', 'lat_start_cm', 'lat_end_cm',
                'front_start_cm', 'rear_start_cm', 'front_end_cm', 'rear_end_cm')
 
 
-def expected_travel(v, dur, rate, pre=PRE_S, post=POST_S):
-    """Travel [m] (or yaw [rad]) of the HuskyMove reference (per-message filter + 1 /s^2 limit at 1 kHz) for a step,
-    ideal plant. The linear and the angular channel have the same filter and the same limit (1.0)."""
+def cmd_at(v, t_run, period=None):
+    """Command during the run phase, t_run = time since the run started: constant, or v cos(2 pi t / P) (zigzag)."""
+    return v * math.cos(2.0 * math.pi * t_run / period) if period else v
+
+
+def expected_profile(v, dur, rate, period=None, pre=PRE_S, post=POST_S):
+    """(end, peak |.|) of the travel [m] (or yaw [rad]) of the HuskyMove reference (per-message filter + 1 /s^2 limit
+    at 1 kHz), ideal plant. The linear and the angular channel have the same filter and the same limit (1.0)."""
     dt = 0.001
     n_msg_period = int(round(1.0 / rate / dt))
-    f = ref = x = 0.0
+    f = ref = x = peak = 0.0
     total = int(round((pre + dur + post) / dt))
     for k in range(total):
         t = k * dt
         if k % n_msg_period == 0:
-            u = v if pre <= t < pre + dur else 0.0
+            u = cmd_at(v, t - pre, period) if pre <= t < pre + dur else 0.0
             f += (u - f) / 3.0
         ref += max(-dt, min(dt, f - ref))   # 1.0 /s^2 * 1 ms
         x += ref * dt
-    return x
+        peak = max(peak, abs(x))
+    return x, peak
+
+
+def expected_travel(v, dur, rate, pre=PRE_S, post=POST_S):
+    """Travel [m] (or yaw [rad]) of the reference for a constant step (see expected_profile)."""
+    return expected_profile(v, dur, rate, None, pre, post)[0]
 
 
 class SysIdNode(Node):
@@ -307,6 +324,8 @@ def main():
     ap.add_argument('--v', type=float, default=0.0, help='step speed [m/s], + forward, - backward')
     ap.add_argument('--w', type=float, default=0.0, help='step yaw rate [rad/s], + left (counter-clockwise), - right')
     ap.add_argument('--dur', type=float, default=None, help='step: time at V [s]; pgoal: control time [s] (default 8)')
+    ap.add_argument('--period', type=float, default=None,
+                    help='step zigzag: w = W cos(2 pi t / P) [s], --dur a whole number of periods')
     ap.add_argument('--d', type=float, default=0.0, help='pgoal distance [m], + forward')
     ap.add_argument('--odom_scale', type=float, default=1.0, help='pgoal: real travel / odom travel (from step trials)')
     ap.add_argument('--cmd_guard', type=float, default=PGOAL_GUARD,
@@ -328,20 +347,31 @@ def main():
     if a.mode == 'summary':
         return summary(a.out)
     if a.mode == 'step':
-        if a.dur is None or not (0.0 < a.dur <= STEP_DUR_MAX):
-            sys.exit(f'step needs 0 < --dur <= {STEP_DUR_MAX}')
+        dmax = ZZ_DUR_MAX if a.period else STEP_DUR_MAX
+        if a.dur is None or not (0.0 < a.dur <= dmax):
+            sys.exit(f'step needs 0 < --dur <= {dmax}')
         if a.v == 0.0 and a.w == 0.0:
             sys.exit('step needs --v and/or --w')
         if abs(a.v) > V_MAX + 1e-9 or abs(a.w) > W_MAX + 1e-9:
             sys.exit(f'step needs |--v| <= {V_MAX} m/s and |--w| <= {W_MAX} rad/s (got {a.v}, {a.w})')
-        if abs(a.v) * a.dur > STEP_DIST_MAX + 1e-9 or abs(a.w) * a.dur > STEP_YAW_MAX + 1e-9:
-            sys.exit(f'step needs |v| T <= {STEP_DIST_MAX} m and |w| T <= {STEP_YAW_MAX} rad '
-                     f'(got {abs(a.v) * a.dur:.2f} m, {abs(a.w) * a.dur:.2f} rad)')
+        if a.period is not None:
+            n_per = a.dur / a.period if a.period > 0 else 0.0
+            if a.w == 0.0 or not (ZZ_PERIOD[0] <= a.period <= ZZ_PERIOD[1]) or abs(n_per - round(n_per)) > 1e-6 \
+                    or round(n_per) < 1:
+                sys.exit(f'zigzag needs --w, {ZZ_PERIOD[0]} <= --period <= {ZZ_PERIOD[1]} s and --dur = a whole number '
+                         f'of periods (got --w {a.w}, --period {a.period}, --dur {a.dur})')
+            yaw_amount = abs(a.w) * a.period / (2.0 * math.pi)
+        else:
+            yaw_amount = abs(a.w) * a.dur
+        if abs(a.v) * a.dur > STEP_DIST_MAX + 1e-9 or yaw_amount > STEP_YAW_MAX + 1e-9:
+            sys.exit(f'step needs |v| T <= {STEP_DIST_MAX} m and |w| T (zigzag |w| P / 2 pi) <= {STEP_YAW_MAX} rad '
+                     f'(got {abs(a.v) * a.dur:.2f} m, {yaw_amount:.2f} rad)')
         if not (1.0 <= a.plan_guard <= 3.0):
             sys.exit('--plan_guard must be in [1.0, 3.0]')
     if a.mode == 'pgoal':
         a.dur = 8.0 if a.dur is None else a.dur
         a.w = 0.0
+        a.period = None
         if not (0.0 < abs(a.d) <= PGOAL_D_MAX) or not (0.0 < a.dur <= 12.0):
             sys.exit(f'pgoal needs 0 < |--d| <= {PGOAL_D_MAX} m and 0 < --dur <= 12 s')
         if not (0.5 <= a.odom_scale <= 2.0):
@@ -386,18 +416,23 @@ def main():
         close(node, ex, th)
         sys.exit('no /odom: the trial needs it (guards)')
 
-    exp = exp_yaw = None
+    exp = exp_yaw = exp_yaw_peak = None
     if a.mode == 'step':
         exp = expected_travel(a.v, a.dur, a.rate)
-        exp_yaw = expected_travel(a.w, a.dur, a.rate)
+        exp_yaw, exp_yaw_peak = expected_profile(a.w, a.dur, a.rate, a.period)
         parts = []
         if a.v:
             parts.append(f'v {a.v:+.2f} m/s')
         if a.w:
-            parts.append(f'w {a.w:+.2f} rad/s')
-        plan = (f'step {" + ".join(parts)} for {a.dur:.1f} s -> about {exp:+.3f} m, {math.degrees(exp_yaw):+.1f} deg'
-                + (' (left turn)' if a.w > 0 else ' (right turn)' if a.w < 0 else '')
-                + f', guard {a.plan_guard:g} x plan + 0.10 m / 10 deg')
+            parts.append(f'w {a.w:+.2f} rad/s' + (f' x cos(2 pi t / {a.period:g} s)' if a.period else ''))
+        if a.period:
+            plan = (f'step {" + ".join(parts)} for {a.dur:.1f} s -> about {exp:+.3f} m, {math.degrees(exp_yaw):+.1f} deg '
+                    f'(zigzag, heading swing +-{math.degrees(exp_yaw_peak):.1f} deg), '
+                    f'guard {a.plan_guard:g} x plan + 0.10 m / {a.plan_guard:g} x swing + 10 deg')
+        else:
+            plan = (f'step {" + ".join(parts)} for {a.dur:.1f} s -> about {exp:+.3f} m, {math.degrees(exp_yaw):+.1f} deg'
+                    + (' (left turn)' if a.w > 0 else ' (right turn)' if a.w < 0 else '')
+                    + f', guard {a.plan_guard:g} x plan + 0.10 m / 10 deg')
     else:
         plan = (f'pgoal d {a.d:+.2f} m on /odom x {a.odom_scale:.3f}, {a.dur:.1f} s, |v| <= {PGOAL_VMAX}, '
                 f'guard {a.cmd_guard:g} d + 0.05 = {a.cmd_guard * abs(a.d) + 0.05:.2f} m')
@@ -466,16 +501,16 @@ def main():
                 tr, yw = fwd_travel(od), odom_dyaw(od)
                 if abs(tr) > a.plan_guard * abs(exp) + 0.10:
                     raise Abort(f'odom travel {tr:+.3f} m > {a.plan_guard:g} x plan {exp:+.3f} + 0.10 (wheel scale?)')
-                if abs(yw) > a.plan_guard * abs(exp_yaw) + math.radians(10.0):
+                if abs(yw) > a.plan_guard * exp_yaw_peak + math.radians(10.0):
                     raise Abort(f'odom yaw {math.degrees(yw):+.1f} deg > {a.plan_guard:g} x plan '
-                                f'{math.degrees(exp_yaw):+.1f} + 10 (wheel scale?)')
+                                f'{math.degrees(exp_yaw_peak):.1f} + 10 (wheel scale?)')
             w = 0.0
             if t < PRE_S:
                 ph, v = 'pre', 0.0
             elif t < PRE_S + a.dur:
                 ph = 'run'
                 if a.mode == 'step':
-                    v, w = a.v, a.w
+                    v, w = a.v, cmd_at(a.w, t - PRE_S, a.period)
                 else:
                     rem = a.d - fwd_travel(od)
                     v = max(-PGOAL_VMAX, min(PGOAL_VMAX, PGOAL_KP * rem))
@@ -525,11 +560,11 @@ def main():
         c, s = math.cos(p0[2]), math.sin(p0[2])
         fwd, lat = dx * c + dy * s, -dx * s + dy * c
         dyaw = math.degrees(math.atan2(math.sin(od_end[3] - p0[2]), math.cos(od_end[3] - p0[2])))
-    meta = dict(name=a.name, mode=a.mode, v=a.v, w=a.w, dur=a.dur, d=a.d, odom_scale=a.odom_scale, cmd_guard=a.cmd_guard,
+    meta = dict(name=a.name, mode=a.mode, v=a.v, w=a.w, period=a.period, dur=a.dur, d=a.d, odom_scale=a.odom_scale, cmd_guard=a.cmd_guard,
                 plan_guard=a.plan_guard, meas=a.meas, floor_L_m=a.floor_L, rate=a.rate, dry=a.dry,
                 topic=topic, status=status, start=stamp, host=socket.gethostname(), n_cmd=len(rows),
                 cmd_distance_m=cmd_int, cmd_yaw_rad=cmd_yaw,
-                expected_travel_m=exp, expected_yaw_rad=exp_yaw,
+                expected_travel_m=exp, expected_yaw_rad=exp_yaw, expected_yaw_peak_rad=exp_yaw_peak,
                 odom_forward_m=fwd, odom_lateral_m=lat, odom_dyaw_deg=dyaw, bag=bool(bag_p))
     print(f'stopped ({status}). odom: forward {fwd:+.4f} m, lateral {lat:+.4f} m, yaw {dyaw:+.2f} deg; '
           f'commanded {cmd_int:+.3f} m, {math.degrees(cmd_yaw):+.1f} deg')
@@ -574,7 +609,7 @@ def main():
         fy = meta['floor_dyaw_deg']
         print(f'floor yaw {fy:+.2f} deg, odom yaw {dyaw:+.2f} deg -> odom / floor '
               + ('%.3f' % (dyaw / fy) if abs(fy) > 1.0 else '-')
-              + (f', floor / plan {fy / math.degrees(exp_yaw):.3f}' if exp_yaw else '')
+              + (f', floor / plan {fy / math.degrees(exp_yaw):.3f}' if exp_yaw and abs(exp_yaw) > 0.02 else '')
               + f'; centre shift {meta["floor_shift_cm"]:+.1f} cm (+ = left)')
     print(f'saved {tdir}' + (' (cmd.csv, meta.json, bag/)' if bag_p else ' (cmd.csv, meta.json)'))
     close(node, ex, th)

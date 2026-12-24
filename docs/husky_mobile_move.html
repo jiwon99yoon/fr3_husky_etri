@@ -149,9 +149,6 @@
   span.math.display .katex-display { margin: 0; }
   .src-note { color: var(--ink-3); font-size: 0.85em; margin-bottom: 2em; }
   </style>
-  <!--[if lt IE 9]>
-    <script src="//cdnjs.cloudflare.com/ajax/libs/html5shiv/3.7.3/html5shiv-printshiv.min.js"></script>
-  <![endif]-->
 </head>
 <body>
 <main>
@@ -341,6 +338,11 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="
 </tbody>
 </table>
 <ul>
+<li><strong><code>wheel_encoder_multiplier</code>는 a8a4b55(12-23)부터
+바퀴 명령에도 적용된다</strong>(명령 ÷ 0.5271, yaml 값은 그대로). 그
+전에는 읽기(odom)에만 곱해져서 실물이 Twist의 약 0.5배로 움직였다.
+지금은 같은 Twist에 약 2배 빨리 움직인다. 측정과 근거는
+<code>husky_base_sysid_summary.md</code>.</li>
 <li>multiplier는 skid-steer 보정이다. 4륜이 회전할 때 바퀴가 옆으로
 미끄러져야 해서 실제 회전이 계산보다 느리고, 바퀴 간격을 넓게 잡아 바퀴
 속도 차이를 키운다.</li>
@@ -415,8 +417,14 @@ m/s.</li>
 <ul>
 <li>실제 속도는 외부 측정(카메라, 바닥 표시)으로 잰다. 휠 odom은 같은
 multiplier로 계산되어 검증에 쓸 수 없다.</li>
-<li>실제 로봇의 1.90339, 0.9455, 0.5271이 언제 어떻게 정해졌는지도
-확인한다.</li>
+<li><strong>직진은 끝났다(12-23·12-24,
+<code>husky_base_sysid_summary.md</code>)</strong>: 0.5271이 명령에 빠져
+있던 것을 고쳤고, 고친 뒤 실제/명령 0.96–1.01, odom ±3 % 안이다.</li>
+<li>회전·곡선은 <code>experi_261224_husky</code>에서 잰다(1.90339
+확인).</li>
+<li>1.90339, 0.9455, 0.5271이 언제 어떻게 정해졌는지는
+676804d(2026-05-20)까지 확인했다. 0.5271을 명령에 넣지 않은 것이
+의도였는지는 원저자 확인이 필요하다.</li>
 </ul></li>
 <li><code>gravity_z</code>를 launch 인자로 노출할지 결정한다(5070 Reach
 sim2sim 재현용).</li>

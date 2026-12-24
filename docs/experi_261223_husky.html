@@ -162,6 +162,25 @@ id="실물-세션-진행표-husky-컨트롤러-수정-확인--회전속도-sysid
 없다. 12-23 세션(전진·후진만)의 다음 세션이다. 바퀴 명령 배율을 고친
 컨트롤러를 빌드하고, 먼저 직진이 명령만큼 가는지 확인한 뒤(관문), 제자리
 회전·긴 직진·P 제어 정지·곡선을 잰다.</p>
+<p><strong>12-24 세션 결과 (00:19–00:30, 로봇 PC a8a4b55)</strong></p>
+<ul>
+<li>한 절: 0-1 빌드, 1-3 <code>dry1</code>, 2절 관문, 3절 14회, 6절
+4회.</li>
+<li>안 한 절: 4절 회전(앞·뒤 지시점·가로 줄자 준비 없이 직진 확인만
+하기로 함), 5절 긴 직진(앞으로 1.2 m 가면 PC 케이블이 당겨짐), 7절
+곡선(회전 확인 뒤).</li>
+<li>관문 통과. 실제 이동 / 명령 0.96–1.01(12-23 0.48–0.52)로
+<strong>컨트롤러 수정이 확인됐다.</strong> odom도 맞다(줄자/odom
+0.97–1.04).</li>
+<li>P 제어 4회 모두 completed. 정지 오차 odom −2.2 ~ −2.5 mm(12-23 −5.3
+~ −5.5).</li>
+<li>지금 운반 sim의 베이스 범위가 실물을 모두 포함한다. 결과는
+11·12절.</li>
+<li><strong>이 문서는 12-24 결과 기록으로 닫는다.</strong> 안 한
+4·5·7절(회전, 1.2 m 직진, 곡선)과 지그재그는 <a
+href="experi_261224_husky.md">experi_261224_husky</a>에서 한다(지시점
+만들기·읽기 상세 포함).</li>
+</ul>
 <h2 id="한눈에-보기">한눈에 보기</h2>
 <p><strong>왜 하나.</strong></p>
 <ul>
@@ -844,6 +863,9 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href=
 끝 <code>stopped (completed). ... commanded +0.000 m, +22.9 deg</code>,
 <code>saved ... (cmd.csv, meta.json)</code>.</p>
 <ul>
+<li><strong>12-24: <code>dry1</code>은 <code>ctrl-c</code>로 끝남(bag
+있음, 로깅 확인용이라 문제없음). <code>dry2</code>는 안
+함.</strong></li>
 <li>Husky가 움직이면 안 된다(<code>--dry</code>). 움직이면 T1을 Ctrl+C로
 끄고 기록한다.</li>
 <li><code>--meas floor2 needs --floor_L</code> 에러면 T3에서 0-4의
@@ -944,6 +966,9 @@ T1 터미널의
 뒤에도 맞아야 한다). 이 밖이면 기록하고 계속한다.</li>
 <li>방향이 반대면(앞 명령에 뒤로 감) T2 Ctrl+C로 끄고 기록한다.
 12-23에는 맞았다.</li>
+<li><strong>12-24 결과: 통과.</strong> <code>f005_0</code> tape/plan
+0.950, <code>b005_0</code> 0.975 (12-23 0.05 m/s는 0.48). tape/odom
+0.969 / 0.994.</li>
 <li><strong>관문을 통과 못 했을 때 4절만 하는 방법</strong>: 회전 응답과
 odom yaw는 12-23 컨트롤러로도 잴 수 있다(명령의 약 0.5배로 돈다). 4절
 명령을 그대로 쓰고, 기록 표 메모에 <code>12-23 컨트롤러</code>라고
@@ -1065,8 +1090,20 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb33-1"><a href=
 회차만 크게 다르면 그 회차 이름과 이유(줄자 읽기, 미끄럼)를 메모하고 그
 회차만 이름 끝에 <code>r</code>을 붙여 한 번 더 한다(예:
 <code>--name b030_2r</code>).</p>
+<p><strong>12-24 결과: 14회 모두 completed.</strong></p>
+<ul>
+<li>tape/plan: 0.05 m/s 0.950–0.975, 0.15 1.000(4회), 0.30 1.000–1.025,
+0.02 1.000.</li>
+<li>tape/odom: 0.05 0.97–1.00, 0.15 1.014–1.016, 0.30 1.01–1.04, 0.02
+1.04. 0.02의 1.04는 10 cm 중 4 mm라 줄자 눈금(0.5 cm) 안이다.</li>
+<li>0.02 m/s도 10 cm 다 갔다(데드밴드 문제 없음).</li>
+<li>계단 응답 fit(12절)은 지연 30–40 ms, τ 5–20 ms로 12-23과 같다.</li>
+</ul>
 <hr />
 <h2 id="4-제자리-회전-35분-26회">4. 제자리 회전 (35분, 26회)</h2>
+<p><strong>12-24: 이 절은 안 했다</strong>(앞·뒤 지시점·가로 줄자 준비
+없이 직진 확인만 하기로 함). <a
+href="experi_261224_husky.md">experi_261224_husky</a> 4절에서 한다.</p>
 <h3 id="4-0-가로-줄자-깔기">4-0. 가로 줄자 깔기</h3>
 <ol type="1">
 <li>Husky가 3절 출발점 근처에 서 있는 채로 한다. 움직이지 않는다.</li>
@@ -1323,6 +1360,10 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb61-1"><a href=
 </ul>
 <hr />
 <h2 id="5-긴-직진-10분-4회">5. 긴 직진 (10분, 4회)</h2>
+<p><strong>12-24: 안 했다</strong>(앞으로 1.2 m 가면 로봇 PC 케이블이
+당겨짐). <a href="experi_261224_husky.md">experi_261224_husky</a>
+3절에서 한다(케이블 확인 포함). 3·6절 직진 회차의 자이로 적분으로 본
+휘어짐은 약 0.4°/m, 0.6 m에서 옆 0.3 cm 미만이다(12절).</p>
 <p>0.20 m/s × 6 s = 1.2 m. 12-23에는 odom의 옆·yaw가 늘 0.000이라 직진이
 휘는지 볼 수 없었다. 오늘은 줄자 이동 + 옆 눈금(손) + 자이로(bag)로
 본다.</p>
@@ -1433,9 +1474,20 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb69-1"><a href=
 <li><code>abort: commanded distance ...</code>가 나오면 고친
 컨트롤러에서도 명령보다 덜 가는 것이다. 남은 회차는 하지 않고
 기록한다.</li>
+<li><strong>12-24 결과: 4회 모두 completed, 안전장치 안 걸림.</strong>
+<ul>
+<li>정지 오차: odom −2.2 ~ −2.5 mm(12-23 −5.3 ~ −5.5), 줄자 −0.5 ~ −1.0
+cm(0.5 cm 눈금). 4회 모두 덜 갔다(넘어간 회차 없음).</li>
+<li>1 cm 안 도착 2.05 s(30 cm), 2.85 s(50 cm). 예상 2.0 / 2.8 s와 맞다.
+완전 정지 2.85 / 3.7 s.</li>
+<li>P 명령이 약 0.0035 m/s로 줄었을 때 바퀴가 섰다. 오차 ≈ 0.0035 / 1.5
+= 2.3 mm.</li>
+</ul></li>
 </ul>
 <hr />
 <h2 id="7-곡선-12분-8회">7. 곡선 (12분, 8회)</h2>
+<p><strong>12-24: 안 했다</strong>(회전 확인 뒤에 한다). <a
+href="experi_261224_husky.md">experi_261224_husky</a> 5절에서 한다.</p>
 <p>전진 0.15 m/s + 회전 ±0.15 rad/s × 3 s(반지름 1 m, 45 cm, 25.8°).
 앞으로 곡선을 간 뒤 같은 곡선을 거꾸로 되짚어(v, w 둘 다 부호 반대)
 제자리로 돌아온다. 손 측정은 없다(<code>--meas none</code>, Enter =
@@ -1530,6 +1582,8 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb79-1"><a href=
 + 5절 4 + 6절 4 + 7절 8 = 60폴더라 <code>62</code>.
 <code>move</code>·<code>r</code> 회차를 했으면 그만큼 더.</p>
 <ul>
+<li>12-24는 <code>dry1</code> + 2절 2 + 3절 14 + 6절 4 = 21폴더라
+<code>23</code>이었다.</li>
 <li>bag은 <code>$B</code>(저장소 밖), 명령 CSV·meta·tape.csv·meas.csv는
 etri <code>data/robot_261223/husky_sysid/</code>로 간다.</li>
 <li>비밀번호를 다시 묻지 않게 <code>ControlPersist=30m</code>로 연결을
@@ -1569,19 +1623,22 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb81-1"><a href=
 </ul>
 <hr />
 <h2 id="11-기록-표">11. 기록 표</h2>
-<p><strong>세션</strong>: 날짜 ______, 시작 시각 ______, 바닥 ______,
-Husky 배터리 ______, <code>load_gripper</code> ______, T2 정지 담당
-______, 조이스틱 있음/없음 ______</p>
+<p><strong>세션</strong>: 날짜 2026-12-24, 시작 시각 00:19
+(<code>dry1</code>, 첫 움직임 <code>f005_0</code> 00:20, 끝
+<code>p050b_1</code> 00:29), 바닥 ______, Husky 배터리 ______,
+<code>load_gripper</code> ______, T2 정지 담당 ______, 조이스틱
+있음/없음 ______</p>
 <p><strong>0-1 빌드</strong>: <code>Summary: 1 package finished</code>
 ______, 새 <code>.so</code> 줄 수 ______, 컨트롤러 (고친 판 / 12-23 판)
-______</p>
+고친 판 (로봇 PC a8a4b55)</p>
 <p><strong>0-2 로봇 PC 값</strong>: <code>wheel_diameter</code> ______,
 <code>max_accel</code> ______, <code>max_speed</code> ______,
 <code>io_rate</code> ______, <code>wheel_separation_multiplier</code>
 ______, <code>wheel_radius_multiplier</code> ______,
 <code>wheel_encoder_multiplier</code> ______,
 <code>angular.z.max_velocity</code> ______</p>
-<p><strong>0-3 지시점 거리</strong> <code>L</code> = ______ m</p>
+<p><strong>0-3 지시점 거리</strong> <code>L</code> = ______ m (12-24 안
+잼, 4절 안 함)</p>
 <p><strong>1-2 check</strong>: joint_states ______ Hz, odom ______ Hz,
 filtered ______ Hz, joy ______ Hz, <code>/imu/data</code> ______ Hz,
 gyro at rest <code>/imu/data</code> mean z ______ std ______</p>
@@ -1601,21 +1658,21 @@ gyro at rest <code>/imu/data</code> mean z ______ std ______</p>
 <tbody>
 <tr class="odd">
 <td><code>f005_0</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>35</td>
+<td>54</td>
+<td>+0.196</td>
+<td>0.969</td>
+<td>0.950</td>
+<td>통과</td>
 </tr>
 <tr class="even">
 <td><code>b005_0</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>54</td>
+<td>34.5</td>
+<td>−0.196</td>
+<td>0.994</td>
+<td>0.975</td>
+<td>통과</td>
 </tr>
 </tbody>
 </table>
@@ -1637,147 +1694,148 @@ gyro at rest <code>/imu/data</code> mean z ______ std ______</p>
 <tr class="odd">
 <td>1</td>
 <td><code>f015_1</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>34.5</td>
+<td>79.5</td>
+<td>+0.444</td>
+<td>1.014</td>
+<td>1.000</td>
 <td></td>
 </tr>
 <tr class="even">
 <td>2</td>
 <td><code>b015_1</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>79.5</td>
+<td>34.5</td>
+<td>−0.443</td>
+<td>1.016</td>
+<td>1.000</td>
 <td></td>
 </tr>
 <tr class="odd">
 <td>3</td>
 <td><code>f015_2</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>34.5</td>
+<td>79.5</td>
+<td>+0.443</td>
+<td>1.015</td>
+<td>1.000</td>
 <td></td>
 </tr>
 <tr class="even">
 <td>4</td>
 <td><code>b015_2</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>79.5</td>
+<td>34.5</td>
+<td>−0.444</td>
+<td>1.014</td>
+<td>1.000</td>
 <td></td>
 </tr>
 <tr class="odd">
 <td>5</td>
 <td><code>f005_1</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>34.5</td>
+<td>53.5</td>
+<td>+0.196</td>
+<td>0.971</td>
+<td>0.950</td>
 <td></td>
 </tr>
 <tr class="even">
 <td>6</td>
 <td><code>b005_1</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>53.5</td>
+<td>34.5</td>
+<td>−0.196</td>
+<td>0.969</td>
+<td>0.950</td>
 <td></td>
 </tr>
 <tr class="odd">
 <td>7</td>
 <td><code>f005_2</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>34.5</td>
+<td>54</td>
+<td>+0.196</td>
+<td>0.994</td>
+<td>0.975</td>
 <td></td>
 </tr>
 <tr class="even">
 <td>8</td>
 <td><code>b005_2</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>54</td>
+<td>34.5</td>
+<td>−0.196</td>
+<td>0.995</td>
+<td>0.975</td>
 <td></td>
 </tr>
 <tr class="odd">
 <td>9</td>
 <td><code>f030_1</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>34.5</td>
+<td>95.5</td>
+<td>+0.593</td>
+<td>1.028</td>
+<td>1.017</td>
 <td></td>
 </tr>
 <tr class="even">
 <td>10</td>
 <td><code>b030_1</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>95.5</td>
+<td>35</td>
+<td>−0.595</td>
+<td>1.017</td>
+<td>1.008</td>
 <td></td>
 </tr>
 <tr class="odd">
 <td>11</td>
 <td><code>f030_2</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>35</td>
+<td>96.5</td>
+<td>+0.592</td>
+<td>1.039</td>
+<td>1.025</td>
 <td></td>
 </tr>
 <tr class="even">
 <td>12</td>
 <td><code>b030_2</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>96.5</td>
+<td>36.5</td>
+<td>−0.594</td>
+<td>1.010</td>
+<td>1.000</td>
 <td></td>
 </tr>
 <tr class="odd">
 <td>13</td>
 <td><code>f002_1</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>36.5</td>
+<td>46.5</td>
+<td>+0.096</td>
+<td>1.039</td>
+<td>1.000</td>
 <td></td>
 </tr>
 <tr class="even">
 <td>14</td>
 <td><code>b002_1</code></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>46.5</td>
+<td>36.5</td>
+<td>−0.096</td>
+<td>1.039</td>
+<td>1.000</td>
 <td></td>
 </tr>
 </tbody>
 </table>
 <p><strong>4절 제자리 회전</strong> (바닥° = 화면
-<code>floor yaw</code>, odom° = 화면 <code>odom yaw</code>)</p>
+<code>floor yaw</code>, odom° = 화면 <code>odom yaw</code>). 12-24 안
+함</p>
 <table>
 <thead>
 <tr class="header">
@@ -2135,7 +2193,7 @@ gyro at rest <code>/imu/data</code> mean z ______ std ______</p>
 </tr>
 </tbody>
 </table>
-<p><strong>5절 긴 직진</strong></p>
+<p><strong>5절 긴 직진</strong> (12-24 안 함)</p>
 <table>
 <thead>
 <tr class="header">
@@ -2215,43 +2273,43 @@ gyro at rest <code>/imu/data</code> mean z ______ std ______</p>
 <tr class="odd">
 <td><code>p030f_1</code></td>
 <td>+30 cm</td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>37</td>
+<td>66.5</td>
+<td>+29.5 cm</td>
+<td>−0.5 cm (odom −2.5 mm)</td>
+<td>completed</td>
 </tr>
 <tr class="even">
 <td><code>p030b_1</code></td>
 <td>−30 cm</td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>66.5</td>
+<td>37</td>
+<td>−29.5 cm</td>
+<td>−0.5 cm (odom −2.3 mm)</td>
+<td>completed</td>
 </tr>
 <tr class="odd">
 <td><code>p050f_1</code></td>
 <td>+50 cm</td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>37</td>
+<td>86</td>
+<td>+49.0 cm</td>
+<td>−1.0 cm (odom −2.2 mm)</td>
+<td>completed</td>
 </tr>
 <tr class="even">
 <td><code>p050b_1</code></td>
 <td>−50 cm</td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
+<td>86</td>
+<td>37</td>
+<td>−49.0 cm</td>
+<td>−1.0 cm (odom −2.3 mm)</td>
+<td>completed</td>
 </tr>
 </tbody>
 </table>
-<p><strong>7절 곡선</strong> (화면 <code>stopped</code> 줄의 odom
-값)</p>
+<p><strong>7절 곡선</strong> (화면 <code>stopped</code> 줄의 odom 값).
+12-24 안 함</p>
 <table>
 <thead>
 <tr class="header">
@@ -2377,7 +2435,7 @@ RMS</li>
 <th>무엇</th>
 <th>어떻게</th>
 <th>12-23 (고치기 전)</th>
-<th>오늘</th>
+<th>12-24 (고친 뒤)</th>
 </tr>
 </thead>
 <tbody>
@@ -2385,82 +2443,102 @@ RMS</li>
 <td>실제 속도 / 명령</td>
 <td>줄자 이동 / 기준 속도 적분(<code>K_real</code>)</td>
 <td>0.48–0.52</td>
-<td>예상: 0.95–1.05. XXX (분석 후 기입)</td>
+<td><strong>0.957–1.011</strong> (16회). 0.05 m/s 0.96–0.98, 0.15 1.00,
+0.30 1.00–1.01, 0.02 1.01. 고친 컨트롤러 확인</td>
 </tr>
 <tr class="even">
 <td>바퀴 엔코더 / 명령</td>
 <td><code>K_w</code> (엔코더 × 0.1651 m)</td>
 <td>0.99–1.05</td>
-<td>예상: 약 2.0 (고친 뒤 정상). XXX (분석 후 기입)</td>
+<td>1.95–1.99 (예상 약 2.0과 같음. 엔코더 단위가 실제의 약 2배라서
+정상)</td>
 </tr>
 <tr class="odd">
 <td>odom 오차</td>
 <td>줄자/odom</td>
 <td>0.97–1.01</td>
-<td>예상: 0.97–1.01 (같음). XXX (분석 후 기입)</td>
+<td>0.97–1.04. 0.15·0.30 m/s에서 1.01–1.04로 odom이 1–3 % 덜 센다(줄자
+0.5 cm 눈금으로 0.15 m/s 45 cm면 ±1.6 %). 0.02의 1.04는 10 cm 중 4 mm.
+<strong>odom은 ±3 % 안에서 맞다</strong></td>
 </tr>
 <tr class="even">
 <td>직진 지연·τ</td>
 <td>기준 속도 대 바퀴 속도 fit</td>
 <td>d 35–50 ms, τ 0–25 ms</td>
-<td>예상: 같음. XXX (분석 후 기입)</td>
+<td>d 30–40 ms, τ 5–20 ms, d + τ 45–50 ms. 12-23과 같다(속도·방향
+무관)</td>
 </tr>
 <tr class="odd">
 <td>저속 데드밴드</td>
 <td><code>f002</code>·<code>b002</code>, P 정지 끝의 남은 명령</td>
-<td>Twist 약 0.010–0.012 m/s</td>
-<td>예상: 약 0.005–0.006. XXX (분석 후 기입)</td>
+<td>Twist 약 0.010–0.012 m/s (P 정지 끝 0.008)</td>
+<td>0.02 m/s도 계획만큼(10 cm) 갔다. P 정지 끝 남은 명령 0.0032–0.0037
+m/s에서 바퀴가 섰다(12-23 Twist 0.008 = 실제 약 0.004 m/s와 같은 실제
+속도 문턱)</td>
 </tr>
 <tr class="even">
 <td>회전 배율 (실제 yaw / 명령)</td>
 <td>바닥 yaw(또는 자이로) / 기준 yaw(<code>K_yaw</code>)</td>
 <td>잰 적 없음</td>
-<td>예상: 약 1.0 (1.90339가 실효 바퀴 폭에 맞게 보정돼 있으면). XXX
-(분석 후 기입)</td>
+<td>12-24 안 함 → experi_261224_husky 4절</td>
 </tr>
 <tr class="odd">
 <td>odom yaw 오차</td>
 <td>odom yaw / 실제 yaw(<code>odom/real</code>), 제안
 <code>wheel_separation_multiplier</code> = 1.90339 × odom/real</td>
 <td>잰 적 없음(odom yaw 늘 0.000)</td>
-<td>예상: 약 1.0 (위와 같은 조건). XXX (분석 후 기입)</td>
+<td>12-24 안 함(직진 20회의 odom yaw·옆은 또 모두 0.000) →
+experi_261224_husky 4절</td>
 </tr>
 <tr class="even">
 <td>yaw 지연·τ</td>
 <td>기준 yaw 속도 대 자이로·바퀴 fit</td>
 <td>잰 적 없음</td>
-<td>XXX (분석 후 기입)</td>
+<td>12-24 안 함 → experi_261224_husky 4·6절</td>
 </tr>
 <tr class="odd">
 <td>자이로 대 바닥</td>
 <td>자이로 적분 / 바닥 yaw</td>
 <td>잰 적 없음</td>
-<td>예상: 0.97–1.03. XXX (분석 후 기입)</td>
+<td>12-24 안 함(정지 잡음 0.0004–0.0005 rad/s, 20회) →
+experi_261224_husky 4절</td>
 </tr>
 <tr class="even">
 <td>긴 직진 휘어짐</td>
 <td>옆 이동(손), 자이로 yaw</td>
 <td>odom으로 못 봄</td>
-<td>XXX (분석 후 기입)</td>
+<td>5절 안 함. 대신 3·6절 직진 회차의 자이로 z 적분: 앞으로 +0.16°(0.44
+m)·+0.08 ~ +0.20°(0.6 m), 뒤로 −0.17 ~ −0.24°, 약 0.4°/m. 같은 쪽 바퀴가
+약 0.7 % 빠른 것과 맞는 모양이다. 옆 이동 추정 0.3 cm 미만(0.6 m).
+부호는 회전 시험 전이라 미확인. 1.2 m 손 측정 → experi_261224_husky
+3절</td>
 </tr>
 <tr class="odd">
 <td>P 정지</td>
 <td>정지 오차, 1 cm 안 도착 시각</td>
 <td>−5.3 ~ −5.5 mm, 4.6 / 6.2 s (30 / 50 cm)</td>
-<td>예상: −3 ~ −4 mm, 약 2.0 / 2.8 s. XXX (분석 후 기입)</td>
+<td>odom −2.2 ~ −2.5 mm, 줄자 −0.5 ~ −1.0 cm. 1 cm 안 2.05 / 2.85 s(예상
+2.0 / 2.8). 체인 fit K 0.98–0.99, 열린 고리 RMS 0.6–0.9 mm. <strong>지금
+sim 중심 모델(배율 1.0, 데드밴드 없음)이 실물과 RMS 3.0–3.4
+mm</strong>(12-23은 40–84 mm)</td>
 </tr>
 <tr class="even">
 <td>곡선</td>
 <td>odom·자이로 yaw 대 명령, 갔다 되짚은 뒤 남은 차이</td>
 <td>잰 적 없음</td>
-<td>XXX (분석 후 기입)</td>
+<td>12-24 안 함 → experi_261224_husky 5·6절</td>
 </tr>
 <tr class="odd">
 <td>sim 반영</td>
 <td><code>CARRY_BASE_DELAY_STEPS</code>·<code>LAG_TAU</code>·<code>LIN_SCALE</code>를
 측정 중심 ± 폭으로 + 데드밴드 항, 회전 task용 yaw 모델</td>
 <td>배율 0.48–0.52는 sim 범위(0.9–1.1) 밖이었다</td>
-<td>XXX (분석·재평가 후 기입)</td>
+<td>fit 제안 <code>CARRY_BASE_DELAY_STEPS</code> (3, 4)(지금 0–10),
+<code>LAG_TAU</code> 0.005–0.02 s(지금 0–0.2), <code>LIN_SCALE</code>
+0.957–1.011(지금 0.9–1.1). <strong>모두 지금 범위 안이다.</strong>
+데드밴드는 정지 오차 2.3 mm라 1 cm 기준에 영향이 작다. 그래서 운반 sim은
+그대로 써도 된다. 범위를 좁혀 재학습할지, 회전 task용 yaw 모델은
+experi_261224_husky 결과를 보고 정한다.</td>
 </tr>
 </tbody>
 </table>
@@ -2475,22 +2553,14 @@ RMS</li>
 </thead>
 <tbody>
 <tr class="odd">
-<td>12절 결과 표 "오늘" 열</td>
-<td>fit·P 정지 분석 결과</td>
-<td>9절 rsync, 12절 명령 뒤</td>
-</tr>
-<tr class="even">
-<td>12절 sim 반영</td>
-<td>운반 sim 범위 갱신, 데드밴드 항, yaw 모델, 운반 재평가</td>
-<td>분석 결과를 보고 결정한 뒤</td>
-</tr>
-<tr class="odd">
-<td>11절 기록 표</td>
+<td>11절 기록 표 세션·0-2·1-2 줄</td>
 <td>세션 중 손으로 적은 값(사진)</td>
-<td>세션 중 / 사진 받은 뒤</td>
+<td>사진 받은 뒤</td>
 </tr>
 </tbody>
 </table>
+<p>회전·긴 직진·곡선·sim yaw 모델은 이 문서의 빈칸이 아니다.
+experi_261224_husky에서 잰다.</p>
 </main>
 </body>
 </html>

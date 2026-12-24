@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Husky 베이스: 바퀴 명령 배율 수정과 직진 SysID
+(12-23·12-24)</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+  <style>
+  :root {
+    --bg: #f3f5f6; --surface: #ffffff; --surface-2: #eaeef1;
+    --ink: #14191d; --ink-2: #4a535b; --ink-3: #78818a;
+    --line: #dde2e6; --line-2: #c3cbd2; --accent: #2a78d6;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+      --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+    --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.7 var(--font-body); word-break: keep-all; overflow-wrap: break-word;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 16px 80px; }
+  h1 { font-size: 1.75rem; line-height: 1.3; margin: 0 0 0.6em; font-weight: 700; }
+  h2 {
+    font-size: 1.3rem; margin: 2.2em 0 0.6em; padding-top: 1em; border-top: 1px solid var(--line-2); font-weight: 600;
+  }
+  h3 { font-size: 1.1rem; margin: 1.6em 0 0.4em; font-weight: 600; }
+  p, ul, ol { margin: 0.6em 0; }
+  li { margin: 0.2em 0; }
+  strong { font-weight: 600; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+  a { color: var(--accent); }
+  code {
+    font-family: var(--font-mono); font-size: 0.86em; background: var(--surface-2);
+    padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere;
+  }
+  img { max-width: 100%; height: auto; }
+  pre { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  /* 표: 좁은 화면에서는 표만 가로로 스크롤 */
+  table {
+    display: block; width: fit-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1em 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font-size: 0.93em;
+  }
+  th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--surface-2); font-weight: 600; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td { font-variant-numeric: tabular-nums; }
+  td:first-child { min-width: 5.5em; }
+  /* 수식 */
+  .katex { font-size: 1.08em; }
+  span.math.display {
+    display: block; margin: 0.9em 0; padding: 12px 16px; background: var(--surface);
+    border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px;
+    overflow-x: auto; overflow-y: hidden;
+  }
+  span.math.display .katex-display { margin: 0; }
+  .src-note { color: var(--ink-3); font-size: 0.85em; margin-bottom: 2em; }
+  </style>
+</head>
+<body>
+<main>
+<p class="src-note">원본: husky_base_sysid_summary.md (이 html은 scripts/tools/md_to_html.sh로 만든 것)</p>
+<h1 id="husky-베이스-바퀴-명령-배율-수정과-직진-sysid-12-2312-24">Husky
+베이스: 바퀴 명령 배율 수정과 직진 SysID (12-23·12-24)</h1>
+<p>실물 Husky에서 Twist 명령과 실제 이동을 비교했다. 그 결과 실제 이동이
+명령의 절반이었고, 원인은 컨트롤러 코드에 있었다. 이 문서는 실험한 것,
+관측한 사실, 바꾼 것을 정리한다. 회차별 진행과 기록은 진행표
+<code>experi_261221_husky</code>(12-23 세션)와
+<code>experi_261223_husky</code>(12-24 세션)에 있다.</p>
+<h2 id="요약">요약</h2>
+<ul>
+<li>고치기 전(12-23): <strong>Husky가 모든 속도에서 Twist 명령의
+0.48–0.52배로 움직였다.</strong> odom은 줄자와 맞았다(0.97–1.01).</li>
+<li>원인: yaml의 <code>wheel_encoder_multiplier</code> 0.5271이 엔코더
+읽기(odom)에만 곱해지고, 바퀴 명령에는 안 들어갔다.</li>
+<li><strong>바꾼 것: <code>fr3_husky_model_updater.cpp</code>의 바퀴
+명령을 ÷ <code>wheel_encoder_multiplier</code>로 바꿨다(a8a4b55). yaml
+값은 그대로다.</strong></li>
+<li>고친 뒤(12-24): 실제/명령 0.96–1.01, odom은 그대로 맞다. P 제어 정지
+오차는 −5.4 mm에서 −2.3 mm로 줄었다.</li>
+<li><strong>같은 Twist에 고치기 전보다 약 2배 빨리 움직인다.</strong>
+예전 동작에 맞춰 둔 속도·게인이 있으면 다시 확인해야 한다.</li>
+<li>아직 직진만 쟀다. 회전(<code>wheel_separation_multiplier</code>
+1.90339가 맞는지), 긴 직진, 곡선은 <code>experi_261224_husky</code>에서
+잰다.</li>
+</ul>
+<h2 id="1-실험">1. 실험</h2>
+<table>
+<thead>
+<tr class="header">
+<th>세션</th>
+<th>시각</th>
+<th>컨트롤러</th>
+<th>한 것</th>
+<th>진행표</th>
+<th>데이터 (5070)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>12-23</td>
+<td>22:11–22:26, 22:38–</td>
+<td>고치기 전</td>
+<td>직진 계단 26회(0.05 / 0.15 / 0.20 / 0.30 m/s, 앞·뒤), P 제어 정지
+6회(안전장치로 중단) + 다시 6회</td>
+<td><code>experi_261221_husky</code></td>
+<td><code>~/bags/robot_261221/husky_sysid_261221</code></td>
+</tr>
+<tr class="even">
+<td>12-24</td>
+<td>00:19–00:29</td>
+<td>고친 뒤 (a8a4b55)</td>
+<td>직진 확인 2회, 직진 계단 14회(0.02–0.30 m/s), P 제어 정지 4회(30 /
+50 cm)</td>
+<td><code>experi_261223_husky</code></td>
+<td><code>~/bags/robot_261223/husky_sysid_261223</code></td>
+</tr>
+</tbody>
+</table>
+<p>두 세션 모두 팔은 HuskyMove가 지금 자세로 잡았고, 물체는 없었다.
+진행표 이름과 세션 날짜가 하루씩 다르다. 진행표를 쓴 날짜가
+이름이다.</p>
+<p><strong>측정 방법</strong></p>
+<ul>
+<li><strong>명령</strong>: 스크립트
+<code>fr3_husky_controller/scripts/husky_sysid_cmd.py</code>가
+<code>/cmd_vel</code>로 0 1 s → 계단 → 0을 보낸다. 회차마다 bag을
+남긴다.</li>
+<li><strong>실제 이동</strong>: 차체 옆에 붙인 지시점과 바닥 줄자로
+잰다. 시작·끝 눈금을 손으로 읽어 스크립트에 친다.</li>
+<li><strong>함께 기록하는 것</strong>:
+<ul>
+<li><code>/odom</code> (바퀴 odom, 50 Hz)</li>
+<li><code>/dual_fr3_husky/joint_states</code>의 바퀴 4개 (100 Hz)</li>
+<li><code>/imu/data</code> (자이로)</li>
+</ul></li>
+<li><strong>분석</strong>: 5070에서
+<code>dual_fr3_lab/scripts/tools/mobile_base/husky_sysid_fit.py</code>로
+한다. bag의 명령으로 컨트롤러 필터·가속 제한을 다시 계산해 기준 속도를
+만들고, 바퀴 속도와 줄자에 맞춘다. P 제어는
+<code>husky_pgoal_check.py</code>로 분석한다.
+<ul>
+<li>두 도구 모두 값을 아는 가짜 Husky로 먼저 검증했다.</li>
+</ul></li>
+</ul>
+<h2 id="2-관측한-사실">2. 관측한 사실</h2>
+<h3 id="21-고치기-전-12-23">2.1 고치기 전 (12-23)</h3>
+<table>
+<thead>
+<tr class="header">
+<th>무엇</th>
+<th>값</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>실제 이동 / 명령</td>
+<td>0.48 (0.05 m/s), 0.50 (0.15), 0.52 (0.20), 0.51 (0.30)</td>
+</tr>
+<tr class="even">
+<td>줄자 / odom</td>
+<td>0.97–1.01 → <strong>odom은 맞다</strong></td>
+</tr>
+<tr class="odd">
+<td>바퀴 엔코더 값 × 0.1651 m / 명령</td>
+<td>0.99–1.05 → 엔코더 단위로는 명령만큼 돌았다고 나온다</td>
+</tr>
+<tr class="even">
+<td>명령 → 바퀴 지연</td>
+<td>d 35–50 ms, 1차 지연 τ 0–25 ms (속도·방향과 무관)</td>
+</tr>
+<tr class="odd">
+<td>저속</td>
+<td>Twist 약 0.010 m/s 아래에서 바퀴가 0이 된다</td>
+</tr>
+<tr class="even">
+<td>P 제어 정지 (30 / 40 / 50 cm)</td>
+<td>6회 모두 덜 가서 섰다. odom 오차 −5.3 ~ −5.5 mm, 1 cm 안 도착 4.6 /
+5.4 / 6.2 s</td>
+</tr>
+<tr class="odd">
+<td>직진 중 odom 옆·yaw</td>
+<td>모든 회차 0.000 (좌우 바퀴 값이 같다)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>처음 P 제어 6회는 스크립트 안전장치가 멈췄다. 명령 적분이 목표의
+1.3배 + 5 cm를 넘으면 멈추는데, 배율 0.5 때문에 그 선을 넘었다.</li>
+<li>그래서 안전장치를 2.5로 늘려 6회를 다시 했다.</li>
+</ul>
+<h3 id="22-원인-코드">2.2 원인 (코드)</h3>
+<p>yaml(<code>fr3_husky_controller/config/fr3_husky_ros_controllers.yaml</code>)
+값이 읽기와 명령에 다르게 쓰였다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>yaml 값</th>
+<th>읽기 (엔코더 → odom)</th>
+<th>명령 (Twist → 바퀴), 고치기 전</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>wheel_radius</code> 0.1651 ×
+<code>wheel_radius_multiplier</code> 0.9455</td>
+<td>쓴다</td>
+<td>쓴다</td>
+</tr>
+<tr class="even">
+<td><code>wheel_separation</code> 0.55 ×
+<code>wheel_separation_multiplier</code> 1.90339</td>
+<td>쓴다</td>
+<td>쓴다</td>
+</tr>
+<tr class="odd">
+<td><code>wheel_encoder_multiplier</code> 0.5271</td>
+<td>쓴다 (<code>fr3_husky_model_updater.cpp</code> 211–212행: 엔코더 값
+× 0.5271 = 실제 바퀴 속도)</td>
+<td><strong>안 쓴다</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>컨트롤러 안의 바퀴 속도는 실제 바퀴 rad/s 단위다. 하드웨어
+인터페이스는 엔코더 단위로 주고받는다.</li>
+<li>그런데 읽을 때만 엔코더 → 실제(× 0.5271)로 바꾸고, 명령은 실제 단위
+그대로 하드웨어에 보냈다. 그래서 실제 이동이 명령의 0.5271배가 된다.
+실측 0.48–0.52와 맞는다.</li>
+<li>이 비대칭은 676804d(2026-05-20, "add wheel_encoder_multiplier param
+and calibrate wheel odometry for real robot")에서 생겼다.
+<ul>
+<li>그 전에는 0.5271이 <code>wheel_radius_multiplier</code>(반지름
+0.147)였다. 반지름은 읽기·명령 둘 다에 곱해진다.</li>
+<li>그 커밋에서 반지름을 0.1651 × 0.9455로 바꾸고, 0.5271은 새 파라미터
+<code>wheel_encoder_multiplier</code>로 옮겼다. 이 파라미터는 읽기에만
+곱해진다.</li>
+<li>odom 보정이 목적이었던 것으로 보인다. 명령이 절반이 된 것은
+부작용으로 보인다. 의도였는지는 원저자에게 확인이 필요하다.</li>
+</ul></li>
+</ul>
+<h3 id="23-고친-뒤-12-24">2.3 고친 뒤 (12-24)</h3>
+<table>
+<thead>
+<tr class="header">
+<th>무엇</th>
+<th>12-23 (고치기 전)</th>
+<th>12-24 (고친 뒤)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>실제 이동 / 명령</td>
+<td>0.48–0.52</td>
+<td><strong>0.957–1.011</strong> (16회, 0.02–0.30 m/s)</td>
+</tr>
+<tr class="even">
+<td>줄자 / odom</td>
+<td>0.97–1.01</td>
+<td>0.97–1.04 (읽기 쪽을 안 바꿨으므로 같다)</td>
+</tr>
+<tr class="odd">
+<td>바퀴 엔코더 값 × 0.1651 m / 명령</td>
+<td>0.99–1.05</td>
+<td>1.95–1.99 (계산값 1 / (0.5271 × 0.9455) ≈ 2.0과 같다. 엔코더 단위
+때문이고 정상이다)</td>
+</tr>
+<tr class="even">
+<td>명령 → 바퀴 지연</td>
+<td>d 35–50 ms, τ 0–25 ms</td>
+<td>d 30–40 ms, τ 5–20 ms (d + τ 45–50 ms, 같다)</td>
+</tr>
+<tr class="odd">
+<td>저속</td>
+<td>Twist 0.010 m/s 아래에서 0</td>
+<td>0.02 m/s도 계획만큼(10 cm) 간다. 바퀴가 서는 실제 속도 문턱은 약
+0.004 m/s로 같다</td>
+</tr>
+<tr class="even">
+<td>P 제어 정지 (30 / 50 cm)</td>
+<td>odom −5.3 ~ −5.5 mm, 1 cm 안 4.6 / 6.2 s</td>
+<td>odom −2.2 ~ −2.5 mm(줄자 −0.5 ~ −1.0 cm), 1 cm 안 2.05 / 2.85 s, 4회
+모두 끝까지</td>
+</tr>
+<tr class="odd">
+<td>직진 중 odom 옆·yaw</td>
+<td>0.000</td>
+<td>0.000</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>자이로로 본 직진 휘어짐</strong>: odom으로는 안 보인다.
+자이로 z를 적분하면 약 0.4°/m다(앞으로 +, 뒤로 −). 0.6 m에서 옆 이동은
+0.3 cm 미만으로 추정된다. 한쪽 바퀴가 약 0.7 % 빠른 것과 맞는 모양이다.
+부호는 회전 시험 전이라 아직 확인하지 못했다.</li>
+<li><strong>정지 상태 자이로 잡음</strong>: 0.0004–0.0005 rad/s다.</li>
+<li><strong>P 제어 궤적과 모델</strong>:
+<ul>
+<li>배율 0.98–0.99 · 지연 40–50 ms · 데드밴드 모델의 닫힌 고리 궤적은
+실물과 RMS 0.8–1.1 mm로 맞았다.</li>
+<li>운반 sim의 중심 모델(배율 1.0, 데드밴드 없음)은 실물과 RMS 3.0–3.4
+mm였다. 고치기 전에는 40–84 mm였다.</li>
+</ul></li>
+</ul>
+<h3 id="24-아직-모르는-것">2.4 아직 모르는 것</h3>
+<ul>
+<li><strong>회전</strong>: 직진에서는 좌우 바퀴가 같아서
+<code>wheel_separation_multiplier</code> 1.90339가 맞는지 알 수 없다. 이
+값은 읽기와 명령에 똑같이 쓰인다. 그래서 틀려도 odom yaw와 명령이 같이
+틀리고, odom만으로는 안 보인다. 바닥 측정이 필요하다.</li>
+<li><strong>yaw 응답</strong>: 회전 방향의 지연·τ·배율.</li>
+<li><strong>긴 직진</strong>: 1.2 m에서 옆으로 벗어나는 양을 손으로 잰
+값.</li>
+<li><strong>곡선</strong>: 전진과 회전을 같이 할 때.</li>
+</ul>
+<h2 id="3-바꾼-것">3. 바꾼 것</h2>
+<h3 id="31-컨트롤러-etri-a8a4b55-브랜치-sysid-plate-model">3.1 컨트롤러
+(etri a8a4b55, 브랜치 <code>sysid-plate-model</code>)</h3>
+<p><code>fr3_husky_controller/src/model/fr3_husky_model_updater.cpp</code>
+<code>writeCommand</code>:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">// 고치기 전</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>left_wheels<span class="op">[</span>i<span class="op">].</span>command<span class="op">.</span>get<span class="op">().</span>set_value<span class="op">(</span>command_mobi<span class="op">(</span><span class="dv">0</span><span class="op">));</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co">// 고친 뒤</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="at">const</span> <span class="dt">double</span> enc <span class="op">=</span> <span class="op">(</span><span class="va">wheel_encoder_multiplier_</span> <span class="op">&gt;</span> <span class="fl">0.0</span><span class="op">)</span> <span class="op">?</span> <span class="va">wheel_encoder_multiplier_</span> <span class="op">:</span> <span class="fl">1.0</span><span class="op">;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>left_wheels<span class="op">[</span>i<span class="op">].</span>command<span class="op">.</span>get<span class="op">().</span>set_value<span class="op">(</span>command_mobi<span class="op">(</span><span class="dv">0</span><span class="op">)</span> <span class="op">/</span> enc<span class="op">);</span>   <span class="co">// 오른쪽도 같게</span></span></code></pre></div>
+<ul>
+<li><strong>yaml은 안 바꿨다.</strong> 세
+파일(<code>fr3_husky_ros_controllers.yaml</code>,
+<code>_mujoco.yaml</code>, <code>fr3_ros_controllers.yaml</code>) 모두
+그대로다. yaml에 이미 있던 <code>wheel_encoder_multiplier</code>를 명령
+쪽에도 적용했을 뿐이다.</li>
+<li>yaml로 고치지 않은 이유:
+<ul>
+<li><code>wheel_encoder_multiplier</code>를 1.0으로 바꾸면 명령은
+맞는다. 하지만 odom이 약 1.9배로 틀어진다.</li>
+<li><code>wheel_radius_multiplier</code>를 바꾸면 읽기와 명령이 같이
+바뀐다. 그래서 둘 사이의 차이가 그대로 남는다.</li>
+</ul></li>
+<li><strong>영향</strong>:
+<ul>
+<li>실물에서 같은 Twist에 약 2배 빨리 움직인다. 키보드 스크립트(0.5 m/s
+고정)는 예전에 실제 약 0.26 m/s였고, 이제 0.5 m/s로 나간다.</li>
+<li>odom, <code>/odometry/filtered</code>(EKF)는 바뀌지 않는다.</li>
+<li>MuJoCo는 이 값이 1.0이라 바뀌지 않는다.</li>
+<li>로봇 PC에서는 <code>~/jw_ws</code>(jh_ws 위에 overlay)에만 빌드했다.
+<code>jw_ws</code>를 source하는 실행은 모두 고친 컨트롤러를 쓴다. 확인
+명령은 <code>ros2 pkg prefix fr3_husky_controller</code>이고, 결과가
+<code>.../jw_ws/install/...</code>이면 jw_ws 판(12-24에 a8a4b55로
+빌드)이다.</li>
+</ul></li>
+<li><code>/dual_fr3_husky/joint_states</code>의 바퀴 값은 여전히 엔코더
+단위다. 실제 바퀴 속도로 바꾸려면 × 0.5271을 한다.</li>
+</ul>
+<h3 id="32-측정분석-도구">3.2 측정·분석 도구</h3>
+<table>
+<thead>
+<tr class="header">
+<th>도구</th>
+<th>저장소</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>fr3_husky_controller/scripts/husky_sysid_cmd.py</code></td>
+<td>etri</td>
+<td><code>check</code>(토픽·자이로·HuskyMove 상태),
+<code>step</code>(직진 <code>--v</code>, 회전 <code>--w</code>, 곡선,
+지그재그 <code>--period</code>), <code>pgoal</code>(운반 task의 베이스 P
+제어), <code>summary</code>. 회차마다 bag·<code>meta.json</code>, 손
+측정은 <code>tape.csv</code>·<code>meas.csv</code>. 안전장치:
+속도·시간·이동 상한, odom 이동·yaw가 계획의 1.6배 + 10 cm / 10°를 넘으면
+정지, odom 끊김 0.3 s, <code>--dry</code>. 빌드 없음</td>
+</tr>
+<tr class="even">
+<td><code>scripts/tools/mobile_base/husky_sysid_fit.py</code></td>
+<td>dual_fr3_lab</td>
+<td>bag → 지연·τ·배율 fit(직진, yaw, 지그재그), 줄자/odom, 제안
+<code>wheel_separation_multiplier</code>, sim 범위 제안.
+<code>--tape_fix</code>로 줄자 오기 보정</td>
+</tr>
+<tr class="odd">
+<td><code>scripts/tools/mobile_base/husky_pgoal_check.py</code></td>
+<td>dual_fr3_lab</td>
+<td>P 제어 정지 오차·도착 시각, 체인 모델 fit, 모델·sim 중심 모델로 같은
+P 제어를 돌린 궤적 대 실물</td>
+</tr>
+</tbody>
+</table>
+<h3 id="33-sim-dual_fr3_lab-운반-task">3.3 sim (dual_fr3_lab 운반
+task)</h3>
+<ul>
+<li>운반 task 베이스 범위(<code>carry_box/carry_env_cfg.py</code>)는
+다음과 같다:
+<ul>
+<li><code>CARRY_BASE_DELAY_STEPS</code> 0–10</li>
+<li><code>CARRY_BASE_LAG_TAU</code> 0–0.2 s</li>
+<li><code>CARRY_BASE_LIN_SCALE</code> 0.9–1.1</li>
+</ul></li>
+<li>12-24 fit 제안은 지연 3–4 step, τ 0.005–0.02 s, 배율
+0.957–1.011이다. <strong>모두 지금 범위 안</strong>이다. 그래서 sim은
+바꾸지 않았다.</li>
+<li>고치기 전의 배율 0.5는 sim 범위 밖이었다. 컨트롤러를 고치지 않았다면
+sim 쪽을 바꿔야 했다.</li>
+<li>범위를 측정값에 맞춰 좁혀 다시 학습할지, 회전 task용 yaw 모델을
+넣을지는 회전 측정 뒤에 정한다.</li>
+</ul>
+<h2 id="4-남은-일">4. 남은 일</h2>
+<ul>
+<li><code>experi_261224_husky</code> 실행:
+<ul>
+<li>제자리 회전 26회: 앞·뒤 범퍼 지시점과 가로 줄자 2개로 바닥 yaw를
+잰다. odom yaw와 비교해 <code>wheel_separation_multiplier</code>를
+확인한다.</li>
+<li>1.2 m 직진 4회</li>
+<li>곡선 8회, 지그재그 12회</li>
+</ul></li>
+<li>0.5271을 명령에 넣지 않은 것이 의도였는지 676804d 원저자에게
+확인한다.</li>
+<li>회전 결과를 보고 sim 범위·yaw 모델을 정한다.</li>
+</ul>
+<h2 id="5-파일-위치">5. 파일 위치</h2>
+<table>
+<thead>
+<tr class="header">
+<th>무엇</th>
+<th>위치</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>진행표·결과</td>
+<td>etri <code>docs/experi_261221_husky.md</code>(12-23 세션 결과 9절),
+<code>docs/experi_261223_husky.md</code>(12-24 세션 결과 12절),
+<code>docs/experi_261224_husky.md</code>(다음 세션)</td>
+</tr>
+<tr class="even">
+<td>HuskyMove 사용법·설정값</td>
+<td>etri <code>docs/husky_mobile_move.md</code></td>
+</tr>
+<tr class="odd">
+<td>bag (5070)</td>
+<td><code>/home/dyros/bags/robot_261221/husky_sysid_261221</code>,
+<code>/home/dyros/bags/robot_261223/husky_sysid_261223</code></td>
+</tr>
+<tr class="even">
+<td>fit 출력 (5070)</td>
+<td>etri
+<code>data/robot_261221/husky_sysid/fit</code>·<code>fit_pgoal2</code>,
+<code>data/robot_261223/husky_sysid/fit</code></td>
+</tr>
+</tbody>
+</table>
+</main>
+</body>
+</html>
