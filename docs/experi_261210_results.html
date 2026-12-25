@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>12-10 실물 결과: 위치 모드, 비전 지연, 토크 4B</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+  <style>
+  :root {
+    --bg: #f3f5f6; --surface: #ffffff; --surface-2: #eaeef1;
+    --ink: #14191d; --ink-2: #4a535b; --ink-3: #78818a;
+    --line: #dde2e6; --line-2: #c3cbd2; --accent: #2a78d6;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+      --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+    --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.7 var(--font-body); word-break: keep-all; overflow-wrap: break-word;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 16px 80px; }
+  h1 { font-size: 1.75rem; line-height: 1.3; margin: 0 0 0.6em; font-weight: 700; }
+  h2 {
+    font-size: 1.3rem; margin: 2.2em 0 0.6em; padding-top: 1em; border-top: 1px solid var(--line-2); font-weight: 600;
+  }
+  h3 { font-size: 1.1rem; margin: 1.6em 0 0.4em; font-weight: 600; }
+  p, ul, ol { margin: 0.6em 0; }
+  li { margin: 0.2em 0; }
+  strong { font-weight: 600; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+  a { color: var(--accent); }
+  code {
+    font-family: var(--font-mono); font-size: 0.86em; background: var(--surface-2);
+    padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere;
+  }
+  img { max-width: 100%; height: auto; }
+  pre { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  /* 표: 좁은 화면에서는 표만 가로로 스크롤 */
+  table {
+    display: block; width: fit-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1em 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font-size: 0.93em;
+  }
+  th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--surface-2); font-weight: 600; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td { font-variant-numeric: tabular-nums; }
+  td:first-child { min-width: 5.5em; }
+  /* 수식 */
+  .katex { font-size: 1.08em; }
+  span.math.display {
+    display: block; margin: 0.9em 0; padding: 12px 16px; background: var(--surface);
+    border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px;
+    overflow-x: auto; overflow-y: hidden;
+  }
+  span.math.display .katex-display { margin: 0; }
+  .src-note { color: var(--ink-3); font-size: 0.85em; margin-bottom: 2em; }
+  </style>
+</head>
+<body>
+<main>
+<p class="src-note">원본: experi_261210_results.md (이 html은 scripts/tools/md_to_html.sh로 만든 것)</p>
+<h1 id="12-10-실물-결과-위치-모드-비전-지연-토크-4b">12-10 실물 결과:
+위치 모드, 비전 지연, 토크 4B</h1>
+<p>진행표 <a href="experi_261210.md">experi_261210.md</a>, 세션 메모 <a
+href="experi_261210_notes.md">experi_261210_notes.md</a>. 큐브(5절)는
+하지 않았다.</p>
+<h2 id="한눈에-보기">한눈에 보기</h2>
+<ul>
+<li><strong>외란 없는 회차에서는 모든 정책이 성공했다.</strong> 실패는
+외란 회차와 실행 중 reflex 1회(pos_noek 03)뿐이다. 그래서 비교는 오차,
+기울기, 떨림으로 한다.</li>
+<li><strong>토크 2×2 (그림 1).</strong>
+<ul>
+<li>관절 DR을 넣으면 두 중심 모두 들고 있는 동안 최대 기울기가
+줄었다(12.8 → 4.3°, 12.9 → 3.5°).</li>
+<li>식별 중심은 오차를 줄였다(DR 있을 때 2.4 → 1.2 cm, 없을 때 2.8 → 1.9
+cm).</li>
+<li>기존 값 정책은 12-09와 12-10에서 같은 값을 냈다(2.8 / 2.7 cm, 최대
+기울기 12.3 / 12.8°). 그래서 날짜가 다른 줄끼리 비교해도 된다.</li>
+</ul></li>
+<li><strong>위치 모드.</strong>
+<ul>
+<li>③-Rep s43(<code>pos_sq</code>): 7/7, 오차 1.6 cm, 판 힘 46 N(sim 43
+N). 떨림 지표가 sim과 같다(lag-1 +0.79 대 +0.84). 위치 모드 후보다.</li>
+<li>②-Rep s45(<code>pos_rep</code>): 10/10, 판 힘 61 N(sim 61 N). 하지만
+실물에서는 행동이 step마다 방향을 바꾼다(lag-1 −0.03, sim +0.73). 가속도
+제한이 걸린 step이 61 %다(sim 9 %). 행동 변화의 55 %가 관절 속도
+관측에서 나오는 <strong>속도 되먹임 떨림</strong>이다. 체감 떨림의
+원인이다.</li>
+<li>이전 행동 관측 ② s42(<code>pos_noek</code>): sim과 똑같이 step마다
+뒤집는다(lag-1 −0.80, sim −0.77; 변화 RMS 0.31, sim 0.29; 가속도 제한
+100 %, sim 100 %). 남은 명령(e_k) 관측 정책보다 관절 2–10 Hz가 3배, 토크
+12–100 Hz가 1.6배 크다.</li>
+</ul></li>
+<li><strong>reflex는 정책 문제가 아니라 컨트롤러 두 곳 때문이다</strong>
+(7절, 로봇 PC C++ 수정 필요).
+<ul>
+<li>정지 직후 13건: 취소(cancel)는 감속 경로를 건너뛰고 명령을 그 자리에
+바로 고정한다. 정지 순간 명령이 0.007 rad/s 넘게 움직이고 있으면 가속도
+불연속이 된다. 명령이 계속 떨리는 pos_rep 8/10, pos_noek 2/2, 매끈한
+pos_sq 3/9.</li>
+<li>실행 중 3건(+ hover 이동 2건): q_d가 명령과 1.3–3.1 µrad 어긋나면
+재동기화(허용치 1 µrad)가 걸린다. 재동기화는 2주기 전 q_d로 되돌려
+명령을 1주기 멈추게 한다. 들기 중 0.9 rad/s에서 멈추면 가속도 약 900
+rad/s²다. 재동기화가 한 번이라도 걸린 goal 5개는 모두 reflex로 끝났다.
+나머지 goal은 재동기화 0회다.</li>
+<li><code>[halt] ... 0.063 rad away</code> 줄은 reflex 뒤 복구의 결과다.
+로봇이 측정 자세에서 다시 시작하면 판이 박스를 누르던 깊이(0.06–0.09
+rad)만큼 명령과 차이가 난다.</li>
+</ul></li>
+<li><strong>비전 지연.</strong> v2 9/9, NoVisionDelay 10/10으로 둘 다
+포화했다. 실물 비전 stamp age는 두 정책 모두 중앙값 56 ms다. v2가 오차는
+작고(2.3 대 3.9 cm) 기울기는 크다(6.5 대 1.9°, 목표 0.3 m에서
+7–8°).</li>
+<li><strong>외란 회복.</strong> 토크 정책은 박스를 바닥까지 빼앗겨도
+3–4.5 s 안에 다시 집어 든 경우가 22번 중 15번이다. 위치 정책은 눌러
+내려도 원래 높이로 돌아왔다(14번 중 13번). 그러나 박스를 크게 돌린 두
+회차는 재동기화 reflex로 끝났다.</li>
+</ul>
+<h2 id="1-판정과-회차-정리">1. 판정과 회차 정리</h2>
+<p><strong>성공 기준</strong> (12-09와 같음)</p>
+<ul>
+<li>목표까지 3D 오차 &lt; 10 cm(5 cm도 셈), 기울기 &lt; 15°. 비전 pose
+기준, 오프라인 판정이다.</li>
+<li>판정 시점은 6 s(노드가 results.csv에 적는 시점)다. 작업자가 6 s 전에
+멈춘 회차(토크 13회, 4.2–6.0 s)는 정지 시점 값으로 판정했다. 모두 박스가
+목표 높이에서 1 s 넘게 멈춰 있었다. 요약
+도구(<code>summarize_boxlift_real.py</code>)는 이 회차를 실패로 세지만
+여기서는 완료로 본다.</li>
+<li>12-09 기존 값의 작업자 정지 1회(5.1 s, 오차 3.4 cm, 기울기 5.5°)도
+같은 규칙이면 성공이다. 표 5는 10/10으로 고쳤다.</li>
+<li>최대 기울기: 박스가 2 cm 오른 뒤부터 판정 시점까지의 최댓값(bag,
+비전).</li>
+</ul>
+<p><strong>뺀 세션</strong></p>
+<ul>
+<li><code>poseval_pos_rep_01_1210_202609</code>: 잘못 시작한 회차(사용자
+확인). 본 회차는 <code>..._202629</code>(세션 202633)다.</li>
+<li>컨트롤러가 정책 goal을 거절한 세션 4개(203401, 203519, 203759,
+203837; results.csv 오차 55 cm): 들기 전에 다시 시작했다. 다시 한
+세션(203408, 203521, 203803, 203839)이 본 회차다.</li>
+</ul>
+<p><strong>외란 회차 찾기</strong> (bag)</p>
+<ul>
+<li>목표 높이 도달 0.3 s 뒤 0.7 s를 기준 구간으로 잡는다. 그 뒤 아래 중
+하나가 0.1 s 넘게 이어지면 외란 구간이다.
+<ul>
+<li>양팔 외력 z 합이 기준에서 ±5 N</li>
+<li>한 팔 외력 크기가 ±6 N</li>
+<li>박스 높이가 ±1.5 cm</li>
+</ul></li>
+<li>외란 시작이 판정 시점 0.25 s 전보다 이르면 <strong>외란
+회차</strong>다. 보고서 비교에서 뺀다.</li>
+<li>외란이 판정 시점 뒤(정책이 6 s 넘어 계속 도는 동안)에 시작한 회차는
+비교에 넣었다. 회복 분석(6절)은 따로 한다.</li>
+<li>확대 그림으로 하나씩 확인했다. 손으로 판정을 바꾼 것은 두 개다.
+<ul>
+<li><code>realdrop 10</code>(4.8 s): 0.2 s짜리 판 힘 10 N, 박스 변화
+없음 → 외란 없음.</li>
+<li><code>pos_noek 01</code>(5.5 s): 높이 1.5 cm가 0.12 s, 잡음 → 외란
+없음.</li>
+</ul></li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>정책</th>
+<th>외란 회차 (판정 전 시작)</th>
+<th>시작 [s]</th>
+<th>종류</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>pos_sq</td>
+<td>03, 04, 08, 09</td>
+<td>3.8, 5.2, 3.8, 3.6</td>
+<td>판 힘 ±20 N(관절 비틀기·밀기), 08은 박스 회전(OOD)</td>
+</tr>
+<tr class="even">
+<td>v2</td>
+<td>04</td>
+<td>3.9</td>
+<td>오른판 옆 힘 +27 N, 오차 5.5 cm</td>
+</tr>
+<tr class="odd">
+<td>realdrop</td>
+<td>02, 07</td>
+<td>3.8, 4.6</td>
+<td>02: 손이 박스 무게를 받친 뒤 아래로 빼냄 → 바닥. 07: 들기 중
+누르기(+30–40 N)</td>
+</tr>
+<tr class="even">
+<td>gendr</td>
+<td>06, 08</td>
+<td>5.1, 5.4</td>
+<td>06: 누르기 → 오차 z −9.9 cm. 08: y로 10 cm 밀기</td>
+</tr>
+<tr class="odd">
+<td>sysid3gendr</td>
+<td>01, 07</td>
+<td>3.9, 3.7</td>
+<td>누르기(Fz +25–35 N), 07은 5.3 s에 미끄러져 바닥</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-정책별-결과-외란-없는-회차">2. 정책별 결과 (외란 없는
+회차)</h2>
+<table>
+<thead>
+<tr class="header">
+<th>정책</th>
+<th>회차 전체 / 외란 없음</th>
+<th>성공 10 cm</th>
+<th>5 cm</th>
+<th>3D 오차 중앙값</th>
+<th>끝 기울기 중앙값</th>
+<th>최대 기울기 중앙값</th>
+<th>비전 stamp age</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>위치 ③-Rep s43 (<code>pos_sq</code>)</td>
+<td>11 / 7</td>
+<td>7/7</td>
+<td>7/7</td>
+<td>1.6 cm</td>
+<td>1.4°</td>
+<td>7.4°</td>
+<td>53 ms</td>
+</tr>
+<tr class="even">
+<td>위치 ②-Rep s45 (<code>pos_rep</code>)</td>
+<td>10 / 10</td>
+<td>10/10</td>
+<td>9/10</td>
+<td>2.8 cm</td>
+<td>1.9°</td>
+<td>4.5°</td>
+<td>52 ms</td>
+</tr>
+<tr class="odd">
+<td>위치 ② s42 (<code>pos_noek</code>)</td>
+<td>3 / 3</td>
+<td>2/3 (03 reflex)</td>
+<td>2/3</td>
+<td>2.5 cm</td>
+<td>3.2°</td>
+<td>8.3°</td>
+<td>55 ms</td>
+</tr>
+<tr class="even">
+<td>토크 v2</td>
+<td>10 / 9</td>
+<td>9/9</td>
+<td>9/9</td>
+<td>2.3 cm</td>
+<td>6.5°</td>
+<td>9.2°</td>
+<td>58 ms</td>
+</tr>
+<tr class="odd">
+<td>토크 NoVisionDelay (<code>novis</code>)</td>
+<td>10 / 10</td>
+<td>10/10</td>
+<td>8/10</td>
+<td>3.9 cm</td>
+<td>1.9°</td>
+<td>7.2°</td>
+<td>56 ms</td>
+</tr>
+<tr class="even">
+<td>기존 값 (<code>realdrop</code>)</td>
+<td>10 / 8</td>
+<td>8/8</td>
+<td>8/8</td>
+<td>2.7 cm</td>
+<td>4.8°</td>
+<td>12.8°</td>
+<td>53 ms</td>
+</tr>
+<tr class="odd">
+<td>기존 값 + 같은 폭 DR (<code>gendr</code>, GenDR s43)</td>
+<td>10 / 8</td>
+<td>8/8</td>
+<td>8/8</td>
+<td>2.4 cm</td>
+<td>0.9°</td>
+<td>4.3°</td>
+<td>55 ms</td>
+</tr>
+<tr class="even">
+<td>자세 의존 모델 + 같은 폭 DR (<code>sysid3gendr</code>, s43)</td>
+<td>10 / 8</td>
+<td>8/8</td>
+<td>8/8</td>
+<td>1.2 cm</td>
+<td>2.8°</td>
+<td>3.5°</td>
+<td>52 ms</td>
+</tr>
+<tr class="odd">
+<td>(진행표 밖) SysID3-DR s43, 판 한 장</td>
+<td>1 / 1</td>
+<td>1/1</td>
+<td>1/1</td>
+<td>1.1 cm</td>
+<td>0.8°</td>
+<td>7.5°</td>
+<td>49 ms</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>외란 회차까지 넣으면(6 s 시점): pos_sq 11/11, v2 10/10, realdrop
+9/10, gendr 8/10, sysid3gendr 9/10이다. 실패는 모두 외란 때문이다.</li>
+<li>목표 높이별(0.2 / 0.3 m): v2 끝 기울기는 0.2 m에서 3.1–4.3°, 0.3
+m에서 6.5–8.4°다. 다른 정책은 높이에 따른 차이가 작다.</li>
+<li>회차별 값:
+<code>data/robot_261210/analysis/boxeval_trials_1210.csv</code>.</li>
+</ul>
+<h2 id="3-위치-모드-2절">3. 위치 모드 (2절)</h2>
+<p><strong>표 2. 떨림과 힘: 실물 대 sim</strong> (외란 없는 회차의 잡은
+구간 = 박스가 2 cm 오른 뒤 판정 시점까지, 중앙값(범위))</p>
+<table>
+<thead>
+<tr class="header">
+<th>지표</th>
+<th>③-Rep s43 <code>pos_sq</code> 실물</th>
+<th>sim</th>
+<th>②-Rep s45 <code>pos_rep</code> 실물</th>
+<th>sim</th>
+<th>② s42 <code>pos_noek</code> 실물</th>
+<th>sim</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>행동 변화 RMS</td>
+<td>0.017 (0.016–0.018)</td>
+<td>0.022</td>
+<td>0.020 (0.017–0.023)</td>
+<td>0.020</td>
+<td>0.31 (0.30–0.31)</td>
+<td>0.294</td>
+</tr>
+<tr class="even">
+<td>lag-1 (연속 행동 변화의 자기상관)</td>
+<td><strong>+0.79</strong> (+0.68–+0.82)</td>
+<td>+0.84</td>
+<td><strong>−0.03</strong> (−0.32–+0.17)</td>
+<td><strong>+0.73</strong></td>
+<td><strong>−0.80</strong> (−0.87 – −0.74)</td>
+<td>−0.77</td>
+</tr>
+<tr class="odd">
+<td>q_target 방향 뒤집힘 비율</td>
+<td>0.35</td>
+<td>—</td>
+<td>0.64</td>
+<td>—</td>
+<td>0.74</td>
+<td>—</td>
+</tr>
+<tr class="even">
+<td>가속도 제한 걸린 step</td>
+<td>22 % (18–32)</td>
+<td>9 %</td>
+<td><strong>61 %</strong> (31–84)</td>
+<td>9 %</td>
+<td>100 %</td>
+<td>100 %</td>
+</tr>
+<tr class="odd">
+<td>관절 2–10 Hz [mrad]</td>
+<td>0.26 (0.21–0.35)</td>
+<td>0.31</td>
+<td>0.41 (0.31–0.51)</td>
+<td>0.26</td>
+<td>1.20 (1.08–1.32)</td>
+<td>1.05</td>
+</tr>
+<tr class="even">
+<td>관절 토크 12–100 Hz [Nm]</td>
+<td>0.12 (0.09–0.16)</td>
+<td>—</td>
+<td>0.40 (0.16–0.51)</td>
+<td>—</td>
+<td>0.65</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td>판 힘 (양팔 외력 크기 평균)</td>
+<td>46 N</td>
+<td>43 N</td>
+<td>61 N</td>
+<td>61 N</td>
+<td>60 N</td>
+<td>59 N</td>
+</tr>
+<tr class="even">
+<td>행동 변화의 관측 몫: 관절 위치 / 속도 / 행동 자리(e_k 또는 이전
+행동)</td>
+<td>0.48 / 0.34 / 0.10</td>
+<td>0.29 / 0.47 / 0.19</td>
+<td>0.27 / <strong>0.55</strong> / 0.09</td>
+<td>0.35 / 0.41 / 0.19</td>
+<td>−0.01 / −0.07 / <strong>1.08</strong></td>
+<td>−0.01 / −0.05 / 1.06</td>
+</tr>
+<tr class="odd">
+<td>정지 직후 reflex</td>
+<td>3/9</td>
+<td></td>
+<td>8/10</td>
+<td></td>
+<td>2/2</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>지표 정의는 sim 도구(<code>policy_sensitivity.py</code>,
+<code>action_jitter_analysis.py</code>)와 같다.
+<ul>
+<li>행동은 노드 trace의 clip 전 정책 출력이다.</li>
+<li>관측 몫은 실물 관측으로 정책(npz)을 다시 돌려 구했다. 재계산 행동은
+기록과 1e-6 안에서 같다. 행동 변화를 관측 항별 적분 기울기로 나눈
+몫이다.</li>
+</ul></li>
+<li>판 힘은 외력 추정값이라 박스 무게 몫과 모델 오차가 섞인다. 그래도 세
+정책 모두 sim과 ±3 N 안이다.</li>
+</ul>
+<p><strong>남은 명령(e_k) 대 이전 행동 (2-5, 같은 자리
+3회씩)</strong></p>
+<ul>
+<li>이전 행동 관측 ② s42는 실물에서도 sim과 같은 2주기 뒤집기다.
+<ul>
+<li>lag-1 −0.74 / −0.87, 행동 변화의 104–113 %가 이전 행동 경로다.</li>
+<li>pos_rep 01–03과 비교: 행동 변화 15배(0.31 대 0.020), 가속도 제한 100
+대 69 %, 관절 2–10 Hz 1.20 대 0.40 mrad, 토크 12–100 Hz 0.65 대 0.38
+Nm.</li>
+</ul></li>
+<li>남은 명령으로 바꾸면 이 뒤집기는 실물에서도 사라진다. 그러나 s45는
+실물에서 다른 떨림을 보였다(아래).</li>
+</ul>
+<p><strong>pos_rep이 실물에서 떠는 이유</strong></p>
+<ul>
+<li>행동 변화 크기는 sim과 같다(0.020).</li>
+<li>다른 점은 방향이다. sim에서는 변화가 이어지는데(lag-1 +0.73),
+실물에서는 step마다 상관이 없다(−0.03). 그래서 1–2 mrad짜리 변화가 약 10
+Hz 왕복이 된다.</li>
+<li>변화의 55 %가 관절 속도 관측에서 나온다(sim 41 %). sim에서 seed 4개
+중 떤 ②-Rep s44의 모양(lag-1 −0.01, 속도 0.86)과 같은 종류다. 약하게
+나타났을 뿐이다.</li>
+<li>같은 관측의 ③-Rep s43은 실물에서도 sim과 같다(lag-1 +0.79). seed마다
+떨림 경계와의 거리가 다르다는 해석이 맞다.</li>
+<li>국소 게인: 두 정책의 속도 게인 크기는 같다(|g_v| 0.011–0.012 s).
+부호와 e_k 게인이 다르다. pos_rep은 j1·j3에서 속도 게인이 제동
+방향(+)이고 e_k 게인이 양수다. 뒤집힘이 큰 관절(j1·j3)과 맞는다.</li>
+<li>결론: 위치 모드 실물 후보는 pos_sq(③-Rep s43)다. "sim에서 떨림 없는
+해를 골라도 실물에서 떨 수 있다"는 예상 이슈가 s45에서 실제로
+나왔다.</li>
+</ul>
+<p><strong>위치 후보 대 토크 최고 정책</strong> (외란 없는 회차, 중앙값,
+p는 Mann-Whitney 양측)</p>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>pos_sq (③-Rep s43)</th>
+<th>sysid3gendr (토크)</th>
+<th>p</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>3D 오차</td>
+<td>1.6 cm</td>
+<td>1.2 cm</td>
+<td>0.18</td>
+</tr>
+<tr class="even">
+<td>끝 기울기</td>
+<td><strong>1.4°</strong></td>
+<td>2.8°</td>
+<td>0.006</td>
+</tr>
+<tr class="odd">
+<td>들고 있는 동안 최대 기울기</td>
+<td>7.4°</td>
+<td><strong>3.5°</strong></td>
+<td>0.001</td>
+</tr>
+<tr class="even">
+<td>판 힘</td>
+<td>46 N</td>
+<td>17 N</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>오차는 차이가 없다. 멈춘 자세(끝 기울기)는 위치가, 옮기는 동안
+자세(최대 기울기)는 토크가 낫다.</li>
+<li>다른 토크 정책(realdrop, v2, novis, gendr)은 오차 2.3–3.9 cm로
+pos_sq보다 크다. "토크 모드가 낫다"가 아니라 "토크의 가장 좋은 학습
+방식(식별 중심 + 같은 폭 DR)이 낫다"다.</li>
+<li>가설: 순응성. 단단한 박스를 두 팔로 쥐면 닫힌 사슬이라, K 300은 두
+팔의 작은 위치 차를 큰 내부 힘(46–61 N)으로 바꾼다. Kp 80은 그 차를
+흡수한다. 학습 방식(위치 정책에는 같은 폭 관절 DR이 없음)과 보상이 달라
+모드 효과만 떼어 본 것은 아니다.</li>
+<li>제어기 수준의 정밀도는 위치 모드가 높다(정지 오차 ≤ 0.5 대 5–12
+mrad, 0.25 Hz 지연 약 80 대 158 ms). 1–2 cm 오차는 정책이 비전(20
+Hz)으로 고리를 닫은 작업 오차라서, 제어기 정지 오차는 정책이 보정한다.
+"토크 모드가 더 정교하다"는 이 데이터로 말할 수 없다.</li>
+</ul>
+<h2 id="4-비전-지연-3절">4. 비전 지연 (3절)</h2>
+<ul>
+<li>두 정책 모두 포화: v2 9/9, NoVisionDelay 10/10.
+<ul>
+<li>sim 지연 조건 예측(89.5 대 98.8 %)의 차이는 실물에서 나오지
+않았다.</li>
+<li>실물 비전 stamp age(카메라 stamp → 정책 tick)는 두 정책 모두 52–58
+ms(회차 중앙값)다. 회차 안 최댓값도 63–83 ms다.</li>
+<li>끊김도 없었다. 마지막 pose를 받은 뒤 지난 시간은 최대 30–43 ms다.
+실물 지연이 NoVisionDelay가 버티는 범위 안이었다.</li>
+</ul></li>
+<li>정밀도는 반반이다.
+<ul>
+<li>v2: 오차가 작다(2.3 대 3.9 cm, 5 cm 기준 9/9 대 8/10).</li>
+<li>NoVisionDelay: 기울기가 작다(끝 1.9 대 6.5°, 최대 7.2 대 9.2°).</li>
+</ul></li>
+<li>비전 지연 모델이 실물에서 꼭 필요하다는 근거는 이 세션에서 나오지
+않았다. 의견 3(4A bag end-to-end 지연 추정)과 의견 2(노드 지연 주입)는
+그대로 다음 할 일이다.</li>
+</ul>
+<h2 id="5-토크-4b-4절">5. 토크 4B (4절)</h2>
+<p><strong>그림 1. 실물 2×2: 중심 × 같은 폭 관절 DR</strong></p>
+<p><img src="figures/fr3_real_boxlift_2x2.png" alt="실물 2×2" /></p>
+<table>
+<thead>
+<tr class="header">
+<th>정책 (학습 관절 값)</th>
+<th>날짜</th>
+<th>외란 없는 회차</th>
+<th>성공</th>
+<th>3D 오차</th>
+<th>끝 기울기</th>
+<th>최대 기울기</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>기존 값 (RealDrop)</td>
+<td>12-09</td>
+<td>10</td>
+<td>10/10</td>
+<td>2.8 cm</td>
+<td>5.0°</td>
+<td>12.3°</td>
+</tr>
+<tr class="even">
+<td>기존 값 (RealDrop)</td>
+<td>12-10</td>
+<td>8</td>
+<td>8/8</td>
+<td>2.7 cm</td>
+<td>4.8°</td>
+<td>12.8°</td>
+</tr>
+<tr class="odd">
+<td>기존 값 + 같은 폭 DR (GenDR s43)</td>
+<td>12-10</td>
+<td>8</td>
+<td>8/8</td>
+<td>2.4 cm</td>
+<td><strong>0.9°</strong></td>
+<td>4.3°</td>
+</tr>
+<tr class="even">
+<td>자세 의존 모델 (SysID3 s43)</td>
+<td>12-09</td>
+<td>10</td>
+<td>9/10</td>
+<td>1.9 cm</td>
+<td>4.5°</td>
+<td>12.9°</td>
+</tr>
+<tr class="odd">
+<td>자세 의존 모델 + 같은 폭 DR (SysID3-GenDR s43)</td>
+<td>12-10</td>
+<td>8</td>
+<td>8/8</td>
+<td><strong>1.2 cm</strong></td>
+<td>2.8°</td>
+<td><strong>3.5°</strong></td>
+</tr>
+<tr class="even">
+<td>(보조) 자세 의존 모델 + 측정 잔차 폭 DR (SysID3-DR s43)</td>
+<td>12-09</td>
+<td>10</td>
+<td>10/10</td>
+<td>1.6 cm</td>
+<td>1.8°</td>
+<td>6.0°</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>DR → 자세 안정.</strong> 같은 폭 관절 DR을 넣은 두 정책
+모두, 들고 있는 동안 최대 기울기가 3분의 1로 줄었다(12.8 → 4.3°, 12.9 →
+3.5°). 회차 사이 퍼짐도 작다.</li>
+<li><strong>식별 중심 → 정밀도.</strong> 같은 DR이면 식별 중심의 오차가
+절반이다(2.4 → 1.2 cm). DR이 없을 때도 2.8 → 1.9 cm다.</li>
+<li>sim 2×2(표 4)의 마찰 스트레스 순서(기존 값 &lt; 기존 값 + DR &lt;
+식별 &lt; 식별 + DR)와 같은 방향이다. 실물은 성공률이 포화라
+오차·기울기에서 갈렸다.</li>
+<li>끝 기울기만 보면 기존 값 + DR(0.9°)이 식별 + DR(2.8°)보다 작다. 최대
+기울기와 오차는 식별 + DR이 가장 작다.</li>
+<li>검정(외란 없는 회차, Mann-Whitney 양측, 정책당 8회):</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>비교</th>
+<th>3D 오차</th>
+<th>끝 기울기</th>
+<th>최대 기울기</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>같은 DR, 중심만 다름 (GenDR 대 SysID3-GenDR)</td>
+<td><strong>p = 0.006</strong> (2.4 → 1.2 cm)</td>
+<td>p = 0.003 (0.9 → 2.8°, 기존 값이 작음)</td>
+<td>p = 0.052</td>
+</tr>
+<tr class="even">
+<td>기존 값, DR만 다름 (RealDrop 대 GenDR)</td>
+<td>p = 0.87</td>
+<td><strong>p &lt; 0.001</strong></td>
+<td><strong>p = 0.001</strong></td>
+</tr>
+<tr class="odd">
+<td>둘 다 다름 (RealDrop 대 SysID3-GenDR)</td>
+<td><strong>p = 0.009</strong></td>
+<td><strong>p &lt; 0.001</strong></td>
+<td><strong>p = 0.001</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>중심을 옮긴 효과는 오차에서, 같은 폭 관절 DR의 효과는 기울기에서
+유의하다. 정책당 8회로도 주효과는 p &lt; 0.01이라, 같은 2×2를 더
+반복하기보다 다른 조건(스트레스)을 하는 편이 낫다.</li>
+<li>날 비교: 기존 값은 두 날 같은 값이다(2.8 / 2.7 cm, 5.0 / 4.8°, 12.3
+/ 12.8°). 12-09 줄과 12-10 줄을 나란히 놓아도 된다.</li>
+<li>한계: 정책당 8–10회, seed 한 개다.</li>
+<li>판 마찰 변경(진행표 밖, 판 두 장 → 한 장, SysID3-DR s43 1회): 1.1
+cm, 끝 0.8°, 최대 7.5°. 들기 문제 없음. 6 s 뒤에는 외란(누르기 5,
+바닥까지 3 → 3번 모두 다시 듦)을 받았다.</li>
+</ul>
+<h2 id="6-외란-회복">6. 외란 회복</h2>
+<p>외란의 세기·종류를 정해 두지 않았으므로 정책끼리 비율로 비교하지
+않는다. 무엇이 일어났는지만 적는다. 기준 높이는 외란 직전 0.6 s의
+중앙값이다.</p>
+<ul>
+<li>눌러 내림: 기준보다 3 cm 넘게 내려갔다가 2 cm 안으로 돌아오면
+복귀.</li>
+<li>바닥까지: 박스 높이 &lt; 5 cm.</li>
+<li>다시 듦: 바닥까지 간 뒤 기준 −5 cm 위로 다시 올라옴.</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>모드</th>
+<th>회차</th>
+<th>일어난 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>위치</td>
+<td>pos_sq 03, 04</td>
+<td>판 힘 ±20–48 N 변화(밀기·비틀기), 눌러 내림 11번 → 10번 복귀(최대
+−36 cm). 박스를 빼앗기지 않음</td>
+</tr>
+<tr class="even">
+<td>위치</td>
+<td>pos_rep 01, 02, 03, 05</td>
+<td>판 힘 15–40 N 변화, 눌러 내림 3 → 3 복귀, 들어 올림(+11 cm)은 놓으면
+복귀</td>
+</tr>
+<tr class="odd">
+<td>위치</td>
+<td>pos_sq 08</td>
+<td>박스 회전(yaw 41°, 기울기 68°) → 바닥까지 → 12.0 s 재동기화
+reflex(왼팔)</td>
+</tr>
+<tr class="even">
+<td>위치</td>
+<td>pos_sq 09</td>
+<td>눌러 내림 4 → 3 복귀, 이어서 박스를 한 바퀴 넘게 돌림 → 바닥까지 →
+28.6 s 재동기화 reflex(왼팔)</td>
+</tr>
+<tr class="odd">
+<td>토크</td>
+<td>realdrop 01</td>
+<td>바닥까지 5번 → 5번 다시 듦(3.3–4.4 s 뒤)</td>
+</tr>
+<tr class="even">
+<td>토크</td>
+<td>realdrop 02</td>
+<td>3.8 s 손으로 빼냄 → 다시 듦 1 → 다시 빼앗김 → 바닥</td>
+</tr>
+<tr class="odd">
+<td>토크</td>
+<td>realdrop 07</td>
+<td>들기 중 누르기 → 그대로 목표 도달</td>
+</tr>
+<tr class="even">
+<td>토크</td>
+<td>realdrop 10</td>
+<td>바닥까지 1 → 다시 못 듦, 22.5 s <code>joint state is stale</code>
+fault</td>
+</tr>
+<tr class="odd">
+<td>토크</td>
+<td>gendr 01, 04, 06, 08</td>
+<td>눌러 내림 10 → 7 복귀, 바닥까지 4 → 2 다시 듦, 08은 y로 10 cm 밀려도
+높이 유지</td>
+</tr>
+<tr class="even">
+<td>토크</td>
+<td>sysid3gendr 01, 04, 07</td>
+<td>눌러 내림 7 → 4 복귀, 바닥까지 3 → 1 다시 듦(07은 5.3 s 미끄러져
+바닥, 8.6 s 정지)</td>
+</tr>
+<tr class="odd">
+<td>토크</td>
+<td>v2 04, 06</td>
+<td>04: 옆으로 밀기 뒤 +14 cm 들린 채 유지. 06: 눌러 내림 6 → 5, 바닥 1
+→ 1 다시 듦</td>
+</tr>
+<tr class="even">
+<td>토크</td>
+<td>novis 01, 02, 03</td>
+<td>01: 6구간 누르기·밀기 → 목표 유지. 02: 회전 64° → 바닥 → 못 듦. 03:
+눌러 내림 7 → 5, 바닥 2 → 2 다시 듦</td>
+</tr>
+<tr class="odd">
+<td>토크</td>
+<td>SysID3-DR 판 한 장</td>
+<td>눌러 내림 5 → 2, 바닥까지 3 → 3 다시 듦</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>토크 정책은 박스를 바닥까지 빼앗겨도 다시 집어 든다(22번 중 15번,
+대개 3–4.5 s 뒤로 처음 들기와 비슷한 시간).</li>
+<li>위치 정책(K 300)은 판이 박스를 세게 쥐고 있어 눌러도 박스가 빠지지
+않았다. 대신 큰 회전에서는 재동기화 reflex로 끝났다.</li>
+</ul>
+<h2 id="7-reflex와-halt">7. reflex와 halt</h2>
+<p><code>ros2_control_node</code> 로그(20:15–20:48)와 bag의
+<code>policy_position_debug</code>(1 kHz)로 봤다. 정책 goal은 상위
+노드가 <code>stop_policy</code>로 취소(cancel)한다.</p>
+<p><strong>① 정지 직후 reflex 13건: 취소가 감속을 건너뜀</strong></p>
+<ul>
+<li>순서: <code>stopped: policy control canceled</code> → 6–280 ms 안에
+<code>joint_motion_generator_acceleration(/velocity)_discontinuity</code>
+→ 복구·재시작 →
+<code>[halt] &lt;arm&gt;: robot stands still at q_d 0.06–0.09 rad away</code>.</li>
+<li>코드 경로(<code>action_server_base.hpp</code>
+<code>update()</code>):
+<ul>
+<li><code>goal_handle-&gt;is_canceling()</code>이면 바로
+<code>finalizeGoal(CANCELED)</code> → <code>onStop()</code> →
+<code>haltCommands()</code>로 간다.</li>
+<li><code>haltCommands()</code>는 마지막 명령을 그대로
+고정한다(<code>fr3_model_updater.cpp</code> 424–436행).</li>
+<li>위치 모드의 감속 경로(<code>finishOrBrake</code> →
+<code>continuePositionStop</code>, 1 s 안에 정지)는 timeout·fault·성공일
+때만 탄다. 사용자 취소일 때는 타지 않는다.</li>
+</ul></li>
+<li>그래서 명령이 v로 움직이던 중이면 다음 주기에 속도가 0이 된다.
+가속도는 v / 1 ms다.</li>
+<li>정지 순간 명령 속도(1 kHz q_cmd 차분, 양팔 최대)와 reflex의
+관계:</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>정책</th>
+<th>정지 순간 명령 속도</th>
+<th>정지 직후 reflex</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>pos_sq</td>
+<td>0.0015–0.016 rad/s</td>
+<td>3/9 (0.0078, 0.015, 0.0077 rad/s일 때)</td>
+</tr>
+<tr class="even">
+<td>pos_rep</td>
+<td>0.003–0.054 rad/s</td>
+<td>8/10 (안 난 두 번은 0.004, 0.010 rad/s)</td>
+</tr>
+<tr class="odd">
+<td>pos_noek</td>
+<td>0.09–0.13 rad/s</td>
+<td>2/2</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>0.006 rad/s 아래에서는 한 번도 안 났다. 0.007 rad/s 위에서는 거의
+항상 났다(가속도 7 rad/s² 이상, FR3 한계 10 rad/s²·jerk 한계 근처).</li>
+<li>떨리는 정책일수록 정지 순간에도 명령이 움직이고 있어 reflex가
+난다.</li>
+<li>reflex 뒤 <code>franka_hardware</code>는 측정 자세(q)에서 위치
+제어를 다시 시작한다.
+<ul>
+<li>판이 박스를 누르던 깊이(명령과 측정의 차, 0.06–0.09 rad)만큼 halt
+유지 자세와 달라진다. <code>[halt] ... 0.063 rad away</code> 줄이
+이것이다.</li>
+<li>halt는 이것을 보고 로봇 q_d를 유지 자세로 바꾼다. 여기까지는 의도한
+동작이다.</li>
+<li>결과로 조임이 풀린다(q_d = q라 K·Δq = 0). 박스를 손으로 받쳐야 하는
+이유다.</li>
+</ul></li>
+<li>13건 중 10건에서 반대쪽 팔도 reflex가 났다.
+<ul>
+<li>4건은 같은 순간(+0.01 s): 두 팔 모두 정지 순간에 움직였다.</li>
+<li>6건은 0.5–0.65 s 뒤에
+<code>communication_constraints_violation</code> 또는 불연속이었다. 한
+팔 복구가 공용 루프를 막는다는 가설이다. 확인 필요:
+<code>franka_hardware</code> 다중 팔 복구가 RT read/write를
+붙잡는지.</li>
+</ul></li>
+<li><strong>수정안 (C++, 로봇 PC 빌드):</strong> 위치 모드에서는 취소도
+감속 경로를 타게 한다.
+<ul>
+<li>예: <code>update()</code>에서 <code>is_canceling()</code>일 때 파생
+클래스에 감속 기회를 준다(가상 함수가 RUNNING을 돌려주는 동안
+<code>compute</code> 대신 호출).</li>
+<li><code>PolicyControl</code>은 <code>finishOrBrake()</code> →
+<code>continuePositionStop()</code>을 돌리고, 정지하면 CANCELED로
+끝낸다.</li>
+<li>임시 우회(Python만): 노드 <code>stop_policy</code>가 먼저 명령
+발행을 멈추고, 컨트롤러 timeout(0.15 s) → 감속 → ABORTED를 기다린 뒤
+취소한다.</li>
+</ul></li>
+</ul>
+<p><strong>② 실행 중 reflex 3건(+ hover 이동 2건): 재동기화가 명령을
+1주기 멈춤</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>goal</th>
+<th>시각</th>
+<th>재동기화 직전 왼팔 |q_d − c_{k−2}|</th>
+<th>명령 속도</th>
+<th>결과</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>pos_noek 03 (들기 중)</td>
+<td>1.57 s</td>
+<td>1.3 µrad</td>
+<td>0.91 rad/s (j2)</td>
+<td>2 ms 뒤 왼팔 가속도 불연속</td>
+</tr>
+<tr class="even">
+<td>pos_sq 08 (박스 회전 외란 중)</td>
+<td>12.0 s</td>
+<td>3.1 µrad</td>
+<td>0.01 rad/s</td>
+<td>왼팔 속도·가속도 불연속</td>
+</tr>
+<tr class="odd">
+<td>pos_sq 09 (박스 회전 외란 중)</td>
+<td>28.6 s</td>
+<td>2.4 µrad</td>
+<td>0.01 rad/s</td>
+<td>왼팔 속도·가속도 불연속</td>
+</tr>
+<tr class="even">
+<td>hover 이동 20:45:11, 20:45:17</td>
+<td></td>
+<td></td>
+<td></td>
+<td>오른팔 가속도 불연속</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>writeTrackedPositionCommand()</code>는 매 주기
+<code>q_d</code>가 2주기 전 명령과 1
+µrad(<code>kSyncPositionTolerance = 1e-6</code>) 넘게 다르면 추종기를
+<code>rebase(q_d, dq_d, ddq_d)</code>한다.</li>
+<li><code>q_d</code>는 2주기 전 값이라, rebase 뒤 한 step 나간 명령은
+직전 명령과 거의 같다. pos_noek 03 1599번 주기에서 양팔 명령 속도가 0.91
+→ 0.000 → 0.91 rad/s가 됐다. 가속도 약 900 rad/s²다.</li>
+<li>재동기화가 한 번이라도 걸린 goal 5개가 모두 reflex로 끝났다. 나머지
+goal은 모두 재동기화 0회다(<code>q_d sync: 0 re-syncs</code>).</li>
+<li>왼팔 q_d가 µrad만큼 어긋난 이유는 이 데이터로 확정하지 못했다.
+<ul>
+<li>pos_noek 03에서는 왼팔 명령 성공률이 0.99 → 0.95로 떨어지는
+중이었다(패킷 손실).</li>
+<li>08·09는 1.0이었다(limitRate가 명령을 깎았을 수 있음).</li>
+</ul></li>
+<li><strong>수정안:</strong>
+<ul>
+<li>허용치를 1e-4 rad 수준으로 올리거나, 몇 주기 연속일 때만
+재동기화한다.</li>
+<li>rebase할 때는 지연만큼 앞으로 밀어 연속성을
+지킨다(<code>q_d + dq_d·lag·dt</code>, 또는 2주기 전 명령과의 차이만
+보정). halt의 <code>kHaltSyncTolerance = 1e-6</code>도 같은 이유로 µrad
+차이에 반응한다(<code>[halt] left: 0.000002 rad</code>). 다만 halt 쪽은
+정지 중이라 해가 없었다.</li>
+</ul></li>
+</ul>
+<h2 id="8-기타">8. 기타</h2>
+<ul>
+<li>20:24:42 T1 종료 때 <code>ros2_control_node</code>가 SIGINT에 15 s
+동안 안 내려가 SIGKILL(exit −9)됐다. 로봇 Stop 단계 없이 끊겼다.</li>
+<li>21:28:21 토크 launch가 2 s 만에 abort(exit −6, MoveIt 모델 로드
+줄)됐다. 재시도는 정상이었다.</li>
+<li>오른팔 NIC CRC 3760 → 4432. 대기 중
+<code>communication_constraints_violation</code> 4건이 있었다. 케이블
+점검은 그대로 남는다.</li>
+</ul>
+<h2 id="9-파일">9. 파일</h2>
+<table>
+<thead>
+<tr class="header">
+<th>파일</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>data/robot_261210/analysis/boxeval_trials_1210.csv</code></td>
+<td>회차별: 외란 판정, 오차·기울기, 떨림 지표, 관측 몫, 정지 reflex,
+외란 회복</td>
+</tr>
+<tr class="even">
+<td><code>docs/figures/fr3_real_boxlift_2x2.png</code></td>
+<td>그림 1 (lab
+<code>scripts/tools/sysid/plot_real_boxlift_2x2.py</code>)</td>
+</tr>
+<tr class="odd">
+<td>bag</td>
+<td>5070 <code>~/bags/robot_261210/{poseval,boxeval}</code></td>
+</tr>
+</tbody>
+</table>
+</main>
+</body>
+</html>
