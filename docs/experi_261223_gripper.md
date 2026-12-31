@@ -1,6 +1,8 @@
-# 실물 세션 (12-23) 진행표: 그리퍼 큐브 pick-place, C·A 비교와 비전 지연·가림 시험
+# 실물 세션 (12-23) 진행표: 그리퍼 큐브 pick-place, C·A·nodelay 비교와 비전 지연·가림 시험
 
-updated : 261223 (1판)
+updated : 261231 (카메라를 다시 calibration하므로 0·1절 대신 준비 문서를 쓴다)
+
+**12-31부터: 0절과 1절은 하지 않는다. [experi_261231_cube_prep.md](experi_261231_cube_prep.md)를 끝낸 뒤 이 문서의 2절부터 한다.** 0·1절은 12-08 calibration 값을 전제로 쓴 것이다. 아래에서 "1-5 `wrote` 줄"은 준비 문서 6-5, "0-1 빌드"는 1-1이다.
 
 **이 문서만 보고 위에서 아래로 한다.** 명령은 모두 그대로 복사해 붙여 넣는다. `<...>` 같은 빈칸은 없다.
 - 블록 하나를 통째로 붙여 넣는다. 시작(`start_policy`)과 정지(`stop_policy`)는 **따로** 붙여 넣는다.
@@ -16,7 +18,7 @@ updated : 261223 (1판)
 |---|---|---|---|
 | 0 | 노드 받기·빌드(비전 주입, 회차 요약), 모델 받기·확인, 터미널 준비, 비전 PC 코드 확인, (Husky 시험 뒤) 자리 되돌리기 | 35분 | — |
 | 1 | EE 바꾸기, **카메라 배치 기록**, 팔로 자리 표시 + 비전 확인, (선택) 쥔 큐브가 보이나, C shadow | 1시간 | 비전 보정, 2-5 "카메라 배치와 가림" |
-| 2 | 큐브 C s43 대 A s43, **블록 1** (정책당 5회) | 40분 | 요약 문서 나. 그리퍼 "실로봇 검증", 4-8 |
+| 2 | 큐브 C s43 대 A s43, **블록 1** (정책당 5회), 이어서 **그리퍼 지연 없이 학습한 `nodelay` 5회**(2-3) | 1시간 | 요약 문서 나. 그리퍼 "실로봇 검증", 4-8 |
 | 3 | **비전 시험**: `vis`(비전 지연·끊김 모델로 학습) 대 `novis`(모델 없이), 같은 seed 38D 짝. 정책당 자연 3 + 지연 +0.3 s 3 + 운반 중 가림 2 s 5 = 11회 | 1시간 20분 | 요약 문서 4-8 비전, task 선택 문서 2-5 비전 줄, 실물 비전 지연 비교(박스 다음 단계) |
 | 3-4 | (선택) C에 지연 2회·가림 2회 | 15분 | 배포 후보의 비전 강건성 |
 | 4 | 큐브 C 대 A, **블록 2** (정책당 5회) | 40분 | 2와 같음 |
@@ -26,7 +28,7 @@ updated : 261223 (1판)
 
 **순서: 0 → 1 → 2 → 3 → 4 → 6 → 7.** 3-4는 3이 끝나고 시간이 남을 때만 한다.
 - **오늘 꼭 할 것은 2와 3이다.** 4(C·A 블록 2)는 시간이 모자라면 건너뛴다. 그러면 기록 표에 "블록 1만"이라고 적는다.
-- 다 하면 약 4시간 40분이다(Husky 시험은 빼고).
+- 다 하면 약 5시간이다(Husky 시험은 빼고).
 - 큐브 회차 하나는 약 2–3분이다(놓기, 14 s 정책, 요약).
 
 **시험 쌍** (큐브 → 목표, 2·3·4절 공통)
@@ -44,12 +46,13 @@ updated : 261223 (1판)
 - 책상: 캐비닛 75 cm 책상, 수납장 치움, 앞 모서리 base x 0.40, 윗면 base z 0.345.
 - 다섯 쌍 모두 학습 배치(큐브 x 0.44–0.56, y −0.14–0.06, 목표 y −0.47 – −0.21) 안이다.
 
-**정책 네 개**
+**정책 다섯 개**
 
 | 별칭 | 정책 | 관측 | 모델 파일 (`fr3_husky_nn_policy/models/`) | T1 `Loaded` 줄 source |
 |---|---|---|---|---|
 | `C` (배포 1순위) | 이전 행동 + 오른팔 SysID3-DR(손 + UMI 하중) + 그리퍼 지연 DR 넓힘 | 37D | `dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz` | `152e95e47b51` |
 | `A` (C의 비교) | 이전 행동, 팔 기본 값, 그리퍼 지연 DR 12-08 범위 | 37D | `dual_fr3_pick_place_cube_prevact_s43_model5999.npz` | `e70e56ad2514` |
+| `nodelay` (2-3) | `vis`와 같은 task에서 **그리퍼 지연 모델만 뺐다**(명령 다음 step에 손가락이 움직이고, 멈추면 바로 결과가 온다). seed 42 | 38D | `dual_fr3_pick_place_cube_settledr_nogripdelay_s42_model5999.npz` | `d476a5db9e8b` |
 | `vis` (3절) | SettleDR 기준(진행 중 명령 관측) s43. 비전 지연 1–3 step + 운반 중 끊김 모델로 학습 | 38D | `dual_fr3_pick_place_cube_settledr_s43_model5999.npz` | `6c86f578cdbe` |
 | `novis` (3절) | `vis`와 같은 task·seed에서 비전 지연·끊김 모델만 뺐다(env 설정 차이는 `cube_vision_real` 하나) | 38D | `dual_fr3_pick_place_cube_settledr_novisionmodel_s43_model5999.npz` | `0b2a0aef4abf` |
 
@@ -668,9 +671,19 @@ ros2 run fr3_husky_nn_policy cube_run_summary
 
 → 통과하면 **T1 Ctrl+C** → 2절.
 
-## 2. 큐브 C s43 대 A s43, 블록 1 (정책당 5회, 40분)
+## 2. 큐브 C 대 A 블록 1, 그리고 nodelay (정책당 5회, 1시간)
 
 **왜 하나.** 요약 문서 나. 그리퍼 "실로봇 검증(팔 식별 + 그리퍼 지연 랜덤화 확대 재학습 정책)"이 빈칸이다. 4090에서 처음부터 학습한 37D(이전 행동 관측) 정책 가운데 sim 평가로 C s43을 골랐다. A s43(팔 식별·그리퍼 DR 확대 없음)은 같은 관측의 비교 대상이다.
+
+**비교 두 개가 답하는 것**
+
+| 비교 | 묻는 것 | sim 예상 |
+|---|---|---|
+| C, A 대 `nodelay` | 학습에 **그리퍼 지연을 넣는 것이 꼭 필요한가** | 실제 지연에서 C 127, A 128, `nodelay` 0 (128개 중). 차이가 커서 5회씩으로도 보일 것이다 |
+| C 대 A | 지연을 넣었다면, 실측을 바탕으로 **더 넓혀 학습하는 것**이 나은가 | 거의 같다. 5–10회로는 차이가 안 보일 수 있다 |
+
+- C와 A는 두 가지가 함께 다르다(그리퍼 지연 범위, 오른팔 실측 마찰). 차이가 나와도 어느 쪽 덕분인지는 이 시험으로 가를 수 없다.
+- `nodelay`와 C·A는 지연 말고 관측도 다르다(38D 대 37D). 지연 모델 **하나만** 다른 짝은 3절의 `vis`다(같은 task, 같은 38D, seed만 42 대 43). 그래서 3절의 `vis` 자연 3회(R1–R3)는 `nodelay` R1–R3와도 비교한다.
 
 **sim (5070, 128 env, 실물 배치 범위, 성공 수)**
 
@@ -686,7 +699,7 @@ ros2 run fr3_husky_nn_policy cube_run_summary
 
 | 블록 | 정책 순서 | 쌍 |
 |---|---|---|
-| 1 (2절) | C → A (A는 shadow 먼저) | R1–R5 |
+| 1 (2절) | C → A → `nodelay` (A와 `nodelay`는 shadow 먼저) | R1–R5 |
 | 2 (4절) | A → C | R1–R5 |
 
 **볼 것 (모든 시도)**
@@ -1111,6 +1124,265 @@ ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trig
 
 **⑤ 끝날 때까지 (최대 14 s)** → T1에 `Success at x.xx s`(성공 때), `Final cube vs goal: ...`, `Session result appended to ...` → **T4 Ctrl+C**
 → 기록: 성공 / 끝난 이유 / 놓기 전 떨림 / 먼저 닫힘
+
+**⑥ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | blackout from .`을 기록 표에 옮긴다. `vision   real gaps` 줄의 `while holding`은 쥔 채 비전이 끊긴 것(손 가림)이다.
+
+**정책 바꾸기:** T1 Ctrl+C → 2-3.
+
+### 2-3. 블록 1 · nodelay (그리퍼 지연 없이 학습)
+
+**왜 하나.** C와 A는 둘 다 그리퍼 지연을 넣고 학습했다. 둘만으로는 "지연을 넣어 학습해야 하는가"를 보여 줄 수 없다. `nodelay`는 지연 없는 sim에서는 128개 중 126개 성공하는 멀쩡한 정책이다. 실제 지연을 만나면 어떻게 되는지를 본다.
+
+- **예상: 0/5.** sim에 12-08 실측 지연을 넣으면 손끝이 큐브에서 **1.5–1.9 cm** 앞에 왔을 때에야 닫기를 보낸다. 손가락은 약 0.7 s 뒤에 움직이므로 그동안 열린 손이 큐브를 밀어 약 1 s에 넘어뜨린다(R1–R5 모두).
+- 지연을 넣고 학습한 정책은 **15–21 cm** 떨어져 있을 때 미리 보낸다(sim의 C). 11-09 실물 `model_4000`도 12회 모두 18–30 cm 떨어져서 보냈고, 손가락은 0.6–0.9 s 뒤 1.5–4.8 cm 거리에서 움직이기 시작했다.
+- 그래서 성공 수와 함께 **"닫기를 언제, 얼마나 떨어져서 보냈나"**가 결과다. 회차 파일에 저절로 남고 7-2에서 뽑는다.
+
+**안전.**
+- **노드는 큐브가 넘어져도 멈추지 않는다.** 14 s까지 계속 움직인다. 넘어지면 바로 ⑤의 정지 명령을 보낸다. 시작 전에 정지 명령을 T3(0-4의 source 세 줄을 한 터미널)에 미리 붙여 넣고 Enter만 남겨 둔다.
+- sim에서 넘어진 뒤에도 14 s까지 그대로 두면 128개 중 55개에서 손끝이 책상을 눌렀다(최대 힘 중앙 31 N, 누른 시간 중앙 1.3 s, 가장 길게 10.9 s). 넘어질 때 끝내면 8개, 중앙 8 N이었다. C는 14 s 내내 12개, 중앙 3.5 N이다.
+- 큐브가 책상 밖으로 떨어질 수 있다. 책상 오른쪽 바닥에 부드러운 것을 깐다.
+- 세 번 연속 같은 모양으로 넘어뜨리고 큐브나 손끝이 상할 것 같으면 거기서 그만두고 `3/3 실패`로 적는다.
+
+#### shadow R1 (bag 없음)
+
+**T1 — nodelay shadow launch**
+```bash
+ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=true launch_move_group:=true \
+  goal_xy_m:="[0.50, -0.34]" \
+  object_position_offset_m:="$(cat ~/jw_ws/src/fr3_husky/data/cube_pose_check/object_position_offset_m.txt)" \
+  model_path:=$HOME/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_settledr_nogripdelay_s42_model5999.npz
+```
+→ `Loaded .../dual_fr3_pick_place_cube_settledr_nogripdelay_s42_model5999.npz (38->8 tanh, in-flight obs, real region, source d476a5db9e8b...)`, `mode=SHADOW`, launch 로그에 `[right_franka_gripper]: Connected to gripper`.
+- `cat: ... No such file or directory`로 launch가 실패하면 1-5 판정이 `POSITION-DEPENDENT`였거나 1-5를 하지 않은 것이다. 명령 모드를 하지 않는다.
+
+**T2 (T1이 다 뜬 뒤): 보정값 확인**
+```bash
+ros2 param get /ppo_pickplace_cube_policy_node object_position_offset_m
+```
+→ 1-5 `wrote` 줄과 같은 값.
+
+**① T2 — ready, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ `Goal finished with status: SUCCEEDED`
+
+**② 큐브를 R1 테이프에 세우기** (50 × 50 mm 면이 바닥, 면이 base x축과 나란히)
+
+**③ T2 — R1 shadow 시작**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.34]"
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `Set parameter successful`, `success=True, message='shadow session started ... (inference and logging only, no commands)'`. T1에 `FK vs TF right link7: x.xx mm`(3 mm 넘으면 거부), 14 s 뒤 `Session result appended to ...`
+
+**④ T2 — 확인**
+```bash
+cd ~/jw_ws/src/fr3_husky/data/dual_fr3_pick_place_cube && D=$(ls -td 2*/ | head -n 1) && echo $D
+python3 -c "import csv; r=next(csv.DictReader(open('$D/trace.csv'))); print('cube', [round(float(r[f'obs_{i}']), 3) for i in (15, 16, 17)], 'obs35-37', [round(float(r[f'obs_{i}']), 3) for i in (35, 36, 37)])"
+cd ~/jw_ws/src/fr3_husky
+```
+→ `cube [0.50, -0.05, 0.395]`에서 각 1.5 cm 안, `obs35-37 [1.0, 0.0, 0.0]`(38D: 마지막 그리퍼 명령 = 열기 +1, 진행 중 0, 경과 0).
+- shadow에서는 팔이 다가가지 않으므로 그리퍼 이벤트가 없는 것이 정상이다.
+
+→ 통과하면 **T1 Ctrl+C** → 아래 본 launch.
+
+#### 본 실행
+
+**T1 — nodelay 명령 launch**
+```bash
+ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=false launch_move_group:=true \
+  goal_xy_m:="[0.50, -0.34]" \
+  object_position_offset_m:="$(cat ~/jw_ws/src/fr3_husky/data/cube_pose_check/object_position_offset_m.txt)" \
+  model_path:=$HOME/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_settledr_nogripdelay_s42_model5999.npz
+```
+→ `Loaded .../dual_fr3_pick_place_cube_settledr_nogripdelay_s42_model5999.npz (38->8 tanh, in-flight obs, real region, source d476a5db9e8b...)`, `mode=COMMAND`, launch 로그에 `[right_franka_gripper]: Connected to gripper`.
+- `cat: ... No such file or directory`로 launch가 실패하면 1-5 판정이 `POSITION-DEPENDENT`였거나 1-5를 하지 않은 것이다. 명령 모드를 하지 않는다.
+
+**T2 (T1이 다 뜬 뒤): 보정값 확인**
+```bash
+ros2 param get /ppo_pickplace_cube_policy_node object_position_offset_m
+```
+→ 1-5 `wrote` 줄과 같은 값.
+
+#### nodelay 01 — R1: 큐브 (0.50, -0.05) → 목표 [0.50, -0.34]
+
+**① T2 — ready, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브를 R1 테이프에 세우기** (50 × 50 mm 면이 바닥, 면이 base x축과 나란히)
+
+**③ 휴대폰 영상 시작(옆에서, 손과 큐브가 함께 보이게) → T4 — bag 켜기**
+```bash
+cubebag nodelay 01
+```
+
+**④ 비상정지에 손 → T2 — 목표 R1 → 시작**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.34]"
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `Set parameter successful`, `success=True`. 관절이 sim처럼 최대 약 2 rad/s로 움직인다.
+
+**⑤ 큐브가 넘어지거나 밀려나면 바로 정지** (T3에 미리 붙여 둔 것을 Enter. 안 넘어지면 끝날 때까지, 최대 14 s)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. 이미 끝났으면 `success=False`가 나와도 된다. T1에 `Final cube vs goal: ...`, `Session result appended to ...` → **T4 Ctrl+C**
+→ 기록: 성공 / 어떻게 실패했나(열린 손으로 밀어 넘어뜨림 / 닫다가 넘어뜨림 / 쥐었다 놓침) / 정지한 때 / 영상 파일
+
+**⑥ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | blackout from .`을 기록 표에 옮긴다. `vision   real gaps` 줄의 `while holding`은 쥔 채 비전이 끊긴 것(손 가림)이다.
+
+#### nodelay 02 — R2: 큐브 (0.47, 0.00) → 목표 [0.50, -0.30]
+
+**① T2 — ready, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브를 R2 테이프에 세우기** (50 × 50 mm 면이 바닥, 면이 base x축과 나란히)
+
+**③ 휴대폰 영상 시작(옆에서, 손과 큐브가 함께 보이게) → T4 — bag 켜기**
+```bash
+cubebag nodelay 02
+```
+
+**④ 비상정지에 손 → T2 — 목표 R2 → 시작**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.30]"
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `Set parameter successful`, `success=True`. 관절이 sim처럼 최대 약 2 rad/s로 움직인다.
+
+**⑤ 큐브가 넘어지거나 밀려나면 바로 정지** (T3에 미리 붙여 둔 것을 Enter. 안 넘어지면 끝날 때까지, 최대 14 s)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. 이미 끝났으면 `success=False`가 나와도 된다. T1에 `Final cube vs goal: ...`, `Session result appended to ...` → **T4 Ctrl+C**
+→ 기록: 성공 / 어떻게 실패했나(열린 손으로 밀어 넘어뜨림 / 닫다가 넘어뜨림 / 쥐었다 놓침) / 정지한 때 / 영상 파일
+
+**⑥ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | blackout from .`을 기록 표에 옮긴다. `vision   real gaps` 줄의 `while holding`은 쥔 채 비전이 끊긴 것(손 가림)이다.
+
+#### nodelay 03 — R3: 큐브 (0.50, -0.10) → 목표 [0.47, -0.42]
+
+**① T2 — ready, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브를 R3 테이프에 세우기** (50 × 50 mm 면이 바닥, 면이 base x축과 나란히)
+
+**③ 휴대폰 영상 시작(옆에서, 손과 큐브가 함께 보이게) → T4 — bag 켜기**
+```bash
+cubebag nodelay 03
+```
+
+**④ 비상정지에 손 → T2 — 목표 R3 → 시작**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.47, -0.42]"
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `Set parameter successful`, `success=True`. 관절이 sim처럼 최대 약 2 rad/s로 움직인다.
+
+**⑤ 큐브가 넘어지거나 밀려나면 바로 정지** (T3에 미리 붙여 둔 것을 Enter. 안 넘어지면 끝날 때까지, 최대 14 s)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. 이미 끝났으면 `success=False`가 나와도 된다. T1에 `Final cube vs goal: ...`, `Session result appended to ...` → **T4 Ctrl+C**
+→ 기록: 성공 / 어떻게 실패했나(열린 손으로 밀어 넘어뜨림 / 닫다가 넘어뜨림 / 쥐었다 놓침) / 정지한 때 / 영상 파일
+
+**⑥ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | blackout from .`을 기록 표에 옮긴다. `vision   real gaps` 줄의 `while holding`은 쥔 채 비전이 끊긴 것(손 가림)이다.
+
+#### nodelay 04 — R4: 큐브 (0.53, 0.04) → 목표 [0.53, -0.25]
+
+**① T2 — ready, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브를 R4 테이프에 세우기** (50 × 50 mm 면이 바닥, 면이 base x축과 나란히)
+
+**③ 휴대폰 영상 시작(옆에서, 손과 큐브가 함께 보이게) → T4 — bag 켜기**
+```bash
+cubebag nodelay 04
+```
+
+**④ 비상정지에 손 → T2 — 목표 R4 → 시작**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.53, -0.25]"
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `Set parameter successful`, `success=True`. 관절이 sim처럼 최대 약 2 rad/s로 움직인다.
+
+**⑤ 큐브가 넘어지거나 밀려나면 바로 정지** (T3에 미리 붙여 둔 것을 Enter. 안 넘어지면 끝날 때까지, 최대 14 s)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. 이미 끝났으면 `success=False`가 나와도 된다. T1에 `Final cube vs goal: ...`, `Session result appended to ...` → **T4 Ctrl+C**
+→ 기록: 성공 / 어떻게 실패했나(열린 손으로 밀어 넘어뜨림 / 닫다가 넘어뜨림 / 쥐었다 놓침) / 정지한 때 / 영상 파일
+
+**⑥ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | blackout from .`을 기록 표에 옮긴다. `vision   real gaps` 줄의 `while holding`은 쥔 채 비전이 끊긴 것(손 가림)이다.
+
+#### nodelay 05 — R5: 큐브 (0.46, -0.06) → 목표 [0.46, -0.45]
+
+**① T2 — ready, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브를 R5 테이프에 세우기** (50 × 50 mm 면이 바닥, 면이 base x축과 나란히)
+
+**③ 휴대폰 영상 시작(옆에서, 손과 큐브가 함께 보이게) → T4 — bag 켜기**
+```bash
+cubebag nodelay 05
+```
+
+**④ 비상정지에 손 → T2 — 목표 R5 → 시작**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.46, -0.45]"
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `Set parameter successful`, `success=True`. 관절이 sim처럼 최대 약 2 rad/s로 움직인다.
+
+**⑤ 큐브가 넘어지거나 밀려나면 바로 정지** (T3에 미리 붙여 둔 것을 Enter. 안 넘어지면 끝날 때까지, 최대 14 s)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. 이미 끝났으면 `success=False`가 나와도 된다. T1에 `Final cube vs goal: ...`, `Session result appended to ...` → **T4 Ctrl+C**
+→ 기록: 성공 / 어떻게 실패했나(열린 손으로 밀어 넘어뜨림 / 닫다가 넘어뜨림 / 쥐었다 놓침) / 정지한 때 / 영상 파일
 
 **⑥ T2 — 회차 요약**
 ```bash
@@ -2780,7 +3052,7 @@ ros2 run fr3_husky_task_manager move_to_joint
 | 쥐고 책상 위 (`held_R1_low`) | | | |
 | 쥐고 10 cm 들기 (`held_R1_up`) | | | |
 
-**2·4절 C 대 A** (요약의 `for the table:` 줄에서 옮긴다)
+**2·4절 C 대 A, nodelay** (요약의 `for the table:` 줄에서 옮긴다)
 
 | 회 | 블록 | 정책 | 쌍 | 성공 | xy cm | 기울기 ° | 가장 긴 실제 끊김 s (쥔 채?) | 끝난 이유 | 놓기 전 떨림 | 먼저 닫힘 | 메모 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -2794,6 +3066,11 @@ ros2 run fr3_husky_task_manager move_to_joint
 | 03 | 1 | A | R3 | | | | | | | | |
 | 04 | 1 | A | R4 | | | | | | | | |
 | 05 | 1 | A | R5 | | | | | | | | |
+| 01 | 1 | nodelay | R1 | | | | | | | | |
+| 02 | 1 | nodelay | R2 | | | | | | | | |
+| 03 | 1 | nodelay | R3 | | | | | | | | |
+| 04 | 1 | nodelay | R4 | | | | | | | | |
+| 05 | 1 | nodelay | R5 | | | | | | | | |
 | 06 | 2 | A | R1 | | | | | | | | |
 | 07 | 2 | A | R2 | | | | | | | | |
 | 08 | 2 | A | R3 | | | | | | | | |
@@ -2891,7 +3168,7 @@ PYTHONPATH=. python3 -m fr3_husky_nn_policy.cube_run_summary --all $R/dual_fr3_p
 cut -f3 $R/cube_runs_1223.tsv | tail -n +2 | sort | uniq -c; grep -c ERROR $R/cube_runs_1223.tsv
 column -t -s $'\t' $R/cube_runs_1223.tsv | cut -c1-230
 ```
-→ 회차 폴더 수, `command`·`shadow` 줄별 회차 수, `ERROR` 줄 수 `0`(`0`이면 grep이 끝 코드 1을 내지만 괜찮다). 다 했으면 명령 42회(C·A 20 + vis·novis 22) + 3-4를 했으면 4, shadow 4회(1-7 C, 2-2 A, 3-1 vis, 3-2 novis).
+→ 회차 폴더 수, `command`·`shadow` 줄별 회차 수, `ERROR` 줄 수 `0`(`0`이면 grep이 끝 코드 1을 내지만 괜찮다). 다 했으면 명령 47회(C·A 20 + nodelay 5 + vis·novis 22) + 3-4를 했으면 4, shadow 5회(1-7 C, 2-2 A, 2-3 nodelay, 3-1 vis, 3-2 novis).
 - 열: `success`, `error_xy_cm`(큐브 대 목표 xy), `tilt_deg`, `delay_ms`·`blackout_s`(넣은 조건), `blacked_out`(가림이 실제로 걸렸나), `n_gaps_holding`(쥔 채 실제 끊김 수), `longest_gap_s`, `stamp_age_med_ms`(비전 지연), `end`(끝난 이유).
 - 회차 순서는 시각순이다. 기록 표(5절)의 순서와 맞춰 본다.
 
@@ -2901,7 +3178,7 @@ column -t -s $'\t' $R/cube_runs_1223.tsv | cut -c1-230
 python3 - $R/cube_runs_1223.tsv <<'EOF'
 import csv, sys
 from collections import defaultdict
-alias = {"prevact_sysid3dr_gripwide_s43": "C", "prevact_s43": "A",
+alias = {"prevact_sysid3dr_gripwide_s43": "C", "prevact_s43": "A", "settledr_nogripdelay_s42": "nodelay",
          "settledr_novisionmodel_s43": "novis", "settledr_s43": "vis"}
 def name(m):
     k = m.replace("dual_fr3_pick_place_cube_", "").replace("_model5999.npz", "")
@@ -2927,6 +3204,7 @@ EOF
 정책      조건                  성공    xy cm 중앙       쥔 채 끊김 회차
 A       자연               x/10          x.x           x/10
 C       자연               x/10          x.x           x/10
+nodelay 자연               x/5           x.x           x/5
 novis   가림               x/5           x.x           x/5
 novis   자연               x/3           x.x           x/3
 novis   지연               x/3           x.x           x/3
@@ -2934,6 +3212,44 @@ vis     가림               x/5   ...
 ```
 - `가림(안 걸림)` 줄이 있으면 가림 조건인데 쥐지 못했거나 들지 않은 회차다. 3-3대로 자연 조건으로 센다.
 - 지연 시간 `delay_ms`는 넣은 값(300)이다. 실제 비전 지연은 `stamp_age_med_ms`(7-1 표)로 따로 본다.
+
+**닫기를 언제, 얼마나 떨어져서 보냈나** (첫 닫기 명령. 거리는 손끝 가운데에서 큐브 중심까지)
+```bash
+python3 - $R/dual_fr3_pick_place_cube <<'EOF'
+import csv, json, sys
+from pathlib import Path
+alias = {"prevact_sysid3dr_gripwide_s43": "C", "prevact_s43": "A", "settledr_nogripdelay_s42": "nodelay",
+         "settledr_novisionmodel_s43": "novis", "settledr_s43": "vis"}
+num = lambda v: float(v) if v not in ("", None) else float("nan")
+print(f"{'회차':<18}{'정책':<9}{'성공':>4}{'닫기 보냄 s':>10}{'그때 거리 cm':>11}{'손가락 움직임 s':>13}{'그때 거리 cm':>11}")
+for d in sorted(Path(sys.argv[1]).glob("2*/")):
+    meta = json.loads((d / "metadata.json").read_text())
+    if meta.get("mode") != "command" or not (d / "gripper_events.csv").exists():
+        continue
+    k = Path(meta["model_path"]).name.replace("dual_fr3_pick_place_cube_", "").split("_model")[0]
+    rows = list(csv.DictReader(open(d / "trace.csv")))
+    t = [num(r["elapsed_s"]) for r in rows]
+    dist = [100 * sum(num(r[f"obs_{i}"]) ** 2 for i in (22, 23, 24)) ** 0.5 for r in rows]
+    width = [num(r["finger_width_m"]) for r in rows]
+    send = next((num(e["elapsed_s"]) for e in csv.DictReader(open(d / "gripper_events.csv"))
+                 if e["event"] == "send" and e["command"] == "grasp"), None)
+    ok = (meta.get("final_cube_vs_goal") or {}).get("success")
+    if send is None:
+        print(f"{d.name[4:15]:<18}{alias.get(k, k):<9}{int(bool(ok)):>4}   닫기 명령 없음"); continue
+    near = lambda s: min(range(len(t)), key=lambda i: abs(t[i] - s))
+    i = near(send)
+    m = next((j for j in range(i, len(t)) if width[j] < width[i] - 0.002), None)
+    tail = f"{t[m]:>13.2f}{dist[m]:>11.1f}" if m is not None else "      안 움직임"
+    print(f"{d.name[4:15]:<18}{alias.get(k, k):<9}{int(bool(ok)):>4}{send:>10.2f}{dist[i]:>11.1f}{tail}")
+EOF
+```
+→ 11-09 실물 `model_4000`에 돌린 예:
+```
+1109_131313       gripper_busy   1      0.06       23.0         0.91        3.7
+1109_132837       gripper_busy   1      0.06       26.2         0.86        4.2
+```
+- 예상: C·A·`vis`·`novis`는 10 cm 넘게 떨어져서, `nodelay`는 2 cm 안팎에서 보낸다. 두 시각의 차이가 그날 실제 그리퍼 시작 지연이다.
+- `안 움직임`은 손가락이 2 mm 넘게 닫히기 전에 정지한 것이다.
 
 ### 7-3. 비전 보정과 쥔 큐브 비전
 
@@ -2948,6 +3264,8 @@ ls $R/cube_pose_check/held 2>/dev/null
 
 | 무엇 | 실물 (7-2) | sim 예상 | 판정 |
 |---|---|---|---|
+| C·A 대 `nodelay`, 자연 5회 | 성공 수, 닫기를 보낸 거리 | 실측 지연에서 C 127, A 128, `nodelay` 0 of 128. 보낸 거리 15–21 cm 대 1.5–1.9 cm | `nodelay`가 0–1/5이고 거리가 sim처럼 갈리면 "그리퍼 지연을 넣은 학습이 필요하다"의 실물 근거. `nodelay`가 여러 번 성공하면 그 회차의 실제 지연부터 본다 |
+| `vis` 대 `nodelay`, R1–R3 | 성공 수 | `vis` 113–117, `nodelay` 0 of 128 | 지연 모델 하나만 다른 짝(seed는 다름) |
 | C 대 A, 자연 10회씩 | 성공 수, xy 중앙 | 2절 표 (실측 그리퍼 C 127 / A 128 of 128) | 둘 다 대부분 성공이면 배포 후보 C 유지. C가 눈에 띄게 낮으면 실패 모양(쥐기·운반·놓기)을 영상과 trace로 |
 | `vis` 대 `novis`, 자연 3회 | 성공 수 | `vis` 117, `novis` 98 of 128 | 회차가 적어 차이를 가를 수 없다. 방향만 |
 | 지연 +0.3 s, 3회 | 성공 수 | `vis` 124, `novis` 24 of 128 (400 ms) | 예상: `vis` 3/3, `novis` 0–1/3 |
@@ -3015,5 +3333,6 @@ find ~/.ros/log -maxdepth 1 -name "ros2_control_node_*.log" -newermt "$(date +%F
 
 ## 변경
 
+- 261231: 그리퍼 지연 없이 학습한 `nodelay`(SettleDR-NoGripDelay s42 model_5999, 12-31 export) 5회를 2-3으로 더했다. 닫기를 보낸 시각·거리 표(7-2)와 판정 줄(7-4)을 더했다. 0·1절은 `experi_261231_cube_prep`으로 옮겼다.
 - 261223: experi_261211(하지 않음)을 옮김. 0-5 비전 PC 코드 확인(`aruco_realsense` `rgbd-record` 71dfaa7, `7_publish_cube_tf.py`)과 1-2 비전 노드 명령, 0-6 Husky 시험 뒤 자리 되돌리기, 1-1 왼팔 EE는 단 것 그대로, 7절 결과 확인(5070: `cube_run_summary --all`, 정책 × 조건 표, 보정·끊김, sim 비교표)을 더했다.
 - 261211: 처음 씀. experi_261210 5절(큐브 C·A, 하지 않음)을 옮기고, 3절 비전 지연·가림 시험(`vis` = SettleDR s43, `novis` = SettleDR-NoVisionModel s43, 12-11 export; 노드 파라미터 `vision_extra_delay_s`, `vision_carry_blackout_s`), 1-3 카메라 배치 기록, 1-6 쥔 큐브 비전, 회차마다 `cube_run_summary`를 더했다. 순서는 C·A 블록 1 → 비전 시험 → C·A 블록 2(시간이 모자라면 건너뜀).

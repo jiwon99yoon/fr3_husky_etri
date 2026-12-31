@@ -1,0 +1,60 @@
+name: dual_fr3_pick_place_cube_settledr_nogripdelay_s42
+alias: "nodelay (12-31 real gripper-delay test: trained without the gripper delay model)"
+training_task: Isaac-PickPlace-Cube-DualFR3-UMI-Curriculum-NoNear-NoTilt-GripperRealRamp-InFlightRep-RealRange-SettleDR-NoGripDelay-v0
+training_run: dual_fr3_lab logs/rsl_rl/dual_fr3_pick_place_cube_curriculum_realrange_settledr/2026-12-08_13-30-31_abl_NoGripDelay_s42_5070
+trained_from: scratch (6000 iter, seed 42, 5070)
+source_checkpoint: model_5999.pt
+source_iteration: 5999
+source_sha256: d476a5db9e8bc31decf47107d85bd1eb15695a0ea9344a9a3815338dfb9fb2b3
+runtime: numpy
+activation: elu
+output_activation: tanh   # TanhSquashedGaussian actor; deterministic action = tanh(mean); npz vs torch max 4.3e-5
+network_dims: [38, 512, 256, 128, 8]
+policy_rate_hz: 20.0       # physics/PD 100 Hz, decimation 5
+episode_length_s: 14.0
+controlled_robot: right    # left arm held at its ready pose
+fingertips: UMI (TCP = fingertip centre 0.2844 m past link7)
+action:
+  arm: q_target = clamp(q(t_k) + clip(0.1 * a[0:7], -0.1, 0.1) rad, FR3 limits), held until the next tick (isaac PD)
+  gripper: close when a[7] < 0, no hysteresis; one goal at a time, a changed request is sent after the result
+quaternion_order: xyzw
+observation:   # 38-D in-flight layout (pickplace_cube_core); the node picks it from the actor input size
+  - {name: right_joint_position_minus_ready, size: 7}
+  - {name: right_finger_joint1_position, size: 1}   # absolute; sim updates it every 0.2-0.35 s like the real topic
+  - {name: right_joint_velocity, size: 7}
+  - {name: cube_centre_in_base, size: 3}            # vision; sim: 1-3 step delay, dropouts as the 11-09 sessions
+  - {name: cube_quaternion_xyzw_folded, size: 4}    # z-axis 90 deg symmetries folded (yaw within +-45 deg), w >= 0
+  - {name: cube_minus_tcp_in_base, size: 3}         # vision cube - FK TCP
+  - {name: goal_cube_centre_in_base, size: 3}       # z = 0.395 (standing cube on the nominal table)
+  - {name: arm_target_sent_minus_q, size: 7}        # the absolute target sent last tick (held now) - q now; 0 at start
+  - {name: gripper_last_goal_sent, size: 1}         # grasp -1, open +1 (open before the first send)
+  - {name: gripper_busy, size: 1}                   # 1 from sending a gripper goal until its result
+  - {name: gripper_elapsed_s, size: 1}              # seconds since the in-flight goal was sent, 0 when none, <= 3
+ready_pose_right: [0.5236, -0.7854, 0.0, -2.3562, 0.0, 1.5708, 0.7854]
+right_link0_in_base: {position: [0.0, -0.215, 0.0], yaw_deg: -30.0}
+training_ranges_base:     # REAL_REGION in pickplace_cube_core (trained_region auto -> real)
+  table_top_z: 0.345        # +-0.01 DR
+  cube_centre_x: [0.44, 0.56]
+  cube_centre_y: [-0.14, 0.06]
+  goal_centre_x: [0.44, 0.56]
+  goal_centre_y: [-0.47, -0.21]   # cube left/centre -> goal right, as the 11-09 sessions
+  goal_min_distance_m: 0.10
+  cube_yaw_deg: [-45, 45]
+  cube_size_m: [0.05, 0.05, 0.10]
+  cube_pose_bias: {position_m: 0.005, yaw_deg: 3.0}   # fixed per episode
+  gripper:   # NO delay model: fingers move on the next policy step, the result comes as soon as they stop
+    onset_delay_s: [0.0, 0.0]           # vis s43: 0.42-0.9 plus 10 % of commands 0.9-1.5 s
+    settle_blocked_s: [0.0, 0.0]        # vis s43: 0.1-1.25
+    settle_free_s: [0.0, 0.0]           # vis s43: 0.0-0.2 (curriculum from 0.8-1.25)
+    open_width_m: 0.0757
+    force_n: [25, 35]
+  train_goal_xy_tolerance_m: 0.015      # success during training only; evaluation and the node use 0.025
+cube_vision_training: "measured model, same as vis s43: delay 1-3 policy steps, carry dropouts (start p 0.035/step, 1-36 steps)"
+pair: "vis s43 (settledr_s43): env.yaml differs only in the gripper delay (onset, settle, its curriculum) and the seed (42 vs 43)"
+sim_evaluation:   # 128 envs, deterministic, real layout (12-08 sweep, 12-31 Tip1208)
+  no_gripper_delay: 126   # the condition it was trained in
+  measured: 0
+  tip1208: 0              # 12-08 real gripper; vis s43 113, C s43 122
+  onset_s: {0.0: 2, 0.1: 1, 0.2: 0, 0.3: 0, 0.42: 0, 0.6: 0, 0.9: 0, 1.5: 0}   # measured settle kept
+  failure: sends the close 1.5-1.9 cm from the cube and pushes it over with the open hand after about 1 s (R1-R5, 12-25 video)
+  after_the_cube_fell: "terminations off, 14 s: fingers press the table in 55/128 envs, peak median 31 N -> stop_policy when it falls (the node does not stop by itself)"

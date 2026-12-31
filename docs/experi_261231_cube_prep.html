@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>큐브 실험 시작 전에 할 것: 카메라 calibration부터 첫
+shadow까지</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+  <style>
+  :root {
+    --bg: #f3f5f6; --surface: #ffffff; --surface-2: #eaeef1;
+    --ink: #14191d; --ink-2: #4a535b; --ink-3: #78818a;
+    --line: #dde2e6; --line-2: #c3cbd2; --accent: #2a78d6;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+      --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+    --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.7 var(--font-body); word-break: keep-all; overflow-wrap: break-word;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 16px 80px; }
+  h1 { font-size: 1.75rem; line-height: 1.3; margin: 0 0 0.6em; font-weight: 700; }
+  h2 {
+    font-size: 1.3rem; margin: 2.2em 0 0.6em; padding-top: 1em; border-top: 1px solid var(--line-2); font-weight: 600;
+  }
+  h3 { font-size: 1.1rem; margin: 1.6em 0 0.4em; font-weight: 600; }
+  p, ul, ol { margin: 0.6em 0; }
+  li { margin: 0.2em 0; }
+  strong { font-weight: 600; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+  a { color: var(--accent); }
+  code {
+    font-family: var(--font-mono); font-size: 0.86em; background: var(--surface-2);
+    padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere;
+  }
+  img { max-width: 100%; height: auto; }
+  pre { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  /* 표: 좁은 화면에서는 표만 가로로 스크롤 */
+  table {
+    display: block; width: fit-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1em 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font-size: 0.93em;
+  }
+  th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--surface-2); font-weight: 600; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td { font-variant-numeric: tabular-nums; }
+  td:first-child { min-width: 5.5em; }
+  /* 수식 */
+  .katex { font-size: 1.08em; }
+  span.math.display {
+    display: block; margin: 0.9em 0; padding: 12px 16px; background: var(--surface);
+    border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px;
+    overflow-x: auto; overflow-y: hidden;
+  }
+  span.math.display .katex-display { margin: 0; }
+  .src-note { color: var(--ink-3); font-size: 0.85em; margin-bottom: 2em; }
+  </style>
+</head>
+<body>
+<main>
+<p class="src-note">원본: experi_261231_cube_prep.md (이 html은 scripts/tools/md_to_html.sh로 만든 것)</p>
+<h1
+id="큐브-실험-시작-전에-할-것-카메라-calibration부터-첫-shadow까지">큐브
+실험 시작 전에 할 것: 카메라 calibration부터 첫 shadow까지</h1>
+<p>updated : 261231 (1판, 실물에서 아직 돌려 보지 않음)</p>
+<p>이 문서를 끝내면 큐브 본
+시험(<code>docs/experi_261223_gripper.md</code> <strong>2절</strong>,
+그리퍼 지연 비교: C, A, 지연 없이 학습한 nodelay)을 바로 시작할 수 있다.
+그 문서의 0절과 1절은 카메라를 새로 calibration하기 전에 쓴 것이라,
+<strong>이 문서가 0절과 1절을 대신한다.</strong></p>
+<ul>
+<li>명령 블록은 통째로 복사해 붙여 넣는다. 고쳐 쓸 빈칸은 없다.</li>
+<li>터미널: 로봇 PC에 <strong>T1</strong>(launch),
+<strong>T2</strong>(짧은 명령), <strong>T4</strong>(bag, 본 시험 때만).
+그리고 <strong>비전 PC</strong>(카메라가 꽂힌 PC).</li>
+<li><strong>3절에서 자리를 잡은 뒤로는 본 시험이 끝날 때까지 Husky와
+카메라 삼각대를 움직이지 않는다.</strong> calibration 값은 "Husky
+몸체에서 카메라까지"라서, Husky가 1 cm 밀리면 큐브 위치가 1 cm, 1° 돌면
+약 1.5 cm 틀린다. Husky 주행 시험은 큐브가 끝난 뒤에 한다.</li>
+</ul>
+<h2 id="한눈에-보기">한눈에 보기</h2>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>절</th>
+<th>할 일</th>
+<th>끝났다는 기준</th>
+<th>시간(어림)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>☐</td>
+<td>1</td>
+<td>코드와 모델 받기</td>
+<td>모델 <code>OK</code> 세 줄, 카메라 코드 <code>True</code></td>
+<td>20분</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td>2</td>
+<td>손 바꾸기(왼팔 판, 오른팔 그리퍼), 마커 붙이기</td>
+<td>Desk 손 설정까지 바꿈</td>
+<td>20분</td>
+</tr>
+<tr class="odd">
+<td>☐</td>
+<td>3</td>
+<td>Husky, 책상, 카메라 자리 잡기</td>
+<td>줄자 값 표가 다 맞음</td>
+<td>20분</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td>4</td>
+<td>calibration 찍기 (30장)</td>
+<td><code>REPEAT OK</code></td>
+<td>40분</td>
+</tr>
+<tr class="odd">
+<td>☐</td>
+<td>5</td>
+<td>새 값을 로봇 PC에 넣기</td>
+<td><code>INSTALLED_SAME</code></td>
+<td>10분</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td>6</td>
+<td>팔로 R1–R5 자리를 표시하고 카메라와 비교</td>
+<td><code>RESULT ALL OK</code> 또는 <code>CONSTANT OFFSET</code></td>
+<td>40분</td>
+</tr>
+<tr class="odd">
+<td>☐</td>
+<td>7</td>
+<td>C 정책 shadow 한 번 (팔은 안 움직임)</td>
+<td><code>cube [0.50, -0.05, 0.395]</code>에서 1.5 cm 안</td>
+<td>5분</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td>8</td>
+<td>본 시험으로 넘어가기</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1-코드와-모델-받기">1. 코드와 모델 받기</h2>
+<h3 id="1-1-로봇-pc">1-1. 로봇 PC</h3>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> fetch origin</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull <span class="at">--ff-only</span> origin sysid-plate-model</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> log <span class="at">-1</span> <span class="at">--oneline</span></span></code></pre></div>
+<p>→ <code>Fast-forward</code> 또는 <code>Already up to date.</code></p>
+<ul>
+<li><code>untracked working tree files would be overwritten</code>이
+나오면 거기 적힌 파일을 <code>mkdir -p ~/etri_model_backup</code>으로
+만든 폴더에 <code>mv</code>로 옮기고 pull을 다시 한다. 5070에서도 같은
+일이 있었고, 그때 네 파일은 받을 파일과 내용이 같았다.</li>
+</ul>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws <span class="kw">&amp;&amp;</span> <span class="ex">colcon</span> build <span class="at">--symlink-install</span> <span class="at">--packages-select</span> fr3_husky_nn_policy <span class="kw">&amp;&amp;</span> <span class="bu">source</span> install/setup.bash</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> pkg executables fr3_husky_nn_policy <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-E</span> <span class="st">&quot;cube_run_summary|cube_pose_check&quot;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky/fr3_husky_nn_policy</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> m <span class="kw">in</span> prevact_sysid3dr_gripwide_s43 prevact_s43 settledr_nogripdelay_s42<span class="kw">;</span> <span class="cf">do</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-c</span> <span class="st">&quot;</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="st">from fr3_husky_nn_policy.numpy_actor import NumpyMLPActor</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="st">a = NumpyMLPActor(&#39;models/dual_fr3_pick_place_cube_</span><span class="va">${m}</span><span class="st">_model5999.npz&#39;)</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="st">print(&#39;OK&#39;, &#39;</span><span class="va">${m}</span><span class="st">&#39;, a.input_dim, &#39;-&gt;&#39;, a.output_dim, a.output_activation, a.source_sha256[:12])</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="st">&quot;</span> <span class="dv">2</span><span class="op">&gt;&amp;</span><span class="dv">1</span> <span class="kw">|</span> <span class="fu">tail</span> <span class="at">-1</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="cf">done</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span></code></pre></div>
+<p>→ <code>cube_pose_check</code>, <code>cube_run_summary</code> 두
+줄과</p>
+<pre><code>OK prevact_sysid3dr_gripwide_s43 37 -&gt; 8 tanh 152e95e47b51
+OK prevact_s43 37 -&gt; 8 tanh e70e56ad2514
+OK settledr_nogripdelay_s42 38 -&gt; 8 tanh d476a5db9e8b</code></pre>
+<p><strong>비전 지연 시험(본 시험 3절)까지 할 때만</strong>: 정책 두
+개를 더 받는다. 이 둘은 git에 없다. 5070 비밀번호를 한 번 친다.</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-av</span> <span class="at">-e</span> <span class="st">&quot;ssh -p 50020&quot;</span> <span class="dt">\</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;dyros@147.46.148.135:/home/dyros/etri_ws/src/fr3_husky_etri/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_settledr_*s43_model5999.*&quot;</span> <span class="dt">\</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  ~/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span> ~/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_settledr_<span class="pp">*</span>s43<span class="pp">*</span></span></code></pre></div>
+<p>→ <code>settledr_s43</code>과
+<code>settledr_novisionmodel_s43</code>의 <code>npz</code>,
+<code>yaml</code> 네 개.</p>
+<h3 id="1-2-터미널을-열-때마다-로봇-pc-t1-t2-t4">1-2. 터미널을 열 때마다
+(로봇 PC T1, T2, T4)</h3>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ~/jh_ws/ros2_ws/install/setup.bash</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ~/jw_ws/install/setup.bash</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span> <span class="st">&quot;ROS_DOMAIN_ID=</span><span class="va">$ROS_DOMAIN_ID</span><span class="st">&quot;</span></span></code></pre></div>
+<h3 id="1-3-비전-pc">1-3. 비전 PC</h3>
+<p>평소 비전 노드를 띄우는 터미널에서:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> <span class="st">&quot;</span><span class="va">$(</span><span class="fu">ls</span> <span class="at">-d</span> ~/jw_ws/src/aruco_realsense ~/etri_ws/src/aruco_realsense <span class="dv">2</span><span class="op">&gt;</span>/dev/null <span class="kw">|</span> <span class="fu">head</span> <span class="at">-1</span><span class="va">)</span><span class="st">&quot;</span> <span class="kw">&amp;&amp;</span> <span class="bu">pwd</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull <span class="at">--ff-only</span> origin rgbd-record</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> log <span class="at">-1</span> <span class="at">--oneline</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span> <span class="st">&quot;ROS_DOMAIN_ID=</span><span class="va">$ROS_DOMAIN_ID</span><span class="st">&quot;</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-c</span> <span class="st">&quot;import cv2, pyk4a; print(cv2.__version__, hasattr(cv2.aruco, &#39;DetectorParameters_create&#39;))&quot;</span></span></code></pre></div>
+<p>→ 마지막 줄 끝이 <code>True</code>, <code>ROS_DOMAIN_ID</code>가 로봇
+PC와 같은 값.</p>
+<ul>
+<li><code>No module named 'pyk4a'</code>면 평소 비전 노드를 띄우는
+환경이 아니다.</li>
+<li><code>False</code>면 OpenCV가 너무 새 버전이라 calibration 코드가
+돌지 않는다. 버전을 적고 5070에 알린다.</li>
+</ul>
+<hr />
+<h2 id="2-손-바꾸기와-마커">2. 손 바꾸기와 마커</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" /><strong>왼팔: 판</strong>(14 × 14
+cm). 이번에는 마커를 다는 용도로만 쓴다. 본 시험 때도 그대로 두면
+된다.</label></li>
+<li><label><input type="checkbox" /><strong>오른팔: Franka Hand + UMI
+팁</strong></label></li>
+<li><label><input type="checkbox" /><strong>Desk에서 두 팔의 손 설정을
+실제와 맞춘다.</strong> 왼팔 판 0.1324 kg, 오른팔 Franka Hand 0.73 kg.
+4절에서 팔을 힘을 빼고 손으로 움직이므로, 이 값이 틀리면 팔이 처지거나
+떠오른다.</label></li>
+<li><label><input type="checkbox" /><strong>마커</strong>: 12-08에 쓴 8
+cm 마커(6X6_250 종류). 판 바깥 면 가운데에 평평하게 붙인다. 정확한
+위치와 방향은 상관없지만 <strong>찍는 동안 움직이면 안
+된다.</strong></label></li>
+<li><label><input type="checkbox" />자로 검은 테두리 바깥 길이를 잰다.
+8.0 cm가 아니면 4-2 명령의 <code>0.08</code>을 잰 값(m)으로 바꾼다.
+길이가 1 % 틀리면 거리도 1 %(약 0.7 cm) 틀린다.</label></li>
+</ul>
+<p><img src="figures/cube_prep_marker.png" alt="왼팔 판과 마커" /></p>
+<hr />
+<h2 id="3-husky-책상-카메라-자리">3. Husky, 책상, 카메라 자리</h2>
+<p><strong>① Husky를 세우고</strong> 바퀴 네 개 앞뒤 바닥에 테이프로
+표시한다. 본 시험 도중 밀렸는지 이 표시로 본다.</p>
+<p><strong>② 책상을 놓는다.</strong> 수납장은 치운다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>잴 것</th>
+<th>맞출 값</th>
+<th>잰 값</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>앞 범퍼 끝 → 책상 앞 모서리</td>
+<td><strong>25 cm</strong></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>두 팔 밑동 중심 → 책상 앞 모서리 (위 값과 안 맞으면 이쪽을
+따른다)</td>
+<td><strong>40 cm</strong></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>책상 좌우 가운데</td>
+<td>로봇 가운데</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>팔 받침판 윗면 → 책상 윗면</td>
+<td><strong>34.5 cm</strong> (33.5–35.5)</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>높이는 바닥이 아니라 <strong>받침판에서</strong> 잰다. 11월에 잰
+받침판 높이가 바닥에서 약 38 cm였으므로, 책상 윗면은 바닥에서 약 72.5
+cm가 된다.</li>
+<li>높이가 33.5–35.5 cm를 벗어나면 책상 높이를 다시 맞춘다. 학습 때
+높이는 ±1 cm만 바꿨다.</li>
+</ul>
+<p><img src="figures/cube_prep_table.png"
+alt="책상과 카메라 자리" /></p>
+<p><strong>③ 카메라 삼각대를 놓는다.</strong> 책상을 놓은 채로 자리를
+잡아야 다리가 걸리는지 알 수 있다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>잴 것</th>
+<th>맞출 값</th>
+<th>허용</th>
+<th>잰 값</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>책상 뒤 모서리 → 렌즈 (로봇 반대쪽으로)</td>
+<td><strong>17 cm</strong></td>
+<td>±5 cm</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>책상 윗면 → 렌즈 높이</td>
+<td><strong>28 cm</strong> (바닥에서 약 1.0 m)</td>
+<td>±5 cm</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>좌우</td>
+<td>책상 가운데</td>
+<td>±5 cm</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>아래로 숙인 각도 (휴대폰 수평계를 카메라 윗면에)</td>
+<td><strong>18°</strong></td>
+<td>±4°</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>옆으로 기운 각도</td>
+<td>0°</td>
+<td>±4°</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>이 자리는 큐브 깊이 정책을 학습한 카메라 자리다. 지금 할 C·A 시험은
+마커로 큐브를 보므로 조금 달라도 된다. 나중에 깊이 정책도 같은 자리에서
+시험하려고 맞춰 두는 것이다.</li>
+</ul>
+<ul class="task-list">
+<li><label><input type="checkbox" />삼각대 다리 끝에도 바닥 테이프로
+표시한다.</label></li>
+<li><label><input type="checkbox" />큐브, 큰 박스, 다른 마커를 카메라
+시야 밖으로 치운다. calibration 코드는 처음 찾은 마커를 쓰므로 화면에
+마커가 하나만 있어야 한다.</label></li>
+</ul>
+<p>책상은 치우지 않는다. 왼팔을 손으로 움직이므로 책상을 보면서 피할 수
+있고, 책상을 뺐다 넣다가 삼각대를 건드리는 일을 막는다.</p>
+<hr />
+<h2 id="4-calibration-찍기">4. calibration 찍기</h2>
+<h3 id="4-1-t1--로봇-켜기">4-1. T1 — 로봇 켜기</h3>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_controller fr3_action_controller.launch.py robot_side:=dual load_gripper:=true command_interface:=effort</span></code></pre></div>
+<p>→ <code>Configured and activated dual_fr3_action_controller</code>.
+왼팔은 판이라 <code>left_franka_gripper</code> 쪽 오류가 나올 수 있다.
+calibration에는 상관없다.</p>
+<p><strong>T2 — 손 무게 확인</strong></p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic echo <span class="at">--once</span> /left_franka_robot_state_broadcaster/robot_state <span class="at">--field</span> inertia_ee.inertia.m</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic echo <span class="at">--once</span> /right_franka_robot_state_broadcaster/robot_state <span class="at">--field</span> inertia_ee.inertia.m</span></code></pre></div>
+<p>→ 왼팔 <code>0.1324</code>, 오른팔 <code>0.73</code>. 다르면 Desk에서
+고치고 T1을 다시 띄운다. <strong>맞기 전에는 4-3을 하지
+않는다.</strong></p>
+<h3 id="4-2-비전-pc--calibration-프로그램">4-2. 비전 PC — calibration
+프로그램</h3>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> <span class="st">&quot;</span><span class="va">$(</span><span class="fu">ls</span> <span class="at">-d</span> ~/jw_ws/src/aruco_realsense ~/etri_ws/src/aruco_realsense <span class="dv">2</span><span class="op">&gt;</span>/dev/null <span class="kw">|</span> <span class="fu">head</span> <span class="at">-1</span><span class="va">)</span><span class="st">&quot;</span> <span class="kw">&amp;&amp;</span> <span class="bu">pwd</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="fu">rm</span> <span class="at">-f</span> ~/TF_base2cam_cube.yaml ~/TF_base2cam_cube_20.yaml</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> 3_calculate_tf_base2cam.py <span class="at">--base-frame</span> mobile_base <span class="at">--ee-frame</span> left_fr3_link8 <span class="at">--marker-length</span> 0.08 <span class="at">--output</span> ~/TF_base2cam_cube.yaml</span></code></pre></div>
+<p>→ 창 두 개가 뜬다. <code>Live View</code>는 카메라 화면이고,
+<code>TF Info</code>에는 <code>Base-&gt;EE</code>와
+<code>Cam-&gt;QR</code> 숫자가 나온다.</p>
+<ul>
+<li><code>Base-&gt;EE</code>가 <code>None</code>이면 T1이 안 떴거나 두
+PC의 <code>ROS_DOMAIN_ID</code>가 다르다.</li>
+<li><code>Cam-&gt;QR</code>이 <code>None</code>이면 마커가 안
+보인다.</li>
+<li>이 창은 4절이 끝날 때까지 닫지 않는다. <strong>닫으면 찍은 것이 모두
+없어진다.</strong></li>
+</ul>
+<h3 id="4-3-왼팔을-손으로-움직이게-하기">4-3. 왼팔을 손으로 움직이게
+하기</h3>
+<p>12-08에 왼팔을 움직인 방법이 따로 있으면 그것을 써도 된다. 아래
+방법은 제어 코드로만 확인했고 실물에서 쓴 기록이 없으니, 처음 한 번은
+조심해서 한다.</p>
+<p><strong>비상정지를 한 사람이 쥔다. 다른 사람이 왼팔 손목을
+받친다.</strong></p>
+<p><strong>T2 — 팔 힘 빼기</strong></p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /fr3_gravity_compensation fr3_husky_msgs/action/GravityCompensation <span class="st">&quot;{use_qp: false}&quot;</span></span></code></pre></div>
+<p>→ <code>Goal accepted</code>. <strong>두 팔이 모두</strong> 손으로
+밀면 움직이는 상태가 된다. 오른팔은 건드리지 않는다.</p>
+<ul>
+<li>5초 동안 손을 살짝 떼고 본다. 어느 팔이든 처지거나 떠오르면 T2에서
+Ctrl+C를 누른다. 그 자리에서 멈춰 버틴다. Desk 손 설정부터 다시
+본다.</li>
+<li><strong>멈출 때도 T2에서 Ctrl+C</strong>를 누른다. 다시 움직이려면
+위 명령을 다시 보낸다.</li>
+<li>천천히 민다. 빨리 밀거나 책상에 부딪히면 로봇이 보호 정지에 걸린다.
+그러면 Desk에서 풀고 T1을 다시 띄운다. 비전 PC 창은 그대로 두면 이어서
+찍을 수 있다.</li>
+</ul>
+<h3 id="4-4-30장-찍기">4-4. 30장 찍기</h3>
+<p>카메라 화면을 가로 3칸, 세로 2칸으로 나눈다고 생각한다.
+<strong>칸마다 다섯 장</strong>을 찍는다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>장</th>
+<th>판의 기울기</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>카메라를 정면으로</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>위쪽으로 30–40°</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>아래쪽으로 30–40°</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>왼쪽으로 30–40°, 손목도 조금 돌려서</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>오른쪽으로 30–40°, 손목도 반대로 돌려서</td>
+</tr>
+</tbody>
+</table>
+<p>한 장 찍는 순서: 왼팔을 옮긴다 → <strong>손을 떼고 완전히 멈출 때까지
+기다린다</strong> → 화면에 마커 테두리와 축이 그려져 있는지 본다 → 비전
+PC 창에서 <code>s</code> → <code>Sample #n recorded.</code></p>
+<ul>
+<li><strong>기울기가 가장 중요하다.</strong> 가짜 데이터로 시험하니,
+30장을 ±20°로 찍으면 카메라 자리 오차가 2.7–13 cm, ±40°로 찍으면 0.7–3
+cm였다. 바로 앞 장과 기울기가 많이 달라야 한다.</li>
+<li>칸마다 카메라와의 거리도 10–20 cm쯤 바꾼다.</li>
+<li><code>s</code>를 눌렀는데 팔이 움직이고 있었다면, 그 장만 지울 수는
+없다. 두세 장이면 그대로 가고, 많으면 4-2부터 다시 한다.</li>
+</ul>
+<p><strong>20장째(네 칸을 마쳤을 때)</strong> 창에서 <code>c</code>를
+누른다 → <code>Saved calibration to ...</code>. 비전 PC의 <strong>다른
+터미널</strong>에서:</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cp</span> ~/TF_base2cam_cube.yaml ~/TF_base2cam_cube_20.yaml <span class="kw">&amp;&amp;</span> <span class="fu">ls</span> <span class="at">-la</span> ~/TF_base2cam_cube<span class="pp">*</span>.yaml</span></code></pre></div>
+<p>나머지 열 장을 더 찍고 <strong>30장째</strong>에 다시
+<code>c</code>를 누른다.</p>
+<h3 id="4-5-믿을-만한지-확인-비전-pc-다른-터미널">4-5. 믿을 만한지 확인
+(비전 PC, 다른 터미널)</h3>
+<p>calibration 프로그램은 오차를 알려 주지 않는다. 그래서 20장으로 구한
+값과 30장으로 구한 값을 비교한다.</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-</span> ~/TF_base2cam_cube_20.yaml ~/TF_base2cam_cube.yaml <span class="op">&lt;&lt;&#39;EOF&#39;</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="st">import sys, numpy as np, yaml</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="st">def load(p):</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="st">    d = yaml.safe_load(open(p)); X = np.eye(4)</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="st">    X[:3, :3], X[:3, 3] = np.array(d[&#39;rotation_matrix&#39;], float), np.array(d[&#39;translation&#39;], float)</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="st">    return X</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="st">def show(name, X):</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="st">    R = X[:3, :3]; b = X[:3, 3] + [-0.345, 0, -0.26]</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a><span class="st">    pitch = np.degrees(np.arcsin(-R[2, 2])); head = np.degrees(np.arctan2(-R[1, 2], -R[0, 2]))</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a><span class="st">    roll = -np.degrees(np.arcsin(R[2, 0] / np.cos(np.radians(pitch))))</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a><span class="st">    print(f&#39;{name}: camera x {b[0]:.3f} y {b[1]:+.3f} z {b[2]:.3f} m, down {pitch:.1f}, heading {head:+.1f}, roll {roll:+.1f} deg&#39;)</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a><span class="st">    return b, pitch, head, roll</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a><span class="st">A, B = load(sys.argv[1]), load(sys.argv[2])</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a><span class="st">show(&#39;first &#39;, A); b, p, h, r = show(&#39;last  &#39;, B)</span></span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a><span class="st">cube = np.array([0.50 + 0.345, -0.05, 0.395 + 0.26, 1.0])</span></span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a><span class="st">d = np.linalg.norm((A @ np.linalg.inv(B) @ cube - cube)[:3]) * 100</span></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a><span class="st">print(f&#39;first vs last at the cube (R1): {d:.1f} cm -&gt;&#39;, &#39;REPEAT OK&#39; if d &lt; 1.0 else &#39;MORE SAMPLES&#39;)</span></span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a><span class="st">t = np.array([1.171, 0.014, 0.623])</span></span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a><span class="st">ok = np.all(np.abs(b - t) &lt; 0.05) and abs(p - 17.7) &lt; 4 and abs(h - 2.0) &lt; 4 and abs(r + 0.1) &lt; 4</span></span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a><span class="st">print(&#39;cube camera place (1.171 0.014 0.623, down 17.7, heading +2.0):&#39;, &#39;PLACE OK&#39; if ok else &#39;PLACE OFF&#39;)</span></span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a><span class="op">EOF</span></span></code></pre></div>
+<p>→ 예:</p>
+<pre><code>first : camera x 1.168 y +0.020 z 0.627 m, down 17.9, heading +2.3, roll -0.2 deg
+last  : camera x 1.171 y +0.014 z 0.623 m, down 17.7, heading +2.0, roll -0.1 deg
+first vs last at the cube (R1): 0.4 cm -&gt; REPEAT OK
+cube camera place (1.171 0.014 0.623, down 17.7, heading +2.0): PLACE OK</code></pre>
+<table>
+<thead>
+<tr class="header">
+<th>나온 말</th>
+<th>할 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>REPEAT OK</code></td>
+<td>창에서 <code>q</code>로 끝낸다. 5절로</td>
+</tr>
+<tr class="even">
+<td><code>MORE SAMPLES</code></td>
+<td>창을 닫지 않는다. 위의 <code>cp</code> 줄을 다시 하고, 기울기를 더
+크게 해서 10장을 더 찍은 뒤 <code>c</code> → 이 확인을 다시</td>
+</tr>
+<tr class="odd">
+<td><code>MORE SAMPLES</code>가 50장까지 계속</td>
+<td>지금 계산 방식의 한계일 수 있다. 숫자를 적고 5070에 알린다. 모서리
+위치로 계산하는 방식으로 바꾸면 줄어든다(가짜 데이터에서 0.3 cm)</td>
+</tr>
+<tr class="even">
+<td><code>PLACE OFF</code></td>
+<td>숫자가 줄자로 잰 자리와 비슷한지 본다. 비슷하면 카메라가 목표에서
+벗어난 것이고, C·A 시험은 그대로 해도 된다. 줄자와 5 cm 넘게 다르면
+calibration이 틀린 것이다</td>
+</tr>
+</tbody>
+</table>
+<p><strong>끝나면 T2에서 Ctrl+C(팔이 멈춰 버팀) → 왼팔 판의 마커를
+뗀다.</strong> 큐브를 볼 때 헷갈리지 않게 하려는 것이다.</p>
+<hr />
+<h2 id="5-새-값을-로봇-pc에-넣기">5. 새 값을 로봇 PC에 넣기</h2>
+<p><strong>비전 PC — 내용 보기</strong></p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span> ~/TF_base2cam_cube.yaml</span></code></pre></div>
+<p>나온 내용(<code>euler_zyx:</code>부터 끝까지)을 복사한다.</p>
+<p><strong>로봇 PC T2</strong> — 첫 줄을 붙여 넣고, 이어서 복사한 내용을
+붙여 넣고, 마지막에 <code>EOF</code>를 치고 Enter.</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span> <span class="op">&gt;</span> ~/TF_base2cam_cube.yaml <span class="op">&lt;&lt;&#39;EOF&#39;</span></span></code></pre></div>
+<p><strong>로봇 PC T2 — 확인하고 넣기</strong> (전에 쓰던 값은 따로
+보관된다)</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="va">C</span><span class="op">=</span>fr3_husky_description/config</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-c</span> <span class="st">&quot;</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="st">import yaml, numpy as np, os</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="st">d = yaml.safe_load(open(os.path.expanduser(&#39;~/TF_base2cam_cube.yaml&#39;)))</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="st">R = np.array(d[&#39;rotation_matrix&#39;], float); t = d[&#39;translation&#39;]</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="st">assert R.shape == (3, 3) and abs(np.linalg.det(R) - 1) &lt; 1e-3 and len(t) == 3</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="st">print(&#39;YAML OK: camera base x %.3f y %+.3f z %.3f&#39; % (t[0] - 0.345, t[1], t[2] - 0.26))&quot;</span> <span class="kw">&amp;&amp;</span> <span class="dt">\</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="fu">cp</span> <span class="va">$C</span>/TF_base2cam.yaml ~/TF_base2cam_before_<span class="va">$(</span><span class="fu">date</span> +%y%m%d_%H%M<span class="va">)</span>.yaml <span class="kw">&amp;&amp;</span> <span class="dt">\</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="fu">cp</span> ~/TF_base2cam_cube.yaml <span class="va">$C</span>/TF_base2cam.yaml <span class="kw">&amp;&amp;</span> <span class="dt">\</span></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a><span class="fu">diff</span> <span class="at">-q</span> <span class="va">$C</span>/TF_base2cam.yaml <span class="va">$(</span><span class="ex">ros2</span> pkg prefix fr3_husky_description<span class="va">)</span>/share/fr3_husky_description/config/TF_base2cam.yaml <span class="kw">&amp;&amp;</span> <span class="bu">echo</span> INSTALLED_SAME</span></code></pre></div>
+<p>→ <code>YAML OK: ...</code>의 숫자가 4-5의 <code>last</code> 줄과
+같고, <code>INSTALLED_SAME</code>.</p>
+<ul>
+<li><code>differ</code>가 나오면 아래를 한 번 하고 <code>diff</code>
+줄을 다시 본다.</li>
+</ul>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws <span class="kw">&amp;&amp;</span> <span class="ex">colcon</span> build <span class="at">--symlink-install</span> <span class="at">--packages-select</span> fr3_husky_description <span class="kw">&amp;&amp;</span> <span class="bu">source</span> install/setup.bash <span class="kw">&amp;&amp;</span> <span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span></code></pre></div>
+<p><strong>T1을 Ctrl+C로 끈다.</strong> 새 값은 launch를 다시 띄워야
+들어간다. 6절에서 다른 launch로 띄운다.</p>
+<hr />
+<h2 id="6-팔로-자리를-표시하고-카메라와-비교">6. 팔로 자리를 표시하고
+카메라와 비교</h2>
+<p>큐브를 <strong>팔 손끝으로</strong> R1–R5에 놓고, 카메라가 읽은
+자리와 비교한다. 이 비교가 calibration의 최종 확인이다. 다섯 자리에서
+똑같이 어긋나면 그 값을 정책에 넣어 고칠 수 있다.</p>
+<h3 id="6-1-t1--c-정책-shadow-launch-팔-명령은-나가지-않는다">6-1. T1 —
+C 정책 shadow launch (팔 명령은 나가지 않는다)</h3>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=true launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  goal_xy_m:=<span class="st">&quot;[0.50, -0.34]&quot;</span> <span class="dt">\</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$HOME</span>/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz</span></code></pre></div>
+<p>→
+<code>Loaded ... (37-&gt;8 tanh, full region, source 152e95e47b51...)</code>,
+<code>mode=SHADOW</code>,
+<code>[right_franka_gripper]: Connected to gripper</code>.</p>
+<h3 id="6-2-비전-pc--큐브-비전-노드">6-2. 비전 PC — 큐브 비전 노드</h3>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> <span class="st">&quot;</span><span class="va">$(</span><span class="fu">ls</span> <span class="at">-d</span> ~/jw_ws/src/aruco_realsense ~/etri_ws/src/aruco_realsense <span class="dv">2</span><span class="op">&gt;</span>/dev/null <span class="kw">|</span> <span class="fu">head</span> <span class="at">-1</span><span class="va">)</span><span class="st">&quot;</span> <span class="kw">&amp;&amp;</span> <span class="bu">pwd</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> 7_publish_cube_tf.py</span></code></pre></div>
+<p>→ <code>marker centers (box frame, mm): ID0=(25,0,-25), ...</code>와
+1초마다 <code>fps=30.0 | meas_ok=... | published=...</code>. 큐브가
+책상에 없으면 <code>published=0</code>이 정상이다.</p>
+<ul>
+<li><code>no TF base -&gt; top_azure_rgb_link</code>가 계속 나오면 T1이
+아직 안 떴거나 <code>ROS_DOMAIN_ID</code>가 다르다.</li>
+<li>이 터미널은 본 시험이 끝날 때까지 그대로 둔다.</li>
+</ul>
+<h3 id="6-3-t2--기록-준비-팔-올리기-그리퍼-열기">6-3. T2 — 기록 준비, 팔
+올리기, 그리퍼 열기</h3>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> data/cube_pose_check</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="fu">rm</span> <span class="at">-f</span> data/cube_pose_check/object_position_offset_m.txt</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="fu">cp</span> fr3_husky_description/config/TF_base2cam.yaml data/cube_pose_check/TF_base2cam_used_<span class="va">$(</span><span class="fu">date</span> +%Y%m%d<span class="va">)</span>.yaml</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.5236 <span class="at">-0.7021</span> 0.0 <span class="at">-2.0737</span> 0.0 1.3716 0.7854</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/move franka_msgs/action/Move <span class="st">&quot;{width: 0.08, speed: 0.1}&quot;</span></span></code></pre></div>
+<p>→ 끝에 <code>Goal finished with status: SUCCEEDED</code></p>
+<ul>
+<li><code>move_to_joint</code>는 책상이 있는지 모른다. 자세마다 블록을
+따로 보내고, 손이 책상으로 내려가면 비상정지한다.</li>
+</ul>
+<ul class="task-list">
+<li><label><input type="checkbox" />휴대폰 사진 두 장: 로봇 뒤에서 책상
+쪽, 옆에서 카메라 높이와 각도.</label></li>
+</ul>
+<p><img src="figures/cube_prep_zones.png" alt="큐브 자리" /></p>
+<h3 id="6-4-r1r5-자리마다-약-6분">6-4. R1–R5 (자리마다 약 6분)</h3>
+<p>줄자로 미리 볼 때 쓰는 값이다. 정확한 자리는 팔이 잡아 준다. "앞"은
+책상 앞 모서리에서 안쪽으로, 좌우는 책상 가운데 선에서 로봇이 볼 때의
+방향이다.</p>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>큐브 시작</th>
+<th>놓을 곳</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>R1</td>
+<td>앞 10 cm, 오른쪽 5 cm</td>
+<td>앞 10 cm, 오른쪽 34 cm</td>
+</tr>
+<tr class="even">
+<td>R2</td>
+<td>앞 7 cm, 가운데</td>
+<td>앞 10 cm, 오른쪽 30 cm</td>
+</tr>
+<tr class="odd">
+<td>R3</td>
+<td>앞 10 cm, 오른쪽 10 cm</td>
+<td>앞 7 cm, 오른쪽 42 cm</td>
+</tr>
+<tr class="even">
+<td>R4</td>
+<td>앞 13 cm, <strong>왼쪽</strong> 4 cm</td>
+<td>앞 13 cm, 오른쪽 25 cm</td>
+</tr>
+<tr class="odd">
+<td>R5</td>
+<td>앞 6 cm, 오른쪽 6 cm</td>
+<td>앞 6 cm, 오른쪽 45 cm</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>팔이 잡은 자리와 줄자 값이 1 cm 넘게 다르면 책상이 밀린 것이다. 3절
+②의 거리를 다시 잰다.</li>
+</ul>
+<p>비전 블록(⑥)의 기대 출력은 다섯 자리 모두 같다.</p>
+<pre><code>== R1: 2xx poses
+  TF base &lt;- (비전 프레임): xyz [...], quat xyzw [...]
+  x    mean +0.5xxx ...
+OK   noise: xy std x.x mm (&lt;= 5), xy range xx mm (&lt;= 30), max jump x.x cm
+OK   tilt: mean x.x, max x.x deg (&lt;= 10 ...)
+OK   dropouts: 0 gaps &gt; 0.2 s, longest xx ms, rate xx.x Hz
+OK   vs expected: dx +x.x, dy +x.x, dz +x.x cm (|dxy| x.x &lt;= 1.5, |dz| &lt;= 1.5)
+OK   yaw vs expected: +x.x deg (&lt;= 5, folded to +-45)
+saved ...</code></pre>
+<ul>
+<li><code>FAIL</code>이 있어도 다음 자리로 넘어간다. 판정은 6-5에서 한
+번에 한다.</li>
+<li><code>FAIL NO POSES</code>면 비전 노드와 마커를 본다.</li>
+<li><code>poses skipped: no TF base &lt;- ...</code>면 새 터미널에서
+<code>ros2 run tf2_ros static_transform_publisher --frame-id mobile_base --child-frame-id base_link</code>를
+띄워 두고 그 자리의 비전 블록만 다시 한다.</li>
+</ul>
+<h4 id="r1-050--005">R1 (0.50, -0.05)</h4>
+<p><strong>① 큐브를 책상에서 치운다(손에 든다) → T2 — R1 위</strong></p>
+<div class="sourceCode" id="cb22"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.8423 <span class="at">-0.0495</span> 0.0 <span class="at">-1.5035</span> 0.0 1.4540 1.1041</span></code></pre></div>
+<p><strong>② T2 — R1 아래</strong> (손끝이 책상에 닿지 않고 떠 있어야
+한다)</p>
+<div class="sourceCode" id="cb23"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.8423 <span class="at">-0.1127</span> 0.0 <span class="at">-1.8362</span> 0.0 1.7235 1.1041</span></code></pre></div>
+<p><strong>③ 큐브를 세워 열린 손가락 사이로 x 방향(로봇 쪽 또는 먼
+쪽)에서 밀어 넣는다.</strong> 큐브 면을 손가락 패드와 평행하게, x로는
+패드 가운데에 맞춘다. 넣은 뒤 손을 뗀다.</p>
+<p><strong>④ T2 — 쥐었다 놓기</strong> (손가락이 닫히며 큐브를 y로
+가운데에 맞추고 다시 연다)</p>
+<div class="sourceCode" id="cb24"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/grasp franka_msgs/action/Grasp <span class="st">&quot;{width: 0.0, speed: 0.1, force: 30.0, epsilon: {inner: 0.08, outer: 0.08}}&quot;</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/move franka_msgs/action/Move <span class="st">&quot;{width: 0.08, speed: 0.1}&quot;</span></span></code></pre></div>
+<p>→ <code>Goal finished with status: SUCCEEDED</code> 두 번</p>
+<p><strong>⑤ T2 — R1 위 → W1</strong> (큐브는 그 자리에 서 있어야 한다.
+쓰러졌으면 ②부터)</p>
+<div class="sourceCode" id="cb25"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.8423 <span class="at">-0.0495</span> 0.0 <span class="at">-1.5035</span> 0.0 1.4540 1.1041</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.5236 <span class="at">-0.7021</span> 0.0 <span class="at">-2.0737</span> 0.0 1.3716 0.7854</span></code></pre></div>
+<p><strong>⑥ T2 — R1 비전</strong> (10 s, 큐브를 건드리지 않는다)</p>
+<div class="sourceCode" id="cb26"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy cube_pose_check <span class="at">--seconds</span> 10 <span class="at">--expect</span> 0.50 <span class="at">-0.05</span> 0.395 <span class="at">--expect-yaw</span> 0 <span class="at">--label</span> R1</span></code></pre></div>
+<p><strong>⑦ 큐브 밑면 모서리 두 곳(대각선)에 ㄱ자로 테이프를 붙이고
+<code>R1</code>이라 쓴다.</strong> 본 시험에서 이 테이프에 맞춰 큐브를
+놓는다.</p>
+<h4 id="r2-047-000">R2 (0.47, 0.00)</h4>
+<p><strong>① 큐브를 책상에서 치운다(손에 든다) → T2 — R2 위</strong></p>
+<div class="sourceCode" id="cb27"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.9526 <span class="at">-0.0818</span> 0.0 <span class="at">-1.5411</span> 0.0 1.4593 1.2144</span></code></pre></div>
+<p><strong>② T2 — R2 아래</strong> (손끝이 책상에 닿지 않고 떠 있어야
+한다)</p>
+<div class="sourceCode" id="cb28"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.9526 <span class="at">-0.1428</span> 0.0 <span class="at">-1.8695</span> 0.0 1.7267 1.2144</span></code></pre></div>
+<p><strong>③ 큐브를 세워 열린 손가락 사이로 x 방향(로봇 쪽 또는 먼
+쪽)에서 밀어 넣는다.</strong> 큐브 면을 손가락 패드와 평행하게, x로는
+패드 가운데에 맞춘다. 넣은 뒤 손을 뗀다.</p>
+<p><strong>④ T2 — 쥐었다 놓기</strong> (손가락이 닫히며 큐브를 y로
+가운데에 맞추고 다시 연다)</p>
+<div class="sourceCode" id="cb29"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/grasp franka_msgs/action/Grasp <span class="st">&quot;{width: 0.0, speed: 0.1, force: 30.0, epsilon: {inner: 0.08, outer: 0.08}}&quot;</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/move franka_msgs/action/Move <span class="st">&quot;{width: 0.08, speed: 0.1}&quot;</span></span></code></pre></div>
+<p>→ <code>Goal finished with status: SUCCEEDED</code> 두 번</p>
+<p><strong>⑤ T2 — R2 위 → W1</strong> (큐브는 그 자리에 서 있어야 한다.
+쓰러졌으면 ②부터)</p>
+<div class="sourceCode" id="cb30"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.9526 <span class="at">-0.0818</span> 0.0 <span class="at">-1.5411</span> 0.0 1.4593 1.2144</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.5236 <span class="at">-0.7021</span> 0.0 <span class="at">-2.0737</span> 0.0 1.3716 0.7854</span></code></pre></div>
+<p><strong>⑥ T2 — R2 비전</strong> (10 s, 큐브를 건드리지 않는다)</p>
+<div class="sourceCode" id="cb31"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy cube_pose_check <span class="at">--seconds</span> 10 <span class="at">--expect</span> 0.47 0.00 0.395 <span class="at">--expect-yaw</span> 0 <span class="at">--label</span> R2</span></code></pre></div>
+<p><strong>⑦ 큐브 밑면 모서리 두 곳(대각선)에 ㄱ자로 테이프를 붙이고
+<code>R2</code>라 쓴다.</strong> 본 시험에서 이 테이프에 맞춰 큐브를
+놓는다.</p>
+<h4 id="r3-050--010">R3 (0.50, -0.10)</h4>
+<p><strong>① 큐브를 책상에서 치운다(손에 든다) → T2 — R3 위</strong></p>
+<div class="sourceCode" id="cb32"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.7497 <span class="at">-0.0943</span> 0.0 <span class="at">-1.5554</span> 0.0 1.4611 1.0115</span></code></pre></div>
+<p><strong>② T2 — R3 아래</strong> (손끝이 책상에 닿지 않고 떠 있어야
+한다)</p>
+<div class="sourceCode" id="cb33"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.7497 <span class="at">-0.1545</span> 0.0 <span class="at">-1.8823</span> 0.0 1.7277 1.0115</span></code></pre></div>
+<p><strong>③ 큐브를 세워 열린 손가락 사이로 x 방향(로봇 쪽 또는 먼
+쪽)에서 밀어 넣는다.</strong> 큐브 면을 손가락 패드와 평행하게, x로는
+패드 가운데에 맞춘다. 넣은 뒤 손을 뗀다.</p>
+<p><strong>④ T2 — 쥐었다 놓기</strong> (손가락이 닫히며 큐브를 y로
+가운데에 맞추고 다시 연다)</p>
+<div class="sourceCode" id="cb34"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/grasp franka_msgs/action/Grasp <span class="st">&quot;{width: 0.0, speed: 0.1, force: 30.0, epsilon: {inner: 0.08, outer: 0.08}}&quot;</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/move franka_msgs/action/Move <span class="st">&quot;{width: 0.08, speed: 0.1}&quot;</span></span></code></pre></div>
+<p>→ <code>Goal finished with status: SUCCEEDED</code> 두 번</p>
+<p><strong>⑤ T2 — R3 위 → W1</strong> (큐브는 그 자리에 서 있어야 한다.
+쓰러졌으면 ②부터)</p>
+<div class="sourceCode" id="cb35"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.7497 <span class="at">-0.0943</span> 0.0 <span class="at">-1.5554</span> 0.0 1.4611 1.0115</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.5236 <span class="at">-0.7021</span> 0.0 <span class="at">-2.0737</span> 0.0 1.3716 0.7854</span></code></pre></div>
+<p><strong>⑥ T2 — R3 비전</strong> (10 s, 큐브를 건드리지 않는다)</p>
+<div class="sourceCode" id="cb36"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy cube_pose_check <span class="at">--seconds</span> 10 <span class="at">--expect</span> 0.50 <span class="at">-0.10</span> 0.395 <span class="at">--expect-yaw</span> 0 <span class="at">--label</span> R3</span></code></pre></div>
+<p><strong>⑦ 큐브 밑면 모서리 두 곳(대각선)에 ㄱ자로 테이프를 붙이고
+<code>R3</code>이라 쓴다.</strong> 본 시험에서 이 테이프에 맞춰 큐브를
+놓는다.</p>
+<h4 id="r4-053-004--12-08에-비전이-튄-자리">R4 (0.53, 0.04) — 12-08에
+비전이 튄 자리</h4>
+<p><strong>① 큐브를 책상에서 치운다(손에 든다) → T2 — R4 위</strong></p>
+<div class="sourceCode" id="cb37"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.9720 0.1781 0.0 <span class="at">-1.2125</span> 0.0 1.3905 1.2338</span></code></pre></div>
+<p><strong>② T2 — R4 아래</strong> (손끝이 책상에 닿지 않고 떠 있어야
+한다)</p>
+<div class="sourceCode" id="cb38"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.9720 0.0859 0.0 <span class="at">-1.5980</span> 0.0 1.6839 1.2338</span></code></pre></div>
+<p><strong>③ 큐브를 세워 열린 손가락 사이로 x 방향(로봇 쪽 또는 먼
+쪽)에서 밀어 넣는다.</strong> 큐브 면을 손가락 패드와 평행하게, x로는
+패드 가운데에 맞춘다. 넣은 뒤 손을 뗀다.</p>
+<p><strong>④ T2 — 쥐었다 놓기</strong> (손가락이 닫히며 큐브를 y로
+가운데에 맞추고 다시 연다)</p>
+<div class="sourceCode" id="cb39"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/grasp franka_msgs/action/Grasp <span class="st">&quot;{width: 0.0, speed: 0.1, force: 30.0, epsilon: {inner: 0.08, outer: 0.08}}&quot;</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/move franka_msgs/action/Move <span class="st">&quot;{width: 0.08, speed: 0.1}&quot;</span></span></code></pre></div>
+<p>→ <code>Goal finished with status: SUCCEEDED</code> 두 번</p>
+<p><strong>⑤ T2 — R4 위 → W1</strong> (큐브는 그 자리에 서 있어야 한다.
+쓰러졌으면 ②부터)</p>
+<div class="sourceCode" id="cb40"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.9720 0.1781 0.0 <span class="at">-1.2125</span> 0.0 1.3905 1.2338</span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.5236 <span class="at">-0.7021</span> 0.0 <span class="at">-2.0737</span> 0.0 1.3716 0.7854</span></code></pre></div>
+<p><strong>⑥ T2 — R4 비전</strong> (10 s, 큐브를 건드리지 않는다)</p>
+<div class="sourceCode" id="cb41"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy cube_pose_check <span class="at">--seconds</span> 10 <span class="at">--expect</span> 0.53 0.04 0.395 <span class="at">--expect-yaw</span> 0 <span class="at">--label</span> R4</span></code></pre></div>
+<p><strong>⑦ 큐브 밑면 모서리 두 곳(대각선)에 ㄱ자로 테이프를 붙이고
+<code>R4</code>라 쓴다.</strong> 본 시험에서 이 테이프에 맞춰 큐브를
+놓는다.</p>
+<h4 id="r5-046--006">R5 (0.46, -0.06)</h4>
+<p><strong>① 큐브를 책상에서 치운다(손에 든다) → T2 — R5 위</strong></p>
+<div class="sourceCode" id="cb42"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.8486 <span class="at">-0.1829</span> 0.0 <span class="at">-1.6531</span> 0.0 1.4702 1.1104</span></code></pre></div>
+<p><strong>② T2 — R5 아래</strong> (손끝이 책상에 닿지 않고 떠 있어야
+한다)</p>
+<div class="sourceCode" id="cb43"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.8486 <span class="at">-0.2396</span> 0.0 <span class="at">-1.9715</span> 0.0 1.7319 1.1104</span></code></pre></div>
+<p><strong>③ 큐브를 세워 열린 손가락 사이로 x 방향(로봇 쪽 또는 먼
+쪽)에서 밀어 넣는다.</strong> 큐브 면을 손가락 패드와 평행하게, x로는
+패드 가운데에 맞춘다. 넣은 뒤 손을 뗀다.</p>
+<p><strong>④ T2 — 쥐었다 놓기</strong> (손가락이 닫히며 큐브를 y로
+가운데에 맞추고 다시 연다)</p>
+<div class="sourceCode" id="cb44"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/grasp franka_msgs/action/Grasp <span class="st">&quot;{width: 0.0, speed: 0.1, force: 30.0, epsilon: {inner: 0.08, outer: 0.08}}&quot;</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/move franka_msgs/action/Move <span class="st">&quot;{width: 0.08, speed: 0.1}&quot;</span></span></code></pre></div>
+<p>→ <code>Goal finished with status: SUCCEEDED</code> 두 번</p>
+<p><strong>⑤ T2 — R5 위 → W1</strong> (큐브는 그 자리에 서 있어야 한다.
+쓰러졌으면 ②부터)</p>
+<div class="sourceCode" id="cb45"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.8486 <span class="at">-0.1829</span> 0.0 <span class="at">-1.6531</span> 0.0 1.4702 1.1104</span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb45-6"><a href="#cb45-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.5236 <span class="at">-0.7021</span> 0.0 <span class="at">-2.0737</span> 0.0 1.3716 0.7854</span></code></pre></div>
+<p><strong>⑥ T2 — R5 비전</strong> (10 s, 큐브를 건드리지 않는다)</p>
+<div class="sourceCode" id="cb46"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy cube_pose_check <span class="at">--seconds</span> 10 <span class="at">--expect</span> 0.46 <span class="at">-0.06</span> 0.395 <span class="at">--expect-yaw</span> 0 <span class="at">--label</span> R5</span></code></pre></div>
+<p><strong>⑦ 큐브 밑면 모서리 두 곳(대각선)에 ㄱ자로 테이프를 붙이고
+<code>R5</code>라 쓴다.</strong> 본 시험에서 이 테이프에 맞춰 큐브를
+놓는다.</p>
+<h3 id="6-5-판정">6-5. 판정</h3>
+<p><strong>T2</strong></p>
+<div class="sourceCode" id="cb47"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy cube_pose_check <span class="at">--report</span></span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th>마지막 줄</th>
+<th>뜻</th>
+<th>할 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>RESULT ALL OK</code></td>
+<td>다섯 자리 모두 1.5 cm 안</td>
+<td>7절</td>
+</tr>
+<tr class="even">
+<td><code>RESULT CONSTANT OFFSET</code>, <code>mean offset</code>이 3 cm
+안</td>
+<td>똑같이 조금 어긋남. 정책이 이 값을 빼고 쓴다</td>
+<td>7절</td>
+</tr>
+<tr class="odd">
+<td><code>RESULT CONSTANT OFFSET</code>, <code>mean offset</code>이 3 cm
+넘음</td>
+<td>C·A 시험은 할 수 있지만 카메라 각도도 몇 도 틀렸을 수 있다</td>
+<td>자리마다 <code>tilt</code>, <code>yaw</code>가 <code>OK</code>면
+7절. <code>FAIL</code>이면 4절을 다시</td>
+</tr>
+<tr class="even">
+<td><code>RESULT POSITION-DEPENDENT OFFSET</code></td>
+<td>자리마다 다르게 어긋남</td>
+<td><strong>정책을 돌리지 않는다.</strong> 4절을 기울기를 더 크게 해서
+다시</td>
+</tr>
+<tr class="odd">
+<td><code>VISION UNSTABLE at R4</code> 같은 줄</td>
+<td>그 자리에서 비전이 흔들림</td>
+<td>조명과 마커를 고쳐 그 자리만 다시 재고 이 블록을 다시</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>ALL OK</code>나 <code>CONSTANT OFFSET</code>이면
+<code>wrote [...] to .../object_position_offset_m.txt</code>가 나온다.
+이 파일을 7절과 본 시험 launch가 읽는다.</li>
+</ul>
+<p><strong>T2 — 팔을 시작 자세로</strong></p>
+<div class="sourceCode" id="cb48"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint</span></code></pre></div>
+<hr />
+<h2 id="7-c-정책-shadow-한-번">7. C 정책 shadow 한 번</h2>
+<p>6-1의 launch가 떠 있는 채로 한다. 추론과 기록만 하고 팔과 그리퍼는
+움직이지 않는다.</p>
+<p><strong>① T2 — 보정값 넣기, 그리퍼 열기</strong></p>
+<div class="sourceCode" id="cb49"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="va">OFS</span><span class="op">=</span><span class="va">$(</span><span class="fu">cat</span> ~/jw_ws/src/fr3_husky/data/cube_pose_check/object_position_offset_m.txt<span class="va">)</span> <span class="kw">&amp;&amp;</span> <span class="bu">echo</span> <span class="st">&quot;offset </span><span class="va">$OFS</span><span class="st">&quot;</span> <span class="kw">&amp;&amp;</span> <span class="dt">\</span></span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>  <span class="ex">ros2</span> param set /ppo_pickplace_cube_policy_node object_position_offset_m <span class="st">&quot;</span><span class="va">$OFS</span><span class="st">&quot;</span></span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/move franka_msgs/action/Move <span class="st">&quot;{width: 0.08, speed: 0.1}&quot;</span></span></code></pre></div>
+<p>→ <code>offset [...]</code>, <code>Set parameter successful</code>,
+<code>SUCCEEDED</code></p>
+<p><strong>② 큐브를 R1 테이프에 세운다.</strong></p>
+<p><strong>③ T2 — 시작</strong></p>
+<div class="sourceCode" id="cb50"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set /ppo_pickplace_cube_policy_node goal_xy_m <span class="st">&quot;[0.50, -0.34]&quot;</span></span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}</span></code></pre></div>
+<p>→ <code>success=True, message='shadow session started ...'</code>.
+T1에 <code>FK vs TF right link7: x.xx mm</code>, 14초 뒤
+<code>Session result appended to ...</code></p>
+<p><strong>④ T2 — 정책이 본 큐브 자리</strong></p>
+<div class="sourceCode" id="cb51"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky/data/dual_fr3_pick_place_cube <span class="kw">&amp;&amp;</span> <span class="va">D</span><span class="op">=</span><span class="va">$(</span><span class="fu">ls</span> <span class="at">-td</span> 2<span class="pp">*</span>/ <span class="kw">|</span> <span class="fu">head</span> <span class="at">-n</span> 1<span class="va">)</span> <span class="kw">&amp;&amp;</span> <span class="bu">echo</span> <span class="va">$D</span></span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-c</span> <span class="st">&quot;import csv; r=next(csv.DictReader(open(&#39;</span><span class="va">$D</span><span class="st">/trace.csv&#39;))); print(&#39;cube&#39;, [round(float(r[f&#39;obs_{i}&#39;]), 3) for i in (15, 16, 17)])&quot;</span></span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span>
+<span id="cb51-4"><a href="#cb51-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy cube_run_summary</span></code></pre></div>
+<p>→ <code>cube [0.50, -0.05, 0.395]</code>에서 각각 1.5 cm 안이고,
+요약에 <code>real gaps &gt; 0.2 s: none</code>.</p>
+<p>통과하면 <strong>T1을 Ctrl+C로 끈다.</strong> 준비가 끝났다.</p>
+<hr />
+<h2 id="8-본-시험으로">8. 본 시험으로</h2>
+<p><code>docs/experi_261223_gripper.md</code>를 열고 <strong>2절(C → A →
+nodelay, 5회씩)부터</strong> 한다. 0절과 1절은 건너뛴다.</p>
+<p><strong>T4 — bag 함수</strong> (그 문서 0-4에 있던 것. T4를 새로 열
+때마다)</p>
+<div class="sourceCode" id="cb52"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cubebag()</span> <span class="kw">{</span> <span class="fu">mkdir</span> <span class="at">-p</span> ~/jw_ws/bags/pickplace_cube <span class="kw">&amp;&amp;</span> <span class="ex">ros2</span> bag record <span class="at">--include-hidden-topics</span> <span class="at">-o</span> ~/jw_ws/bags/pickplace_cube/cube_pp_<span class="va">$1</span>_<span class="va">$2</span>_<span class="va">$(</span><span class="fu">date</span> +%m%d_%H%M%S<span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a>  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state <span class="dt">\</span></span>
+<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a>  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status <span class="dt">\</span></span>
+<span id="cb52-4"><a href="#cb52-4" aria-hidden="true" tabindex="-1"></a>  /policy_joint_command /cube_tf /rosout<span class="kw">;</span> <span class="kw">}</span></span>
+<span id="cb52-5"><a href="#cb52-5" aria-hidden="true" tabindex="-1"></a><span class="bu">type</span> cubebag <span class="kw">|</span> <span class="fu">grep</span> <span class="st">&quot;is a function&quot;</span></span></code></pre></div>
+<p>그 문서가 말하는 절 번호는 이렇게 읽는다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>그 문서</th>
+<th>이 문서</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0-1 받기·빌드</td>
+<td>1-1</td>
+</tr>
+<tr class="even">
+<td>1-3 카메라 배치</td>
+<td>3절 ③의 잰 값, 6-3 사진</td>
+</tr>
+<tr class="odd">
+<td>1-5 <code>wrote</code> 줄(보정값)</td>
+<td>6-5</td>
+</tr>
+</tbody>
+</table>
+<p><strong>다른 날 이어서 할 때</strong>: Husky 바퀴와 삼각대 다리가
+바닥 표시 그대로인지 보고, 6-1·6-2를 띄운 뒤 R1과 R4의 ①–⑥만 다시 한다.
+앞에서 잰 값과 0.5 cm 안으로 같으면 본 시험으로 간다. 다르면 R1–R5를
+모두 다시 재고 6-5를 한다.</p>
+<p><strong>무엇을 보여 주려는 시험인가</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>비교</th>
+<th>묻는 것</th>
+<th>sim (128개 중 성공, 실측 그리퍼 지연)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>C, A 대 nodelay</td>
+<td>학습에 그리퍼 지연을 넣어야 하나</td>
+<td>C 127, A 128, nodelay <strong>0</strong></td>
+</tr>
+<tr class="even">
+<td>C 대 A</td>
+<td>지연을 실측보다 넓혀 넣으면(오른팔 실측 마찰 포함) 더 나은가</td>
+<td>거의 같음</td>
+</tr>
+<tr class="odd">
+<td>vis 대 novis (3절)</td>
+<td>학습에 카메라 지연을 넣어야 하나</td>
+<td>카메라 0.4초 지연에서 124 대 24</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="9-기록-표">9. 기록 표</h2>
+<table>
+<thead>
+<tr class="header">
+<th>항목</th>
+<th>값</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>날짜, 시작 시각</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>Desk 손 무게 왼 / 오른 (kg)</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>마커 검은 테두리 길이 (cm)</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>책상: 범퍼에서 / 팔 밑동에서 / 받침판에서 높이 (cm)</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>카메라 줄자: 책상 뒤에서 / 윗면에서 / 좌우 / 숙임</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>왼팔을 움직인 방법, 문제</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>찍은 장수</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>4-5 <code>last</code> 줄</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>4-5 <code>first vs last</code> (cm)</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>6-5 <code>mean offset</code>, <code>RESULT</code></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>6-5 보정값</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>7절 <code>cube [...]</code></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="문제-생길-때">문제 생길 때</h2>
+<table>
+<thead>
+<tr class="header">
+<th>증상</th>
+<th>할 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Cannot sample - missing TF.</code></td>
+<td><code>TF Info</code> 창에서 <code>None</code>인 쪽을 본다.
+<code>Base-&gt;EE</code>면 T1, <code>Cam-&gt;QR</code>이면 마커</td>
+</tr>
+<tr class="even">
+<td><code>Error: Cannot invert M matrix</code></td>
+<td>표본이 거의 같은 기울기다. 기울기를 바꿔 더 찍고 <code>c</code></td>
+</tr>
+<tr class="odd">
+<td>팔 힘 빼기가 거부됨:
+<code>effort command interface is required</code></td>
+<td>T1을 <code>command_interface:=effort</code>로 다시 띄운다</td>
+</tr>
+<tr class="even">
+<td><code>/fr3_gravity_compensation</code>을 못 찾음</td>
+<td><code>ros2 action list | grep gravity</code>로 이름을 본다. 없으면
+T1이 다 안 뜬 것이다</td>
+</tr>
+<tr class="odd">
+<td>팔이 보호 정지로 멈춤</td>
+<td>Desk에서 에러를 풀고 T1을 다시 띄운다. 비전 PC 창을 닫지 않았으면
+찍은 장은 남아 있다</td>
+</tr>
+<tr class="even">
+<td>6절에서 큐브가 30 cm쯤 어긋나 보임</td>
+<td>옛 calibration 값이 쓰이고 있다. 5절 <code>INSTALLED_SAME</code>과
+T1을 다시 띄웠는지 본다</td>
+</tr>
+<tr class="odd">
+<td>카메라를 못 엶</td>
+<td>다른 비전 프로그램이 떠 있다. 카메라는 한 프로그램만 쓸 수 있다</td>
+</tr>
+</tbody>
+</table>
+</main>
+</body>
+</html>
