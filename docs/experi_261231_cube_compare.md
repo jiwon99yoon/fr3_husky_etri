@@ -1,8 +1,8 @@
 # 큐브 정책 비교 진행표 (12-31): C · A · nodelay
 
-updated : 261231 (1판, 이 순서로는 실물에서 아직 돌려 보지 않음)
+updated : 261231 (2판: 회차마다 전체 명령. 이 순서로는 실물에서 아직 돌려 보지 않음)
 
-카메라 calibration과 자리 표시([experi_261231_cube_prep.md](experi_261231_cube_prep.md))를 끝낸 뒤, **세 정책을 같은 자리에서 돌려 비교하는 문서**다. [experi_261223_gripper.md](experi_261223_gripper.md) 2·4·5·7절에서 정책 비교만 뽑았다. 이 문서만 보고 위에서 아래로 하면 된다.
+카메라 calibration과 자리 표시([experi_261231_cube_prep.md](experi_261231_cube_prep.md))를 끝낸 뒤, **세 정책을 같은 자리에서 돌려 비교하는 문서**다. [experi_261223_gripper.md](experi_261223_gripper.md) 2·4·5·7절에서 정책 비교만 뽑았다. 이 문서만 보고 위에서 아래로 하면 된다. 회차마다 모든 명령을 그대로 적었으니 블록을 하나씩 복사해 붙여 넣는다.
 
 ## 한눈에 보기
 
@@ -44,75 +44,21 @@ updated : 261231 (1판, 이 순서로는 실물에서 아직 돌려 보지 않�
 - [ ] 책상 위에는 큐브만 있다. 책상 오른쪽 바닥에 부드러운 것을 깐다(nodelay에서 큐브가 떨어질 수 있다).
 - [ ] 비상정지를 쥘 사람이 있다. 팔은 최대 약 2 rad/s로 **빠르게** 움직인다.
 
-### 1-2. 터미널마다 (T1–T4, 열 때마다)
+### 1-2. 터미널 네 개 열기
 
-| 터미널 | 쓰는 곳 |
-|---|---|
-| T1 | 정책 launch |
-| T2 | 자세, 그리퍼, 시작, 요약 |
-| T3 | **정지 전용** |
-| T4 | bag 기록 |
+| 터미널 | 쓰는 곳 | 켜 두는 것 |
+|---|---|---|
+| **T1** | 정책 launch | 정책 하나를 하는 동안 계속 |
+| **T2** | 자세, 그리퍼, 목표, 시작, 요약 | – |
+| **T3** | **정지 전용** | 정지 명령을 쳐 두고 대기 |
+| **T4** | bag 기록 | 한 회차 동안 |
 
-아래 블록을 네 터미널에 모두 붙여 넣는다.
+**T1, T2, T3, T4 각각에 아래를 붙여 넣는다.** 터미널을 새로 열 때마다 다시 한다.
 
 ```bash
 source ~/jh_ws/ros2_ws/install/setup.bash
 source ~/jw_ws/install/setup.bash
 cd ~/jw_ws/src/fr3_husky
-NODE=/ppo_pickplace_cube_policy_node
-M=$HOME/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube
-
-# 정책 launch: cubelaunch C|A|nodelay shadow|command
-cubelaunch() {
-  local f s
-  case "$1" in
-    C) f=prevact_sysid3dr_gripwide_s43 ;;
-    A) f=prevact_s43 ;;
-    nodelay) f=settledr_nogripdelay_s42 ;;
-    *) echo "정책: C, A, nodelay"; return 1 ;;
-  esac
-  case "$2" in
-    shadow) s=true ;;
-    command) s=false ;;
-    *) echo "모드: shadow, command"; return 1 ;;
-  esac
-  ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=$s launch_move_group:=true \
-    goal_xy_m:="[0.50, -0.34]" model_path:=${M}_${f}_model5999.npz
-}
-
-# 두 팔을 ready로, 오른손 열기 (로봇이 움직인다)
-cubeready() {
-  ros2 run fr3_husky_task_manager move_to_joint
-  ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
-}
-
-# 목표를 넣고 정책 시작: cubego R1 ... R5 (명령 모드면 로봇이 바로 움직인다)
-cubego() {
-  local g out
-  case "$1" in
-    R1) g="[0.50, -0.34]" ;;
-    R2) g="[0.50, -0.30]" ;;
-    R3) g="[0.47, -0.42]" ;;
-    R4) g="[0.53, -0.25]" ;;
-    R5) g="[0.46, -0.45]" ;;
-    *) echo "자리: R1 ~ R5"; return 1 ;;
-  esac
-  out=$(ros2 param set $NODE goal_xy_m "$g" 2>&1); echo "$out"
-  [[ $out == *successful* ]] || { echo "목표를 못 넣어서 시작하지 않음"; return 1; }
-  ros2 service call $NODE/start_policy std_srvs/srv/Trigger {}
-}
-
-# 정책 정지
-cubestop() { ros2 service call $NODE/stop_policy std_srvs/srv/Trigger {}; }
-
-# bag: cubebag C 01
-cubebag() {
-  mkdir -p ~/jw_ws/bags/pickplace_cube && ros2 bag record --include-hidden-topics \
-    -o ~/jw_ws/bags/pickplace_cube/cube_pp_$1_$2_$(date +%m%d_%H%M%S) \
-    /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
-    /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
-    /policy_joint_command /cube_tf /rosout
-}
 ```
 
 ### 1-3. 비전 PC
@@ -128,132 +74,1671 @@ cd ~/jw_ws/src/aruco_realsense && python3 7_publish_cube_tf.py
 
 ## 2. 블록 1: C → A → nodelay
 
-### 2-1. 자리와 목표
+바로 가기
+- C: [C 01 (R1)](#c01) · [C 02 (R2)](#c02) · [C 03 (R3)](#c03) · [C 04 (R4)](#c04) · [C 05 (R5)](#c05)
+- A: [A 01 (R1)](#a01) · [A 02 (R2)](#a02) · [A 03 (R3)](#a03) · [A 04 (R4)](#a04) · [A 05 (R5)](#a05)
+- nodelay: [nodelay 01 (R1)](#nodelay01) · [nodelay 02 (R2)](#nodelay02) · [nodelay 03 (R3)](#nodelay03) · [nodelay 04 (R4)](#nodelay04) · [nodelay 05 (R5)](#nodelay05)
 
-| 회 | 자리 | 큐브 시작 (x, y) | 목표 (x, y) |
-|---|---|---|---|
-| 01 | R1 | 0.50, −0.05 | 0.50, −0.34 |
-| 02 | R2 | 0.47, 0.00 | 0.50, −0.30 |
-| 03 | R3 | 0.50, −0.10 | 0.47, −0.42 |
-| 04 | R4 | 0.53, 0.04 | 0.53, −0.25 |
-| 05 | R5 | 0.46, −0.06 | 0.46, −0.45 |
+**모든 회차에 공통**
+- **실패한 회차도 다시 하지 않고 그대로 센다.** 통신 reflex도 실패로 적고 메모에 남긴다.
+- **먼저 닫힘:** 손가락이 큐브에 닿기 전에 닫혀 큐브를 밀거나 놓치는 것.
+- **떨림:** 내려놓고 열기 전 약 2초 동안 팔이 떠는 것.
+- 큐브를 쥐었는지 확인하기 전에 들기 시작하는 것은 정상이다.
+- 성공한 직후 그리퍼가 공중에서 다시 닫힐 수 있다. 다음 회차 ①에서 연다.
 
-### 2-2. 한 회차 (모든 정책 공통)
+### 2-1. C (5회)
 
-예시는 C 01회, R1이다. 정책 이름, 회차, 자리만 바꾼다.
+C의 shadow는 12-31 17:06에 했다(정책이 본 큐브 `[0.495, -0.044, 0.408]`). 바로 명령 모드로 한다.
 
-**① T2 — ready, 그리퍼 열기** → `SUCCEEDED`
+#### C 명령 모드 launch
+
+**T1** (앞의 launch가 꺼져 있어야 한다)
 ```bash
-cubeready
+ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=false launch_move_group:=true \
+  goal_xy_m:="[0.50, -0.34]" \
+  model_path:=$HOME/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz
 ```
+→ T1 로그에서 세 가지를 확인한다.
+- `Loaded .../dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz (37->8 tanh, real region, source 152e95e47b51...)`
+- `mode=COMMAND`
+- `[right_franka_gripper]: Connected to gripper`
 
-**② 큐브를 그 자리 테이프에 세운다.** 50 × 50 mm 면이 바닥, 앞면이 책상 모서리와 나란하게. 손을 뗀다.
+그다음 비전 PC에서 `fps`가 30 근처이고 `no TF` 경고가 없는지 본다.
+
+이 launch를 켜 둔 채 다섯 회차를 한다.
+
+<a id="c01"></a>
+
+#### C 01 — R1: 큐브 (0.50, -0.05) → 목표 [0.50, -0.34]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R1 테이프에 세운다(앞 모서리에서 10 cm, 가운데 선에서 오른쪽 5 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
 
 **③ T4 — bag 켜기**
 ```bash
-cubebag C 01
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_C_01_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
 ```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
 
-**④ T3 — 정지 명령을 쳐 두고 Enter는 누르지 않는다**
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
 ```bash
-cubestop
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
 ```
 
-**⑤ 비상정지에 손 → T2 — 시작**
+**⑤ T2 — 목표 R1 넣기**
 ```bash
-cubego R1
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.34]"
 ```
-→ `Set parameter successful`, `success=True`. 최대 14초 뒤 스스로 끝난다. T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
 
-**⑥ T4에서 Ctrl+C → T2 — 요약**
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
 ```bash
 ros2 run fr3_husky_nn_policy cube_run_summary
 ```
-→ 마지막 줄 `for the table: ...`을 5절 표에 옮긴다.
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **C 01** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
 
-**볼 것**
-- **먼저 닫힘:** 손가락이 큐브에 닿기 전에 닫혀 큐브를 밀거나 놓치는가.
-- **떨림:** 내려놓고 열기 전 약 2초 동안 팔이 떠는가(없음 / 조금 / 큼).
-- **실패한 곳:** 쥐기 / 옮기기 / 놓기.
-- 큐브를 쥐었는지 확인하기 전에 들기 시작하는 것은 정상이다.
+<a id="c02"></a>
 
-**실패한 회차도 다시 하지 않고 그대로 센다.** 통신 reflex도 실패로 적고 메모에 남긴다. 시작이 거부된 것은 회차가 아니니 고치고 다시 한다.
+#### C 02 — R2: 큐브 (0.47, 0.00) → 목표 [0.50, -0.30]
 
-### 2-3. C (5회)
-
-C의 shadow는 12-31 17:06에 했다(정책이 본 큐브 `[0.495, -0.044, 0.408]`). 바로 명령 모드로 띄운다.
-
-**T1**
+**① T2 — 시작 자세, 그리퍼 열기**
 ```bash
-cubelaunch C command
+ros2 run fr3_husky_task_manager move_to_joint
 ```
-→ `Loaded ... (37->8 tanh, real region, source 152e95e47b51...)`, `mode=COMMAND`, `Connected to gripper`
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
 
-2-2를 R1–R5로 다섯 번 한다. 끝나면 T1을 Ctrl+C로 끈다.
-
-### 2-4. A (shadow 1회 + 5회)
-
-**T1 — shadow 먼저**
 ```bash
-cubelaunch A shadow
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
 ```
-→ `Loaded ... (37->8 tanh, real region, source e70e56ad2514...)`, `mode=SHADOW`
+→ 끝에 `Goal finished with status: SUCCEEDED`
 
-**T2 — 준비** (이 명령은 shadow여도 로봇이 움직인다). 그다음 큐브를 R1에 세운다.
+**② 큐브 놓기:** R2 테이프에 세운다(앞 모서리에서 7 cm, 가운데 선 위). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
 ```bash
-cubeready
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_C_02_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
 ```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
 
-**T2 — 시작** (정책은 팔을 움직이지 않는다)
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
 ```bash
-cubego R1
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
 ```
 
-**T2 — 14초 뒤 정책이 본 큐브 자리**
+**⑤ T2 — 목표 R2 넣기**
 ```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.30]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **C 02** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+<a id="c03"></a>
+
+#### C 03 — R3: 큐브 (0.50, -0.10) → 목표 [0.47, -0.42]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R3 테이프에 세운다(앞 모서리에서 10 cm, 가운데 선에서 오른쪽 10 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_C_03_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R3 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.47, -0.42]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **C 03** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+<a id="c04"></a>
+
+#### C 04 — R4: 큐브 (0.53, 0.04) → 목표 [0.53, -0.25]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R4 테이프에 세운다(앞 모서리에서 13 cm, 가운데 선에서 **왼쪽** 4 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_C_04_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R4 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.53, -0.25]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **C 04** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+<a id="c05"></a>
+
+#### C 05 — R5: 큐브 (0.46, -0.06) → 목표 [0.46, -0.45]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R5 테이프에 세운다(앞 모서리에서 6 cm, 가운데 선에서 오른쪽 6 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_C_05_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R5 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.46, -0.45]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **C 05** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+**C 다섯 회차가 끝나면 T1을 Ctrl+C로 끈다.**
+
+---
+
+### 2-2. A (shadow 1회 + 5회)
+
+#### A shadow — R1 (정책은 팔을 움직이지 않는다, bag 없음)
+
+**① T1 — A shadow launch**
+```bash
+ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=true launch_move_group:=true \
+  goal_xy_m:="[0.50, -0.34]" \
+  model_path:=$HOME/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_s43_model5999.npz
+```
+→ T1 로그에서 세 가지를 확인한다.
+- `Loaded .../dual_fr3_pick_place_cube_prevact_s43_model5999.npz (37->8 tanh, real region, source e70e56ad2514...)`
+- `mode=SHADOW`
+- `[right_franka_gripper]: Connected to gripper`
+
+그다음 비전 PC에서 `fps`가 30 근처이고 `no TF` 경고가 없는지 본다.
+
+**② T2 — 시작 자세, 그리퍼 열기** (shadow여도 이 두 명령은 **로봇이 실제로 움직인다**)
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**③ 큐브 놓기:** R1 테이프에 세운다(앞 모서리에서 10 cm, 가운데 선에서 오른쪽 5 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**④ T2 — 목표 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.34]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑤ T2 — shadow 시작**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True, message='shadow session started ...'`. 14초 뒤 T1에 `Session result appended to ...`
+
+**⑥ T2 — 정책이 본 큐브 자리 확인**
+```bash
+cd ~/jw_ws/src/fr3_husky
 D=$(ls -td data/dual_fr3_pick_place_cube/2*/ | head -n 1); echo $D
 python3 -c "import csv; r=next(csv.DictReader(open('${D}trace.csv'))); print('cube', [round(float(r[f'obs_{i}']), 3) for i in (15, 16, 17)])"
 ```
-→ `[0.50, -0.05, 0.395]`에서 각각 2 cm 안이면 T1을 Ctrl+C로 끄고 명령 모드로 띄운다.
+→ `cube [0.50, -0.05, 0.395]`에서 각각 2 cm 안이면 통과. 더 크면 큐브 자리와 비전을 보고 ③부터 다시 한다.
 
-**T1**
+**⑦ T1 — Ctrl+C로 끈다.** 로봇 launch가 다 꺼진 뒤 아래로 간다.
+
+#### A 명령 모드 launch
+
+**T1** (앞의 launch가 꺼져 있어야 한다)
 ```bash
-cubelaunch A command
+ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=false launch_move_group:=true \
+  goal_xy_m:="[0.50, -0.34]" \
+  model_path:=$HOME/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_s43_model5999.npz
 ```
-→ `mode=COMMAND`. 2-2를 `cubebag A 01`–`05`, R1–R5로 다섯 번 한다. 끝나면 T1을 끈다.
+→ T1 로그에서 세 가지를 확인한다.
+- `Loaded .../dual_fr3_pick_place_cube_prevact_s43_model5999.npz (37->8 tanh, real region, source e70e56ad2514...)`
+- `mode=COMMAND`
+- `[right_franka_gripper]: Connected to gripper`
 
-### 2-5. nodelay (shadow 1회 + 5회)
+그다음 비전 PC에서 `fps`가 30 근처이고 `no TF` 경고가 없는지 본다.
+
+이 launch를 켜 둔 채 다섯 회차를 한다.
+
+<a id="a01"></a>
+
+#### A 01 — R1: 큐브 (0.50, -0.05) → 목표 [0.50, -0.34]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R1 테이프에 세운다(앞 모서리에서 10 cm, 가운데 선에서 오른쪽 5 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_A_01_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R1 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.34]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **A 01** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+<a id="a02"></a>
+
+#### A 02 — R2: 큐브 (0.47, 0.00) → 목표 [0.50, -0.30]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R2 테이프에 세운다(앞 모서리에서 7 cm, 가운데 선 위). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_A_02_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R2 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.30]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **A 02** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+<a id="a03"></a>
+
+#### A 03 — R3: 큐브 (0.50, -0.10) → 목표 [0.47, -0.42]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R3 테이프에 세운다(앞 모서리에서 10 cm, 가운데 선에서 오른쪽 10 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_A_03_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R3 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.47, -0.42]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **A 03** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+<a id="a04"></a>
+
+#### A 04 — R4: 큐브 (0.53, 0.04) → 목표 [0.53, -0.25]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R4 테이프에 세운다(앞 모서리에서 13 cm, 가운데 선에서 **왼쪽** 4 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_A_04_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R4 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.53, -0.25]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **A 04** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+<a id="a05"></a>
+
+#### A 05 — R5: 큐브 (0.46, -0.06) → 목표 [0.46, -0.45]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R5 테이프에 세운다(앞 모서리에서 6 cm, 가운데 선에서 오른쪽 6 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_A_05_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R5 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.46, -0.45]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **A 05** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+**A 다섯 회차가 끝나면 T1을 Ctrl+C로 끈다.**
+
+---
+
+### 2-3. nodelay (shadow 1회 + 5회)
 
 **이 정책은 큐브를 넘어뜨릴 것으로 예상한다.** sim에서는 손끝이 큐브 앞 1.5–1.9 cm에 와서야 닫기를 보내고, 손가락이 늦게 움직이는 동안 열린 손이 큐브를 민다.
 
-- **노드는 큐브가 넘어져도 멈추지 않는다.** 넘어지거나 밀려나면 **바로 T3의 `cubestop`에 Enter.** 그대로 두면 손끝이 책상을 누를 수 있다. 책상을 계속 누르면 비상정지한다.
-- 휴대폰으로 옆에서 찍는다(손과 큐브가 함께 보이게).
+- 넘어지면 바로 T3에서 Enter를 누른다. 그대로 두면 손끝이 책상을 누를 수 있다.
+- 책상 오른쪽 바닥에 부드러운 것을 깔았는지 다시 본다.
 - 세 번 연속 같은 모양으로 넘어뜨리고 큐브나 손끝이 상할 것 같으면 그만두고 `3/3 실패`로 적는다.
 
-**T1 — shadow 먼저**
-```bash
-cubelaunch nodelay shadow
-```
-→ `Loaded ... (38->8 tanh, in-flight obs, real region, source d476a5db9e8b...)`, `mode=SHADOW`
+#### nodelay shadow — R1 (정책은 팔을 움직이지 않는다, bag 없음)
 
-2-4와 똑같이 `cubeready` → R1에 큐브 → `cubego R1` → 큐브 자리 확인을 한다. 통과하면 T1을 끄고 명령 모드로 띄운다.
-
-**T1**
+**① T1 — nodelay shadow launch**
 ```bash
-cubelaunch nodelay command
+ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=true launch_move_group:=true \
+  goal_xy_m:="[0.50, -0.34]" \
+  model_path:=$HOME/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_settledr_nogripdelay_s42_model5999.npz
 ```
-→ `mode=COMMAND`. 2-2를 `cubebag nodelay 01`–`05`, R1–R5로 한다. 끝나면 T1을 끈다.
+→ T1 로그에서 세 가지를 확인한다.
+- `Loaded .../dual_fr3_pick_place_cube_settledr_nogripdelay_s42_model5999.npz (38->8 tanh, in-flight obs, real region, source d476a5db9e8b...)`
+- `mode=SHADOW`
+- `[right_franka_gripper]: Connected to gripper`
+
+그다음 비전 PC에서 `fps`가 30 근처이고 `no TF` 경고가 없는지 본다.
+
+**② T2 — 시작 자세, 그리퍼 열기** (shadow여도 이 두 명령은 **로봇이 실제로 움직인다**)
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**③ 큐브 놓기:** R1 테이프에 세운다(앞 모서리에서 10 cm, 가운데 선에서 오른쪽 5 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**④ T2 — 목표 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.34]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑤ T2 — shadow 시작**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True, message='shadow session started ...'`. 14초 뒤 T1에 `Session result appended to ...`
+
+**⑥ T2 — 정책이 본 큐브 자리 확인**
+```bash
+cd ~/jw_ws/src/fr3_husky
+D=$(ls -td data/dual_fr3_pick_place_cube/2*/ | head -n 1); echo $D
+python3 -c "import csv; r=next(csv.DictReader(open('${D}trace.csv'))); print('cube', [round(float(r[f'obs_{i}']), 3) for i in (15, 16, 17)])"
+```
+→ `cube [0.50, -0.05, 0.395]`에서 각각 2 cm 안이면 통과. 더 크면 큐브 자리와 비전을 보고 ③부터 다시 한다.
+
+**⑦ T1 — Ctrl+C로 끈다.** 로봇 launch가 다 꺼진 뒤 아래로 간다.
+
+#### nodelay 명령 모드 launch
+
+**T1** (앞의 launch가 꺼져 있어야 한다)
+```bash
+ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=false launch_move_group:=true \
+  goal_xy_m:="[0.50, -0.34]" \
+  model_path:=$HOME/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_settledr_nogripdelay_s42_model5999.npz
+```
+→ T1 로그에서 세 가지를 확인한다.
+- `Loaded .../dual_fr3_pick_place_cube_settledr_nogripdelay_s42_model5999.npz (38->8 tanh, in-flight obs, real region, source d476a5db9e8b...)`
+- `mode=COMMAND`
+- `[right_franka_gripper]: Connected to gripper`
+
+그다음 비전 PC에서 `fps`가 30 근처이고 `no TF` 경고가 없는지 본다.
+
+이 launch를 켜 둔 채 다섯 회차를 한다.
+
+<a id="nodelay01"></a>
+
+#### nodelay 01 — R1: 큐브 (0.50, -0.05) → 목표 [0.50, -0.34]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R1 테이프에 세운다(앞 모서리에서 10 cm, 가운데 선에서 오른쪽 5 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ 휴대폰 영상 시작**(옆에서, 손과 큐브가 함께 보이게) **→ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_nodelay_01_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R1 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.34]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 큐브가 넘어지거나 밀려나면 바로 T3에서 Enter.** 노드는 스스로 멈추지 않는다. 손끝이 책상을 계속 누르면 비상정지한다. 넘어지지 않으면 끝날 때까지(최대 14초) 둔다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다. 휴대폰 영상도 끈다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **nodelay 01** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 열린 손으로 밀어 넘어뜨림 / 닫다가 넘어뜨림 / 쥐었다 놓침, 정지한 때, 영상 파일 이름
+
+<a id="nodelay02"></a>
+
+#### nodelay 02 — R2: 큐브 (0.47, 0.00) → 목표 [0.50, -0.30]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R2 테이프에 세운다(앞 모서리에서 7 cm, 가운데 선 위). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ 휴대폰 영상 시작**(옆에서, 손과 큐브가 함께 보이게) **→ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_nodelay_02_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R2 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.30]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 큐브가 넘어지거나 밀려나면 바로 T3에서 Enter.** 노드는 스스로 멈추지 않는다. 손끝이 책상을 계속 누르면 비상정지한다. 넘어지지 않으면 끝날 때까지(최대 14초) 둔다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다. 휴대폰 영상도 끈다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **nodelay 02** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 열린 손으로 밀어 넘어뜨림 / 닫다가 넘어뜨림 / 쥐었다 놓침, 정지한 때, 영상 파일 이름
+
+<a id="nodelay03"></a>
+
+#### nodelay 03 — R3: 큐브 (0.50, -0.10) → 목표 [0.47, -0.42]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R3 테이프에 세운다(앞 모서리에서 10 cm, 가운데 선에서 오른쪽 10 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ 휴대폰 영상 시작**(옆에서, 손과 큐브가 함께 보이게) **→ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_nodelay_03_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R3 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.47, -0.42]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 큐브가 넘어지거나 밀려나면 바로 T3에서 Enter.** 노드는 스스로 멈추지 않는다. 손끝이 책상을 계속 누르면 비상정지한다. 넘어지지 않으면 끝날 때까지(최대 14초) 둔다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다. 휴대폰 영상도 끈다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **nodelay 03** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 열린 손으로 밀어 넘어뜨림 / 닫다가 넘어뜨림 / 쥐었다 놓침, 정지한 때, 영상 파일 이름
+
+<a id="nodelay04"></a>
+
+#### nodelay 04 — R4: 큐브 (0.53, 0.04) → 목표 [0.53, -0.25]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R4 테이프에 세운다(앞 모서리에서 13 cm, 가운데 선에서 **왼쪽** 4 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ 휴대폰 영상 시작**(옆에서, 손과 큐브가 함께 보이게) **→ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_nodelay_04_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R4 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.53, -0.25]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 큐브가 넘어지거나 밀려나면 바로 T3에서 Enter.** 노드는 스스로 멈추지 않는다. 손끝이 책상을 계속 누르면 비상정지한다. 넘어지지 않으면 끝날 때까지(최대 14초) 둔다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다. 휴대폰 영상도 끈다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **nodelay 04** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 열린 손으로 밀어 넘어뜨림 / 닫다가 넘어뜨림 / 쥐었다 놓침, 정지한 때, 영상 파일 이름
+
+<a id="nodelay05"></a>
+
+#### nodelay 05 — R5: 큐브 (0.46, -0.06) → 목표 [0.46, -0.45]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R5 테이프에 세운다(앞 모서리에서 6 cm, 가운데 선에서 오른쪽 6 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ 휴대폰 영상 시작**(옆에서, 손과 큐브가 함께 보이게) **→ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_nodelay_05_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R5 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.46, -0.45]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 큐브가 넘어지거나 밀려나면 바로 T3에서 Enter.** 노드는 스스로 멈추지 않는다. 손끝이 책상을 계속 누르면 비상정지한다. 넘어지지 않으면 끝날 때까지(최대 14초) 둔다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다. 휴대폰 영상도 끈다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **nodelay 05** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 열린 손으로 밀어 넘어뜨림 / 닫다가 넘어뜨림 / 쥐었다 놓침, 정지한 때, 영상 파일 이름
+
+**nodelay 다섯 회차가 끝나면 T1을 Ctrl+C로 끈다.**
 
 ---
 
 ## 3. 블록 2: A → C (시간이 되면)
 
-shadow 없이 바로 명령 모드로 한다. 회차 번호는 06–10, 자리는 다시 R1–R5다.
+shadow 없이 바로 명령 모드로 한다. 자리는 다시 R1–R5, 회차 번호는 06–10이다.
 
-| 순서 | T1 | T4 |
-|---|---|---|
-| 1 | `cubelaunch A command` | `cubebag A 06` – `10` |
-| 2 | `cubelaunch C command` | `cubebag C 06` – `10` |
+바로 가기
+- A: [A 06 (R1)](#a06) · [A 07 (R2)](#a07) · [A 08 (R3)](#a08) · [A 09 (R4)](#a09) · [A 10 (R5)](#a10)
+- C: [C 06 (R1)](#c06) · [C 07 (R2)](#c07) · [C 08 (R3)](#c08) · [C 09 (R4)](#c09) · [C 10 (R5)](#c10)
+
+### 3-1. A (5회)
+
+#### A 명령 모드 launch
+
+**T1** (앞의 launch가 꺼져 있어야 한다)
+```bash
+ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=false launch_move_group:=true \
+  goal_xy_m:="[0.50, -0.34]" \
+  model_path:=$HOME/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_s43_model5999.npz
+```
+→ T1 로그에서 세 가지를 확인한다.
+- `Loaded .../dual_fr3_pick_place_cube_prevact_s43_model5999.npz (37->8 tanh, real region, source e70e56ad2514...)`
+- `mode=COMMAND`
+- `[right_franka_gripper]: Connected to gripper`
+
+그다음 비전 PC에서 `fps`가 30 근처이고 `no TF` 경고가 없는지 본다.
+
+이 launch를 켜 둔 채 다섯 회차를 한다.
+
+<a id="a06"></a>
+
+#### A 06 — R1: 큐브 (0.50, -0.05) → 목표 [0.50, -0.34]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R1 테이프에 세운다(앞 모서리에서 10 cm, 가운데 선에서 오른쪽 5 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_A_06_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R1 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.34]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **A 06** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+<a id="a07"></a>
+
+#### A 07 — R2: 큐브 (0.47, 0.00) → 목표 [0.50, -0.30]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R2 테이프에 세운다(앞 모서리에서 7 cm, 가운데 선 위). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_A_07_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R2 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.30]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **A 07** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+<a id="a08"></a>
+
+#### A 08 — R3: 큐브 (0.50, -0.10) → 목표 [0.47, -0.42]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R3 테이프에 세운다(앞 모서리에서 10 cm, 가운데 선에서 오른쪽 10 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_A_08_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R3 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.47, -0.42]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **A 08** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+<a id="a09"></a>
+
+#### A 09 — R4: 큐브 (0.53, 0.04) → 목표 [0.53, -0.25]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R4 테이프에 세운다(앞 모서리에서 13 cm, 가운데 선에서 **왼쪽** 4 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_A_09_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R4 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.53, -0.25]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **A 09** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+<a id="a10"></a>
+
+#### A 10 — R5: 큐브 (0.46, -0.06) → 목표 [0.46, -0.45]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R5 테이프에 세운다(앞 모서리에서 6 cm, 가운데 선에서 오른쪽 6 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_A_10_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R5 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.46, -0.45]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **A 10** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+**A 다섯 회차가 끝나면 T1을 Ctrl+C로 끈다.**
+
+---
+
+### 3-2. C (5회)
+
+#### C 명령 모드 launch
+
+**T1** (앞의 launch가 꺼져 있어야 한다)
+```bash
+ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=false launch_move_group:=true \
+  goal_xy_m:="[0.50, -0.34]" \
+  model_path:=$HOME/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz
+```
+→ T1 로그에서 세 가지를 확인한다.
+- `Loaded .../dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz (37->8 tanh, real region, source 152e95e47b51...)`
+- `mode=COMMAND`
+- `[right_franka_gripper]: Connected to gripper`
+
+그다음 비전 PC에서 `fps`가 30 근처이고 `no TF` 경고가 없는지 본다.
+
+이 launch를 켜 둔 채 다섯 회차를 한다.
+
+<a id="c06"></a>
+
+#### C 06 — R1: 큐브 (0.50, -0.05) → 목표 [0.50, -0.34]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R1 테이프에 세운다(앞 모서리에서 10 cm, 가운데 선에서 오른쪽 5 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_C_06_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R1 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.34]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **C 06** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+<a id="c07"></a>
+
+#### C 07 — R2: 큐브 (0.47, 0.00) → 목표 [0.50, -0.30]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R2 테이프에 세운다(앞 모서리에서 7 cm, 가운데 선 위). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_C_07_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R2 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.30]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **C 07** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+<a id="c08"></a>
+
+#### C 08 — R3: 큐브 (0.50, -0.10) → 목표 [0.47, -0.42]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R3 테이프에 세운다(앞 모서리에서 10 cm, 가운데 선에서 오른쪽 10 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_C_08_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R3 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.47, -0.42]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **C 08** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+<a id="c09"></a>
+
+#### C 09 — R4: 큐브 (0.53, 0.04) → 목표 [0.53, -0.25]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R4 테이프에 세운다(앞 모서리에서 13 cm, 가운데 선에서 **왼쪽** 4 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_C_09_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R4 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.53, -0.25]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **C 09** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+<a id="c10"></a>
+
+#### C 10 — R5: 큐브 (0.46, -0.06) → 목표 [0.46, -0.45]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** R5 테이프에 세운다(앞 모서리에서 6 cm, 가운데 선에서 오른쪽 6 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_C_10_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 R5 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.46, -0.45]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **C 10** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+**C 다섯 회차가 끝나면 T1을 Ctrl+C로 끈다.**
 
 ---
 
@@ -375,12 +1860,12 @@ EOF
 |---|---|
 | `cube (...) outside the trained x ...` | 큐브가 테이프 자리인지 본다. **R5는 비전에 x 0.441로 보여 경계(0.44)에 가깝다.** 거부되면 모든 정책에서 R5를 똑같이 1 cm 안쪽에 놓고 메모에 적는다 |
 | `cube tilt ... deg (> 20)` | 큐브를 세운다. 서 있는데도 나오면 마커와 조명을 본다(R2에서 49°로 읽힌 적이 있다) |
-| `right arm is not at the training ready pose` | `cubeready` |
-| `open the right gripper first` | `cubeready` |
+| `right arm is not at the training ready pose` | T2 `ros2 run fr3_husky_task_manager move_to_joint` |
+| `open the right gripper first` | T2 `ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"` |
 | `cube pose is stale` | 비전 노드의 fps, 마커 가림 |
-| `목표를 못 넣어서 시작하지 않음` | 앞 회차가 아직 도는지, T1이 떠 있는지 본다 |
+| 목표를 넣을 때 `Set parameter successful`이 안 나옴 | 앞 회차가 아직 도는지, T1이 떠 있는지 본다 |
 | `full region`이 나옴 | 옛 launch다. `fr3_husky_nn_policy`를 다시 빌드한다 |
-| 그리퍼가 오류로 멈춤 | T2 `ros2 service call /right_franka_gripper/stop std_srvs/srv/Trigger {}` → `cubeready` |
+| 그리퍼가 오류로 멈춤 | T2 `ros2 service call /right_franka_gripper/stop std_srvs/srv/Trigger {}` → 회차 ①의 그리퍼 열기를 다시 |
 | `communication_constraints_violation` | 회차는 실패로 적고 T1을 다시 띄운다. 시각을 적는다 |
 
 ## 7. 파일
