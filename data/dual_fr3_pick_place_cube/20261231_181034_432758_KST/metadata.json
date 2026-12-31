@@ -1,0 +1,178 @@
+{
+  "started_at": "2026-12-31T18:10:34.432758+09:00",
+  "model_path": "/home/husky-rcu/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_settledr_nogripdelay_s42_model5999.npz",
+  "model_source_sha256": "d476a5db9e8bc31decf47107d85bd1eb15695a0ea9344a9a3815338dfb9fb2b3",
+  "mode": "command",
+  "target_position_base": [
+    0.53,
+    -0.25,
+    0.39499999999999996
+  ],
+  "trained_region": "real",
+  "ood": false,
+  "cube_start_position_base": [
+    0.5436190482024296,
+    0.0303197467235877,
+    0.40867804374358185
+  ],
+  "cube_start_quat_base": [
+    0.00793291946718791,
+    0.008372231338845793,
+    -0.03853986528559873,
+    -0.9991904990115268
+  ],
+  "joint_start_position": [
+    -0.5220141410827637,
+    -0.7870141267776489,
+    0.0017951341578736901,
+    -2.353404998779297,
+    0.0060217357240617275,
+    1.5760239362716675,
+    0.7995242476463318,
+    0.5249761343002319,
+    -0.7859095931053162,
+    -0.0016389021184295416,
+    -2.3543179035186768,
+    -0.0031737498939037323,
+    1.565651297569275,
+    0.7955662608146667,
+    0.038353271782398224,
+    0.038353271782398224
+  ],
+  "joint_names": [
+    "left_fr3_joint1",
+    "left_fr3_joint2",
+    "left_fr3_joint3",
+    "left_fr3_joint4",
+    "left_fr3_joint5",
+    "left_fr3_joint6",
+    "left_fr3_joint7",
+    "right_fr3_joint1",
+    "right_fr3_joint2",
+    "right_fr3_joint3",
+    "right_fr3_joint4",
+    "right_fr3_joint5",
+    "right_fr3_joint6",
+    "right_fr3_joint7",
+    "right_fr3_finger_joint1",
+    "right_fr3_finger_joint2"
+  ],
+  "right_link0_mount_base": {
+    "position": [
+      0.0,
+      -0.215,
+      0.0
+    ],
+    "quat": [
+      0.0,
+      0.0,
+      -0.25881904529652755,
+      0.9659258262370843
+    ]
+  },
+  "tcp_start_position_base": [
+    0.3057642042692639,
+    -0.21593036033813034,
+    0.4134729267998754
+  ],
+  "parameters": {
+    "joint_states_topic": "/dual_fr3/joint_states",
+    "gripper_joint_states_topic": "/right_franka_gripper/joint_states",
+    "object_pose_topic": "/cube_tf",
+    "object_position_offset_m": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "base_frame": "base",
+    "right_link0_frame": "right_fr3_link0",
+    "tcp_offset_position_m": [
+      0.0,
+      0.0,
+      0.2844
+    ],
+    "gripper_action_ns": "/right_franka_gripper",
+    "policy_rate_hz": 20.0,
+    "episode_length_s": 14.0,
+    "stop_on_success_s": 0.5,
+    "joint_state_timeout_s": 0.15,
+    "gripper_joint_state_timeout_s": 0.5,
+    "object_pose_timeout_s": 0.2,
+    "command_timeout_s": 0.15,
+    "max_policy_target_delta_rad": 0.2,
+    "ready_tolerance_rad": 0.2,
+    "max_start_tilt_deg": 20.0,
+    "control_gripper": true,
+    "grasp_width_m": 0.0,
+    "grasp_speed_mps": 0.1,
+    "grasp_force_n": 30.0,
+    "grasp_epsilon_m": 0.08,
+    "open_width_m": 0.08,
+    "open_speed_mps": 0.1,
+    "goal_xy_m": [
+      0.53,
+      -0.25
+    ],
+    "goal_offset_xy_m": [
+      0.0,
+      0.0
+    ],
+    "object_workspace_min": [
+      0.25,
+      -0.7,
+      0.3
+    ],
+    "object_workspace_max": [
+      0.9,
+      0.3,
+      0.8
+    ],
+    "shadow_mode": false,
+    "vision_extra_delay_s": 0.0,
+    "vision_carry_blackout_s": 0.0,
+    "allow_ood": false
+  },
+  "vision_test": {
+    "extra_delay_s": 0.0,
+    "carry_blackout_s": 0.0,
+    "blackout_started_s": null,
+    "poses_blacked_out": 0
+  },
+  "final_cube_vs_goal": {
+    "cube_position_base": [
+      0.6264,
+      -0.0958,
+      0.4103
+    ],
+    "goal_position_base": [
+      0.53,
+      -0.25,
+      0.395
+    ],
+    "error_xyz_m": [
+      0.0964,
+      0.1542,
+      0.0153
+    ],
+    "error_xy_m": 0.1819,
+    "tilt_deg": 0.81,
+    "cube_yaw_deg": 6.65,
+    "hand_clear_m": -0.0136,
+    "released": false,
+    "cube_pose_fresh": true,
+    "success": false,
+    "success_with_tilt": false,
+    "cube_pose_age_ms": 11.6,
+    "vision_test": {
+      "extra_delay_s": 0.0,
+      "carry_blackout_s": 0.0,
+      "blackout_started_s": null,
+      "poses_blacked_out": 0
+    },
+    "first_success_s": null
+  },
+  "ended_at": "2026-12-31T18:10:40.544928+09:00",
+  "end_reason": "operator stop",
+  "trace_rows": 122,
+  "gripper_events": 8
+}

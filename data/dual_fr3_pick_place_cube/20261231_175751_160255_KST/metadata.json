@@ -1,0 +1,178 @@
+{
+  "started_at": "2026-12-31T17:57:51.160255+09:00",
+  "model_path": "/home/husky-rcu/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz",
+  "model_source_sha256": "152e95e47b51fd547f7f20f47150e201dd75049b54da61313c5d51445d64e504",
+  "mode": "command",
+  "target_position_base": [
+    0.46,
+    -0.45,
+    0.39499999999999996
+  ],
+  "trained_region": "real",
+  "ood": false,
+  "cube_start_position_base": [
+    0.447954841018559,
+    -0.05861227367096635,
+    0.39933313943731286
+  ],
+  "cube_start_quat_base": [
+    0.006450765649974597,
+    0.00943905647097981,
+    -0.9999321590824801,
+    0.002229140667693696
+  ],
+  "joint_start_position": [
+    -0.5223270654678345,
+    -0.7868810892105103,
+    0.002050299197435379,
+    -2.3512020111083984,
+    0.00674321036785841,
+    1.5783665180206299,
+    0.7993709444999695,
+    0.5226627588272095,
+    -0.7847259640693665,
+    -0.001251008128747344,
+    -2.3575351238250732,
+    -0.0033928665798157454,
+    1.5743991136550903,
+    0.7976698279380798,
+    0.03835064545273781,
+    0.03835064545273781
+  ],
+  "joint_names": [
+    "left_fr3_joint1",
+    "left_fr3_joint2",
+    "left_fr3_joint3",
+    "left_fr3_joint4",
+    "left_fr3_joint5",
+    "left_fr3_joint6",
+    "left_fr3_joint7",
+    "right_fr3_joint1",
+    "right_fr3_joint2",
+    "right_fr3_joint3",
+    "right_fr3_joint4",
+    "right_fr3_joint5",
+    "right_fr3_joint6",
+    "right_fr3_joint7",
+    "right_fr3_finger_joint1",
+    "right_fr3_finger_joint2"
+  ],
+  "right_link0_mount_base": {
+    "position": [
+      0.0,
+      -0.215,
+      0.0
+    ],
+    "quat": [
+      0.0,
+      0.0,
+      -0.25881904529652755,
+      0.9659258262370843
+    ]
+  },
+  "tcp_start_position_base": [
+    0.3076950106993113,
+    -0.2165943818938122,
+    0.41236078764437745
+  ],
+  "parameters": {
+    "joint_states_topic": "/dual_fr3/joint_states",
+    "gripper_joint_states_topic": "/right_franka_gripper/joint_states",
+    "object_pose_topic": "/cube_tf",
+    "object_position_offset_m": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "base_frame": "base",
+    "right_link0_frame": "right_fr3_link0",
+    "tcp_offset_position_m": [
+      0.0,
+      0.0,
+      0.2844
+    ],
+    "gripper_action_ns": "/right_franka_gripper",
+    "policy_rate_hz": 20.0,
+    "episode_length_s": 14.0,
+    "stop_on_success_s": 0.5,
+    "joint_state_timeout_s": 0.15,
+    "gripper_joint_state_timeout_s": 0.5,
+    "object_pose_timeout_s": 0.2,
+    "command_timeout_s": 0.15,
+    "max_policy_target_delta_rad": 0.2,
+    "ready_tolerance_rad": 0.2,
+    "max_start_tilt_deg": 20.0,
+    "control_gripper": true,
+    "grasp_width_m": 0.0,
+    "grasp_speed_mps": 0.1,
+    "grasp_force_n": 30.0,
+    "grasp_epsilon_m": 0.08,
+    "open_width_m": 0.08,
+    "open_speed_mps": 0.1,
+    "goal_xy_m": [
+      0.46,
+      -0.45
+    ],
+    "goal_offset_xy_m": [
+      0.0,
+      0.0
+    ],
+    "object_workspace_min": [
+      0.25,
+      -0.7,
+      0.3
+    ],
+    "object_workspace_max": [
+      0.9,
+      0.3,
+      0.8
+    ],
+    "shadow_mode": false,
+    "vision_extra_delay_s": 0.0,
+    "vision_carry_blackout_s": 0.0,
+    "allow_ood": false
+  },
+  "vision_test": {
+    "extra_delay_s": 0.0,
+    "carry_blackout_s": 0.0,
+    "blackout_started_s": null,
+    "poses_blacked_out": 0
+  },
+  "final_cube_vs_goal": {
+    "cube_position_base": [
+      0.5959,
+      -0.5225,
+      0.3993
+    ],
+    "goal_position_base": [
+      0.46,
+      -0.45,
+      0.395
+    ],
+    "error_xyz_m": [
+      0.1359,
+      -0.0725,
+      0.0043
+    ],
+    "error_xy_m": 0.154,
+    "tilt_deg": 7.84,
+    "cube_yaw_deg": 31.41,
+    "hand_clear_m": -0.0761,
+    "released": false,
+    "cube_pose_fresh": false,
+    "success": false,
+    "success_with_tilt": false,
+    "cube_pose_age_ms": 617.6,
+    "vision_test": {
+      "extra_delay_s": 0.0,
+      "carry_blackout_s": 0.0,
+      "blackout_started_s": null,
+      "poses_blacked_out": 0
+    },
+    "first_success_s": null
+  },
+  "ended_at": "2026-12-31T17:58:01.430515+09:00",
+  "end_reason": "fault: arm joint state is stale (194 ms)",
+  "trace_rows": 200,
+  "gripper_events": 14
+}

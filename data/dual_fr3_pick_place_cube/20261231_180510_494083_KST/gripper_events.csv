@@ -1,0 +1,4 @@
+elapsed_s,ros_time_ns,event,command,success,detail,finger_width_m
+0.156854,1798707910650723559,send,grasp,,,0.076699
+0.196188,1798707910690058304,accepted,grasp,,,0.076699
+2.178424,1798707912672295093,result,grasp,True,,0.045024
