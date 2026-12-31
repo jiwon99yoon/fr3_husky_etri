@@ -1,0 +1,45 @@
+name: dual_fr3_pick_place_cube_prevact_s43
+alias: A s43 (real comparison, 12-10)
+training_task: Isaac-PickPlace-Cube-DualFR3-UMI-Curriculum-NoNear-NoTilt-GripperRealRamp-InFlightRep-RealRange-SettleDR-PrevAct-v0
+training_run: dual_fr3_lab logs/rsl_rl/dual_fr3_pick_place_cube_curriculum_realrange_settledr/2026-12-08_23-31-24_abl_PrevAct_s43_5070
+trained_from: scratch (6000 iter, seed 43, 5070)
+source_checkpoint: model_5999.pt
+source_iteration: 5999
+source_sha256: e70e56ad25144f8e55903528c7bb9e209c6b9f3ce4bfe0f0991c82396df2335b
+runtime: numpy
+activation: elu
+output_activation: tanh
+network_dims: [37, 512, 256, 128, 8]
+policy_rate_hz: 20.0
+episode_length_s: 14.0
+controlled_robot: right
+fingertips: UMI (TCP = fingertip centre 0.2844 m past link7)
+action:
+  arm: q_target = clamp(q(t_k) + clip(0.1 * a[0:7], -0.1, 0.1) rad, FR3 limits), held until the next tick (isaac PD)
+  gripper: close when a[7] < 0, no hysteresis; one goal at a time, a changed request is sent after the result
+quaternion_order: xyzw
+observation:   # 37-D previous-action layout, same as C s43 and model_4000
+  - {name: right_joint_position_minus_ready, size: 7}
+  - {name: right_finger_joint1_position, size: 1}
+  - {name: right_joint_velocity, size: 7}
+  - {name: cube_centre_in_base, size: 3}
+  - {name: cube_quaternion_xyzw_folded, size: 4}
+  - {name: cube_minus_tcp_in_base, size: 3}
+  - {name: goal_cube_centre_in_base, size: 3}
+  - {name: previous_action, size: 8}
+  - {name: gripper_busy, size: 1}
+ready_pose_right: [0.5236, -0.7854, 0.0, -2.3562, 0.0, 1.5708, 0.7854]
+right_link0_in_base: {position: [0.0, -0.215, 0.0], yaw_deg: -30.0}
+node_region_note: 37-D -> trained_region auto = full (start checks only). Trained on the real layout; use R1-R5.
+training_ranges_base:
+  same_as: C s43 except right-arm joint dynamics (default, no SysID3-DR) and the gripper DR
+  gripper:
+    onset_delay_s: [0.42, 0.9]   # plus 10 % of commands 0.9-1.5 s
+    settle_blocked_s: [0.1, 1.25]
+    settle_free_s: [0.0, 0.2]
+sim_evaluation:   # 128 envs, deterministic, real layout, terminations on (12-08/09, success /128)
+  sysid3_arm: {tip1208: 128, nominal: 125, friction_x2.0: 124, friction_x2.0_c+0.8: 124}
+  measured_gripper: 128
+  onset_s: {0.0: 109, 0.1: 113, 0.2: 115, 0.3: 114, 0.42: 124, 0.6: 127, 0.9: 127, 1.2: 127, 1.5: 127, 1.8: 128, 2.1: 126, 2.5: 127}
+  blocked_settle_min: 125
+  vision_delay_steps: {5: 126, 8: 119}
