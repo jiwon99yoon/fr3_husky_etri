@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>FR3 양팔 · 그리퍼 · Husky 사용법</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+  <style>
+  :root {
+    --bg: #f3f5f6; --surface: #ffffff; --surface-2: #eaeef1;
+    --ink: #14191d; --ink-2: #4a535b; --ink-3: #78818a;
+    --line: #dde2e6; --line-2: #c3cbd2; --accent: #2a78d6;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+      --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111416; --surface: #1b1e21; --surface-2: #23282c; --ink: #eceff1; --ink-2: #b3bac1; --ink-3: #868e96;
+    --line: #2c3136; --line-2: #3d444a; --accent: #3987e5; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.7 var(--font-body); word-break: keep-all; overflow-wrap: break-word;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 16px 80px; }
+  h1 { font-size: 1.75rem; line-height: 1.3; margin: 0 0 0.6em; font-weight: 700; }
+  h2 {
+    font-size: 1.3rem; margin: 2.2em 0 0.6em; padding-top: 1em; border-top: 1px solid var(--line-2); font-weight: 600;
+  }
+  h3 { font-size: 1.1rem; margin: 1.6em 0 0.4em; font-weight: 600; }
+  p, ul, ol { margin: 0.6em 0; }
+  li { margin: 0.2em 0; }
+  strong { font-weight: 600; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+  a { color: var(--accent); }
+  code {
+    font-family: var(--font-mono); font-size: 0.86em; background: var(--surface-2);
+    padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere;
+  }
+  img { max-width: 100%; height: auto; }
+  pre { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  /* 표: 좁은 화면에서는 표만 가로로 스크롤 */
+  table {
+    display: block; width: fit-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1em 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font-size: 0.93em;
+  }
+  th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--surface-2); font-weight: 600; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td { font-variant-numeric: tabular-nums; }
+  td:first-child { min-width: 5.5em; }
+  /* 수식 */
+  .katex { font-size: 1.08em; }
+  span.math.display {
+    display: block; margin: 0.9em 0; padding: 12px 16px; background: var(--surface);
+    border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px;
+    overflow-x: auto; overflow-y: hidden;
+  }
+  span.math.display .katex-display { margin: 0; }
+  .src-note { color: var(--ink-3); font-size: 0.85em; margin-bottom: 2em; }
+  </style>
+  <!--[if lt IE 9]>
+    <script src="//cdnjs.cloudflare.com/ajax/libs/html5shiv/3.7.3/html5shiv-printshiv.min.js"></script>
+  <![endif]-->
+</head>
+<body>
+<main>
+<p class="src-note">원본: USAGE.md (이 html은 scripts/tools/md_to_html.sh로 만든 것)</p>
+<h1 id="fr3-양팔--그리퍼--husky-사용법">FR3 양팔 · 그리퍼 · Husky
+사용법</h1>
+<p>로봇 PC(<code>~/jw_ws/src/fr3_husky</code>)에서 양팔 FR3를 켜고
+정책을 추론하거나 Husky를 움직일 때 보는 기준 문서다. 조합별로 무엇을
+켜고 어떤 순서로 실행하는지만 적었다. 실험 배경, 회차 순서, 결과는 각
+절에 링크한 문서를 본다.</p>
+<ul>
+<li>2026-12-31 작성. launch 파일, 노드 코드, 기존 실험 문서를 대조해
+정리했다. <strong>이 문서의 순서 전체를 실물에서 새로 돌려 보지는
+않았다.</strong></li>
+<li>터미널 이름: <strong>T1</strong> 컨트롤러와 정책 노드,
+<strong>T2</strong> 자세 이동과 설정, <strong>T3</strong> 시작과 정지,
+<strong>T4</strong> 기록(bag).</li>
+</ul>
+<p><strong>목차</strong></p>
+<ol type="1">
+<li><a href="#1-무엇을-켤지-고르기">무엇을 켤지 고르기</a></li>
+<li><a href="#2-공통-준비">공통 준비</a></li>
+<li><a href="#3-컨트롤러-켜고-기본-자세로-이동">컨트롤러 켜고 기본
+자세로 이동</a></li>
+<li><a href="#4-정책-추론-공통-순서">정책 추론 공통 순서</a></li>
+<li><a href="#5-box-lift-torque">Box lift (torque)</a></li>
+<li><a href="#6-box-lift-position">Box lift (position)</a></li>
+<li><a href="#7-cube-pick-and-place">Cube pick and place</a></li>
+<li><a href="#8-cabinet-open-and-book-insert">Cabinet open and book
+insert</a></li>
+<li><a href="#9-liftcube-reach">LiftCube, Reach</a></li>
+<li><a href="#10-husky-움직이기">Husky 움직이기</a></li>
+<li><a href="#11-mujoco로-먼저-보기">MuJoCo로 먼저 보기</a></li>
+<li><a href="#12-문제-생길-때">문제 생길 때</a></li>
+<li><a href="#13-현재-제한">현재 제한</a></li>
+</ol>
+<h2 id="1-무엇을-켤지-고르기">1. 무엇을 켤지 고르기</h2>
+<h3 id="하려는-일로-고르기">하려는 일로 고르기</h3>
+<table>
+<thead>
+<tr class="header">
+<th>하려는 일</th>
+<th>EE</th>
+<th>모드</th>
+<th>T1 launch</th>
+<th>절</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Box lift</td>
+<td>양팔 판</td>
+<td>torque</td>
+<td><code>dual_fr3_boxlift_policy</code></td>
+<td><a href="#5-box-lift-torque">5</a></td>
+</tr>
+<tr class="even">
+<td>Box lift</td>
+<td>양팔 판</td>
+<td>position</td>
+<td><code>dual_fr3_boxlift_policy</code> +
+<code>command_interface:=position</code></td>
+<td><a href="#6-box-lift-position">6</a></td>
+</tr>
+<tr class="odd">
+<td>Cube pick and place</td>
+<td>오른손 Franka Hand + UMI 팁</td>
+<td>torque</td>
+<td><code>dual_fr3_pick_place_cube_policy</code></td>
+<td><a href="#7-cube-pick-and-place">7</a></td>
+</tr>
+<tr class="even">
+<td>Cabinet open + book insert</td>
+<td>양손 Franka Hand + UMI 팁</td>
+<td>torque</td>
+<td><code>dual_fr3_cabinet_book_insert_policy</code></td>
+<td><a href="#8-cabinet-open-and-book-insert">8</a></td>
+</tr>
+<tr class="odd">
+<td>큐브 들기(LiftCube)</td>
+<td>오른손 Franka Hand</td>
+<td>torque</td>
+<td><code>dual_fr3_lift_sim2real_policy</code></td>
+<td><a href="#9-liftcube-reach">9</a></td>
+</tr>
+<tr class="even">
+<td>Reach</td>
+<td>양팔 판</td>
+<td>torque</td>
+<td><code>dual_fr3_reach_policy</code></td>
+<td><a href="#9-liftcube-reach">9</a></td>
+</tr>
+<tr class="odd">
+<td>정책 없이 양팔만</td>
+<td>아무거나</td>
+<td>torque / position</td>
+<td><code>fr3_action_controller</code></td>
+<td><a href="#3-컨트롤러-켜고-기본-자세로-이동">3</a></td>
+</tr>
+<tr class="even">
+<td>Husky 주행(팔은 자세 유지)</td>
+<td>아무거나</td>
+<td>torque</td>
+<td><code>fr3_husky_action_controller</code></td>
+<td><a href="#10-husky-움직이기">10</a></td>
+</tr>
+</tbody>
+</table>
+<p>정책 launch는 컨트롤러까지 함께 켠다. <strong>정책 launch를 쓸 때
+컨트롤러 launch를 또 켜지 않는다.</strong></p>
+<h3 id="컨트롤러-launch-두-개의-차이">컨트롤러 launch 두 개의 차이</h3>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th><code>fr3_action_controller.launch.py</code></th>
+<th><code>fr3_husky_action_controller.launch.py</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>팔</td>
+<td>O</td>
+<td>O</td>
+</tr>
+<tr class="even">
+<td>Husky 바퀴</td>
+<td>구동 안 함</td>
+<td>구동함</td>
+</tr>
+<tr class="odd">
+<td><code>command_interface</code></td>
+<td><code>effort</code>(기본) / <code>position</code></td>
+<td>인자 없음, effort만</td>
+</tr>
+<tr class="even">
+<td>정책 action <code>/fr3_policy_control</code></td>
+<td>있음</td>
+<td><strong>없음</strong></td>
+</tr>
+<tr class="odd">
+<td>관절 상태 토픽(양팔)</td>
+<td><code>/dual_fr3/joint_states</code></td>
+<td><code>/dual_fr3_husky/joint_states</code></td>
+</tr>
+</tbody>
+</table>
+<p>두 launch는 같은 팔에 연결하므로 동시에 켜지 않는다.</p>
+<h3 id="헷갈리기-쉬운-인자">헷갈리기 쉬운 인자</h3>
+<table>
+<thead>
+<tr class="header">
+<th>인자</th>
+<th>뜻</th>
+<th>주의</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>robot_side</code></td>
+<td><code>left</code> / <code>right</code> / <code>dual</code></td>
+<td>컨트롤러 launch 기본값은 <code>left</code>. 정책 launch는
+<code>dual</code> 고정</td>
+</tr>
+<tr class="even">
+<td><code>load_gripper</code></td>
+<td><code>true</code>: Franka Hand 모델과 그리퍼 노드.
+<code>false</code>: 그리퍼 노드 없음</td>
+<td><code>dual_fr3</code> 모델에서 <code>false</code>는 판 EE를
+붙인다</td>
+</tr>
+<tr class="odd">
+<td><code>load_mobile</code></td>
+<td>Husky가 있는 모델을 쓸지</td>
+<td><strong>바퀴를 움직이는 인자가 아니다.</strong> 팔 장착 위치와
+각도가 바뀌므로 Husky 위 양팔은 <code>true</code>(기본값)</td>
+</tr>
+<tr class="even">
+<td><code>command_interface</code></td>
+<td><code>effort</code> = torque, <code>position</code> = Franka 내부
+관절 임피던스</td>
+<td>정책 launch 중에는 Box만 받는다. position은 1000 Hz에서만 된다</td>
+</tr>
+<tr class="odd">
+<td><code>launch_move_group</code></td>
+<td>MoveIt을 켤지</td>
+<td><code>move_to_joint</code>에 필요하다. 정책 launch 기본값은
+<code>false</code></td>
+</tr>
+<tr class="even">
+<td><code>shadow_mode</code></td>
+<td><code>true</code>: 추론과 기록만 하고 명령은 안 보냄</td>
+<td>정책 launch 기본값 <code>true</code>. 실제로 움직이려면
+<code>false</code></td>
+</tr>
+<tr class="odd">
+<td><code>launch_controller</code></td>
+<td>정책 launch가 컨트롤러도 켤지</td>
+<td><a href="#컨트롤러를-따로-켜는-방법">4절</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-공통-준비">2. 공통 준비</h2>
+<h3 id="터미널을-열-때마다">터미널을 열 때마다</h3>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ~/jh_ws/ros2_ws/install/setup.bash</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ~/jw_ws/install/setup.bash</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span></code></pre></div>
+<ul>
+<li><strong>순서를 바꾸지 않는다.</strong> <code>jh_ws</code>에도 예전
+<code>fr3_husky_*</code> 패키지가 있어서 나중에 source하면 그쪽이
+실행된다.</li>
+<li>확인: <code>ros2 pkg prefix fr3_husky_controller</code> →
+<code>/home/husky-rcu/jw_ws/install/fr3_husky_controller</code></li>
+<li><code>~/jw_ws/env.sh</code>는 이 PC에 없는 <code>~/js_ws</code>를
+가리키므로 쓰지 않는다.</li>
+</ul>
+<h3 id="빌드">빌드</h3>
+<p>정책 노드, launch, 설정, 모델만 바뀌었을 때:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws <span class="kw">&amp;&amp;</span> <span class="ex">colcon</span> build <span class="at">--symlink-install</span> <span class="at">--packages-select</span> fr3_husky_nn_policy <span class="kw">&amp;&amp;</span> <span class="bu">source</span> install/setup.bash</span></code></pre></div>
+<ul>
+<li>C++ 패키지는 pinocchio와 linker 옵션이 필요하다. 전체 명령은
+<code>~/jw_ws/build 명령어</code> 파일에 있다. 이미 설정된 패키지를 다시
+빌드할 때는 CMake cache에 옵션이 남아 있다.</li>
+<li><strong>그 옵션 없이 <code>--cmake-clean-cache</code>를 쓰지
+않는다.</strong> 다른 pinocchio에 링크되어 컨트롤러가 시작할 때
+죽는다.</li>
+</ul>
+<h3 id="로봇-켜기-전">로봇 켜기 전</h3>
+<ul class="task-list">
+<li><label><input type="checkbox" />Desk에서 두 팔의 brake를 풀고 FCI를
+켠다. IP는 왼팔 <code>172.16.5.5</code>, 오른팔
+<code>172.16.6.6</code>.</label></li>
+<li><label><input type="checkbox" /><strong>Desk의 EE를 실제로 단 것과
+맞춘다.</strong> <code>load_gripper</code>는 Desk의 EE 질량을 바꾸지
+않는다.</label></li>
+<li><label><input type="checkbox" />비상정지를 손에 둔다. 정책은 관절을
+최대 약 2 rad/s로 움직인다.</label></li>
+</ul>
+<p>T1을 띄운 뒤 EE 질량을 확인한다. 판은 <code>0.1324</code>, Franka
+Hand 기본값은 <code>0.73</code>이다. 다르면 Desk에서 고치고 T1을 다시
+띄운다.</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic echo <span class="at">--once</span> /left_franka_robot_state_broadcaster/robot_state <span class="at">--field</span> inertia_ee.inertia.m</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic echo <span class="at">--once</span> /right_franka_robot_state_broadcaster/robot_state <span class="at">--field</span> inertia_ee.inertia.m</span></code></pre></div>
+<h3 id="충돌-임계값-box-cabinet">충돌 임계값 (Box, Cabinet)</h3>
+<p>Box와 Cabinet은 접촉 힘 때문에 기본값에서 reflex로 멈출 수 있다.
+<strong>T1을 띄울 때마다</strong> T2에서 두 팔에 보낸다. Cube는 기본값을
+쓰므로 보내지 않는다.</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> S <span class="kw">in</span> left right<span class="kw">;</span> <span class="cf">do</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /<span class="va">${S}</span>_service_server/set_force_torque_collision_behavior franka_msgs/srv/SetForceTorqueCollisionBehavior <span class="dt">\</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;{lower_torque_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 80.0, 80.0], upper_torque_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 80.0, 80.0], </span><span class="dt">\</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="st">    lower_force_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0], upper_force_thresholds_nominal: [100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}&quot;</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="cf">done</span></span></code></pre></div>
+<ul>
+<li>두 응답 모두 <code>success=True</code>여야 한다.</li>
+<li><strong>이 값에서는 관절 토크 충돌 감지가 사실상 꺼지고</strong> 100
+N 힘 기준만 남는다. 비상정지를 손에 둔다.</li>
+<li>예전 문서의 <code>/service_server/...</code>는 양팔에서 어느 팔에
+적용되는지 정해지지 않는다. 위처럼 팔별 서비스를 쓴다.</li>
+</ul>
+<h3 id="그리퍼-명령">그리퍼 명령</h3>
+<p><code>load_gripper:=true</code>일 때 쓴다. 왼손은
+<code>right</code>를 <code>left</code>로 바꾼다.</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 열기</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/move franka_msgs/action/Move <span class="st">&quot;{width: 0.08, speed: 0.1}&quot;</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co"># 잡기</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/grasp franka_msgs/action/Grasp <span class="dt">\</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;{width: 0.0, speed: 0.05, force: 30.0, epsilon: {inner: 0.08, outer: 0.08}}&quot;</span></span></code></pre></div>
+<p><code>ros2 run fr3_husky_task_manager gripper_move</code>는 이
+저장소에 없는 <code>GripperCommand</code> action을 불러서 <strong>지금은
+동작하지 않는다.</strong></p>
+<h2 id="3-컨트롤러-켜고-기본-자세로-이동">3. 컨트롤러 켜고 기본 자세로
+이동</h2>
+<p>정책 없이 컨트롤러만 켜고 두 팔을 기본 자세(ready)로 보내는 순서다.
+<strong>T1에서 컨트롤러를 켜 둔 채 T2에서 이동 명령을 보낸다.</strong>
+두 터미널 모두 <a href="#2-공통-준비">2절</a>의 source를 먼저 한다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>기본 자세 [rad]</th>
+<th>j1</th>
+<th>j2</th>
+<th>j3</th>
+<th>j4</th>
+<th>j5</th>
+<th>j6</th>
+<th>j7</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>왼팔</td>
+<td>−0.5236</td>
+<td>−0.7854</td>
+<td>0</td>
+<td>−2.3562</td>
+<td>0</td>
+<td>1.5708</td>
+<td>0.7854</td>
+</tr>
+<tr class="even">
+<td>오른팔</td>
+<td>0.5236</td>
+<td>−0.7854</td>
+<td>0</td>
+<td>−2.3562</td>
+<td>0</td>
+<td>1.5708</td>
+<td>0.7854</td>
+</tr>
+</tbody>
+</table>
+<p><strong>이동 전에</strong> 팔 주변의 박스, 큐브, 수납장, 책을 치우고
+비상정지를 손에 둔다. MoveIt은 이 물체들을 모른다.</p>
+<h3 id="torque-모드-기본">torque 모드 (기본)</h3>
+<p><strong>T1: 컨트롤러.</strong> EE에 맞는 것 하나만 띄운다.</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 그리퍼가 있을 때</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_controller fr3_action_controller.launch.py robot_side:=dual load_gripper:=true command_interface:=effort launch_move_group:=true</span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 판(그리퍼 없음)일 때</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_controller fr3_action_controller.launch.py robot_side:=dual load_gripper:=false command_interface:=effort launch_move_group:=true</span></code></pre></div>
+<p><code>Configured and activated dual_fr3_action_controller</code>가
+나올 때까지 기다린다.</p>
+<p><strong>T2: 기본 자세로 이동</strong></p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint</span></code></pre></div>
+<ul>
+<li>인자가 없으면 두 팔이 위 표의 자세로 간다.</li>
+<li><strong>한 팔만 옮길 때는 <code>--arm left</code>나
+<code>--arm right</code>를 꼭 준다.</strong> 빼면 다른 팔도 기본 자세로
+간다.</li>
+<li>다른 자세로 보낼 때는 값을 직접 준다.</li>
+</ul>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.5236 <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854</span></code></pre></div>
+<h3 id="position-모드">position 모드</h3>
+<p><strong>T1: 컨트롤러.</strong> 그리퍼가 있으면
+<code>load_gripper:=true</code>로 바꾼다.</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_controller fr3_action_controller.launch.py robot_side:=dual load_gripper:=false command_interface:=position launch_move_group:=false</span></code></pre></div>
+<p><code>Configured and activated dual_fr3_position_action_controller</code>가
+나올 때까지 기다린다.</p>
+<p><strong>T2: 기본 자세로 이동.</strong> <code>move_to_joint</code>는
+position 모드에서 거부되므로 <code>policy_move_to_joint</code>를
+쓴다.</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy policy_move_to_joint <span class="dt">\</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.5236</span> <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854 <span class="dt">\</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.5236 <span class="at">-0.7854</span> 0.0 <span class="at">-2.3562</span> 0.0 1.5708 0.7854</span></code></pre></div>
+<ul>
+<li>끝에 <code>DONE</code>이 나오면 도착한 것이다. 양팔 목표를 항상 둘
+다 준다.</li>
+<li><strong>충돌 검사가 없다.</strong> 지금 자세에서 목표까지 관절이
+바로 움직이므로 경로에 책상이나 다른 팔이 없는지 먼저 본다.</li>
+<li>어느 관절이든 목표까지 2 rad보다 멀면 거부한다.</li>
+</ul>
+<h3 id="husky-컨트롤러를-켰을-때">Husky 컨트롤러를 켰을 때</h3>
+<p><strong>T1</strong></p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_controller fr3_husky_action_controller.launch.py robot_side:=dual load_gripper:=true launch_move_group:=true</span></code></pre></div>
+<p><strong>T2</strong> action 이름을 꼭 바꿔 준다. <a
+href="#10-husky-움직이기">10절</a>의 HuskyMove를 시작하기 전에
+옮긴다.</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="at">--action-name</span> /fr3_husky_move_to_joint</span></code></pre></div>
+<h3 id="참고">참고</h3>
+<ul>
+<li>한 팔만 연결할 때는 T1에 <code>robot_side:=left</code>(또는
+<code>right</code>), T2에 <code>--arm left</code>(또는
+<code>right</code>)를 준다. <code>policy_move_to_joint</code>는
+양팔에서만 쓴다.</li>
+<li>torque와 position을 바꾸려면 T1을 Ctrl+C로 끄고 다시 띄운다.</li>
+<li>정책 launch를 켰을 때는 T1이 이미 컨트롤러를 포함한다. T2 명령만
+쓰면 된다. torque 모드면 정책 launch에
+<code>launch_move_group:=true</code>를 준다.</li>
+</ul>
+<h2 id="4-정책-추론-공통-순서">4. 정책 추론 공통 순서</h2>
+<ol type="1">
+<li><strong>T1</strong> 정책 launch를 <code>shadow_mode:=true</code>로
+띄운다.</li>
+<li><strong>T2</strong> 충돌 임계값(Box, Cabinet)과 position
+설정(position 모드)을 넣는다.</li>
+<li><strong>T2</strong> 물체를 치우고 팔을 시작 자세로 옮긴다.</li>
+<li>물체를 놓고 비전이나 FK 입력을 확인한다.</li>
+<li><strong>T3</strong> <code>start_policy</code>. 팔은 움직이지 않는다.
+시작이 받아지는지, 관측과 목표가 맞는지 본다.</li>
+<li><strong>T3</strong> <code>stop_policy</code> 뒤 T1을 Ctrl+C로
+끈다.</li>
+<li><strong>T1</strong>을 <code>shadow_mode:=false</code>로 다시 띄우고
+2–4를 반복한다.</li>
+<li>비상정지를 손에 두고 <code>start_policy</code>, 끝나면
+<code>stop_policy</code>.</li>
+</ol>
+<table>
+<thead>
+<tr class="header">
+<th>task</th>
+<th>노드 이름 <code>&lt;node&gt;</code></th>
+<th>저절로 끝나는 때</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Box lift</td>
+<td><code>ppo_boxlift_policy_node</code></td>
+<td>없음. 직접 정지한다</td>
+</tr>
+<tr class="even">
+<td>Cube</td>
+<td><code>ppo_pickplace_cube_policy_node</code></td>
+<td>성공 0.5 s 유지 또는 14 s</td>
+</tr>
+<tr class="odd">
+<td>Cabinet</td>
+<td><code>ppo_cabinet_book_insert_policy_node</code></td>
+<td>12 s</td>
+</tr>
+<tr class="even">
+<td>LiftCube</td>
+<td><code>ppo_liftcube_sim2real_policy_node</code></td>
+<td>8 s</td>
+</tr>
+<tr class="odd">
+<td>Reach</td>
+<td><code>ppo_reach_policy_node</code></td>
+<td>없음. 직접 정지한다</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /<span class="op">&lt;</span>node<span class="op">&gt;</span>/start_policy std_srvs/srv/Trigger {}</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /<span class="op">&lt;</span>node<span class="op">&gt;</span>/stop_policy std_srvs/srv/Trigger {}</span></code></pre></div>
+<h3 id="컨트롤러를-따로-켜는-방법">컨트롤러를 따로 켜는 방법</h3>
+<p>Box, Cube, Cabinet, LiftCube Sim2Real은
+<code>launch_controller:=false</code>를 받는다. 컨트롤러를 켜 둔 채 정책
+노드만 바꿀 때 쓴다. Reach는 이 인자가 없다.</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># T1: 컨트롤러만</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_controller fr3_action_controller.launch.py robot_side:=dual load_gripper:=false command_interface:=effort</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 다른 터미널: 정책 노드만</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py launch_controller:=false command_interface:=effort <span class="dt">\</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="op">&lt;</span>모델.npz<span class="op">&gt;</span> shadow_mode:=true</span></code></pre></div>
+<ul>
+<li>이때 <code>load_gripper</code>, <code>load_mobile</code>,
+<code>launch_move_group</code>은 <strong>컨트롤러 launch에 준
+값만</strong> 쓰인다. Box는 <code>load_gripper:=false</code>, Cube,
+Cabinet, LiftCube는 <code>true</code>로 켠다.</li>
+<li>Box는 <code>command_interface</code>를 <strong>두 launch에
+같게</strong> 준다.</li>
+<li>임계값, K, 필터는 컨트롤러 쪽 설정이라 정책 노드만 다시 띄우면
+그대로 남는다. 컨트롤러를 다시 띄우면 다시 넣는다.</li>
+<li>코드로 지원되는 방식이지만 task 실험은 모두 함께 켜는 방식으로 했다.
+처음에는 shadow로 확인한다.</li>
+</ul>
+<h2 id="5-box-lift-torque">5. Box lift (torque)</h2>
+<p>판 EE, 그리퍼 없음. 박스는 0.310 × 0.410 × 0.280 m(긴 변이 좌우),
+시작은 hover 자세다.</p>
+<p><strong>T1</strong></p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py command_interface:=effort <span class="dt">\</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid3_s43_model5999.npz <span class="dt">\</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.20 launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> <span class="dt">\</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=true</span></code></pre></div>
+<p><code>Loaded ...</code> 줄에서 run 이름,
+<code>interface effort</code>, <code>mode SHADOW</code>를 확인한다.</p>
+<p><strong>T2</strong> <a href="#충돌-임계값-box-cabinet">충돌
+임계값</a>을 보낸다.</p>
+<p><strong>비전 PC</strong> <code>box_tf_publisher</code>를 띄운다. T1이
+떠 있어야 카메라 TF를 받는다.</p>
+<p><strong>T2</strong> 박스를 치우고 hover로 옮긴다.</p>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> 0.1170 0.9006 <span class="at">-0.1363</span> <span class="at">-1.9593</span> <span class="at">-1.0052</span> 1.5076 0.4869 <span class="dt">\</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> <span class="at">-0.1170</span> 0.9006 0.1363 <span class="at">-1.9593</span> 1.0052 1.5076 1.0839</span></code></pre></div>
+<p><strong>T2</strong> 박스를 x 0.40–0.50, y −0.10–0.10에 놓고 시작
+조건을 검사한다. <code>start PASS now (hover)</code>가 나와야 한다.</p>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic hz /box_tf        <span class="co"># 약 30 Hz, Ctrl+C</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy boxlift_start_helper <span class="at">--seconds</span> 8</span></code></pre></div>
+<p><strong>T3</strong> 시작한다.</p>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /ppo_boxlift_policy_node/start_policy std_srvs/srv/Trigger {}</span></code></pre></div>
+<p><strong>T3</strong> 정지한다. <strong>torque 모드는 정지하면 박스가
+떨어진다. 박스 아래를 먼저 받친다.</strong></p>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /ppo_boxlift_policy_node/stop_policy std_srvs/srv/Trigger {}</span></code></pre></div>
+<ul>
+<li>약 6 s에 결과가 기록되지만 정책은 정지할 때까지 계속 돈다.</li>
+<li>목표 높이는 정지 중에 바꾼다:
+<code>ros2 param set /ppo_boxlift_policy_node goal_z_m 0.30</code></li>
+<li>자세한 절차: <a
+href="dual_fr3_box_torque_eval_experi_step.md">dual_fr3_box_torque_eval_experi_step.md</a></li>
+</ul>
+<h2 id="6-box-lift-position">6. Box lift (position)</h2>
+<h3 id="torque-모드와-다른-점">torque 모드와 다른 점</h3>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>torque</th>
+<th>position</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>launch</td>
+<td><code>command_interface:=effort</code></td>
+<td><code>command_interface:=position</code></td>
+</tr>
+<tr class="even">
+<td>모델</td>
+<td>torque로 학습한 모델</td>
+<td>이름에 <code>position</code>이 있는 모델</td>
+</tr>
+<tr class="odd">
+<td>T1을 띄울 때마다</td>
+<td>충돌 임계값</td>
+<td>충돌 임계값 + 필터 <code>post50</code> + 관절 강성 K</td>
+</tr>
+<tr class="even">
+<td>hover 이동</td>
+<td><code>move_to_joint</code></td>
+<td><code>policy_move_to_joint</code></td>
+</tr>
+<tr class="odd">
+<td>정지하면</td>
+<td>박스가 떨어진다</td>
+<td>판이 박스를 계속 쥔다. 판을 따로 벌린다</td>
+</tr>
+</tbody>
+</table>
+<p><strong>T1</strong></p>
+<div class="sourceCode" id="cb21"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py command_interface:=position <span class="dt">\</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_position_meas_post50_k300_inflightrep_s45_model5999.npz <span class="dt">\</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover goal_z_m:=0.20 launch_move_group:=false <span class="dt">\</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>  box_pose_topic:=/box_tf box_position_offset_m:=<span class="st">&quot;[0.0, 0.0, -0.03]&quot;</span> <span class="dt">\</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=true</span></code></pre></div>
+<p>로그에서 <code>dual_fr3_position_action_controller</code>,
+<code>joint position command limitRate: on</code>,
+<code>interface position</code>을 확인한다.
+<code>Position-mode checkpoint: ...</code> 줄에는 이 모델이 학습한 K와
+필터가 나온다.</p>
+<p><strong>T2</strong> <a href="#충돌-임계값-box-cabinet">충돌
+임계값</a>을 보낸 뒤 필터와 K를 넣는다. <strong>노드는 값을 알려 주기만
+하고 넣지 않는다.</strong></p>
+<div class="sourceCode" id="cb22"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param set /dual_fr3_position_action_controller policy_position_tracker.output_filter post50</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/tools/set_joint_stiffness.py <span class="at">--arm</span> both <span class="at">--k</span> 300 300 300 300 100 100 100</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> param get /dual_fr3_position_action_controller policy_position_tracker.output_filter</span></code></pre></div>
+<ul>
+<li><code>OK: K [...] on left, right</code>와 <code>post50</code>이
+나와야 한다. <strong>하나라도 다르면 정책을 시작하지 않는다.</strong>
+K를 빼먹으면 sim 기준 판 힘이 약 4배가 된다.</li>
+<li>K 스크립트는 컨트롤러를 잠깐 껐다 켠다. 팔이 처지면 바로 비상정지를
+누른다.</li>
+<li>위 값은 <code>post50_k300</code> 모델용이다. 다른 모델은 로그에 나온
+값을 쓴다.</li>
+</ul>
+<p><strong>T2</strong> 박스를 치우고 hover로 옮긴다.</p>
+<div class="sourceCode" id="cb23"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy policy_move_to_joint <span class="dt">\</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> 0.1170 0.9006 <span class="at">-0.1363</span> <span class="at">-1.9593</span> <span class="at">-1.0052</span> 1.5076 0.4869 <span class="dt">\</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> <span class="at">-0.1170</span> 0.9006 0.1363 <span class="at">-1.9593</span> 1.0052 1.5076 1.0839</span></code></pre></div>
+<p>그다음 비전, <code>boxlift_start_helper</code>, 시작, 정지 명령은 <a
+href="#5-box-lift-torque">5절</a>과 같다.</p>
+<p><strong>박스 내리기</strong> 정지한 뒤 박스를 받치고
+<code>plates_open</code>으로 판을 벌린다. <code>plates_open</code>은
+설치된 명령이 아니라 셸 함수다. <a
+href="experi_261210.md">experi_261210.md</a> 0-3절의 정의를 T2에 먼저
+붙여 넣는다.</p>
+<p>자세한 절차: <a href="experi_261210.md">experi_261210.md</a> 2절. K
+배경: <a
+href="fr3_position_stiffness_K_dual_results.md">fr3_position_stiffness_K_dual_results.md</a></p>
+<h2 id="7-cube-pick-and-place">7. Cube pick and place</h2>
+<p>오른손 Franka Hand + UMI 팁으로 50 × 50 × 100 mm 큐브를 옮긴다.
+책상은 앞 모서리 base x 0.40, 윗면 base z 0.345다. 그리퍼는 정책 노드가
+직접 움직인다.</p>
+<p><strong>T1</strong></p>
+<div class="sourceCode" id="cb24"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py <span class="dt">\</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz <span class="dt">\</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>  goal_xy_m:=<span class="st">&quot;[0.50, -0.34]&quot;</span> launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=true</span></code></pre></div>
+<p><code>mode=SHADOW</code>와
+<code>[right_franka_gripper]: Connected to gripper</code>를
+확인한다.</p>
+<p><strong>비전 PC</strong> 박스 노드를 끄고 큐브 노드를 띄운다.</p>
+<div class="sourceCode" id="cb25"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/etri_ws/src/aruco_realsense</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> 7_publish_cube_tf.py</span></code></pre></div>
+<p><strong>T2</strong> ready 자세로 옮기고 그리퍼를 연다.</p>
+<div class="sourceCode" id="cb26"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/move franka_msgs/action/Move <span class="st">&quot;{width: 0.08, speed: 0.1}&quot;</span></span></code></pre></div>
+<p><strong>T2</strong> 큐브를 (0.50, −0.05)에 세우고 비전 오차를
+잰다.</p>
+<div class="sourceCode" id="cb27"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic hz /cube_tf</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy cube_pose_check <span class="at">--seconds</span> 10 <span class="at">--expect</span> 0.50 <span class="at">-0.05</span> 0.395 <span class="at">--expect-yaw</span> 0 <span class="at">--label</span> R1</span></code></pre></div>
+<ul>
+<li>실제 실행 전에는 여러 자리를 재서 보정값을 정한다(<a
+href="experi_261223_gripper.md">experi_261223_gripper.md</a> 1-4, 1-5).
+보정값은 launch의 <code>object_position_offset_m:="[x, y, z]"</code>로
+넣는다.</li>
+</ul>
+<p><strong>T3</strong> 시작한다. 중간에 멈출 때는 두 번째 줄을 쓴다.</p>
+<div class="sourceCode" id="cb28"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}</span></code></pre></div>
+<ul>
+<li>목표는 정지 중에 바꾼다:
+<code>ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.34]"</code>.
+큐브에서 0.10 m 이상 떨어져야 한다.</li>
+<li>끝나도 그리퍼는 그 상태로 남는다. 다음 시도 전에 T2에서 다시
+연다.</li>
+<li>위 모델은 2026-12-31 기준 git에 없고 이 PC에만 있다.</li>
+<li>자세한 절차: <a
+href="experi_261223_gripper.md">experi_261223_gripper.md</a>, 배경: <a
+href="dual_fr3_pick_place_cube_experi_step.md">dual_fr3_pick_place_cube_experi_step.md</a></li>
+</ul>
+<h2 id="8-cabinet-open-and-book-insert">8. Cabinet open and book
+insert</h2>
+<p>왼손으로 문을 열고 오른손으로 책을 넣는다. 카메라 대신 <strong>FK
+노드</strong>가 책 자세와 문 각도를 계산한다. 정책은 그리퍼를 움직이지
+않으므로 <strong>시작 전에 양손으로 손잡이와 책을 잡아
+둔다.</strong></p>
+<p>아래는 75 cm 책상용 값이다. 수납장 밑면 중심은 base (0.850, 0.100),
+책상 윗면은 base z 0.345다. 45 cm 책상은 모델, FK 값, 시작 자세가 모두
+다르니 섞지 않는다.</p>
+<p><strong>T1</strong></p>
+<div class="sourceCode" id="cb29"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_cabinet_book_insert_policy.launch.py <span class="dt">\</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/cabinet_book_insert_75cm_door_first_curriculum_model_2000.npz <span class="dt">\</span></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>  load_gripper:=true launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=true</span></code></pre></div>
+<p>로그에서 <code>121 start rows</code>와
+<code>door_first_curriculum_75cm</code>을 확인한다.</p>
+<p><strong>T4</strong> FK 노드를 띄우고 계속 켜 둔다.</p>
+<div class="sourceCode" id="cb30"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy cabinet_book_insert_fk_node <span class="at">--ros-args</span> <span class="dt">\</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--params-file</span> <span class="va">$PWD</span>/fr3_husky_nn_policy/config/dual_fr3_cabinet_book_insert_fk.yaml <span class="dt">\</span></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> hinge_position_base:=<span class="st">&quot;[0.665, 0.2555, 0.54]&quot;</span> <span class="dt">\</span></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">-p</span> left_tcp_closed_position_base:=<span class="st">&quot;[0.6241, -0.035, 0.5259]&quot;</span></span></code></pre></div>
+<p><strong>T2</strong> <a href="#충돌-임계값-box-cabinet">충돌
+임계값</a>을 보낸다. 수납장과 책을 치우고, 양손을 연 뒤 시작 자세로
+옮긴다.</p>
+<div class="sourceCode" id="cb31"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /left_franka_gripper/move franka_msgs/action/Move <span class="st">&quot;{width: 0.08, speed: 0.05}&quot;</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/move franka_msgs/action/Move <span class="st">&quot;{width: 0.08, speed: 0.05}&quot;</span></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint <span class="dt">\</span></span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--left-target-positions</span> <span class="at">-0.4463</span> <span class="at">-0.1901</span> <span class="at">-0.4999</span> <span class="at">-1.8995</span> 0.3425 2.4281 0.1574 <span class="dt">\</span></span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--right-target-positions</span> 0.7872 <span class="at">-0.4824</span> <span class="at">-0.5670</span> <span class="at">-2.3592</span> <span class="at">-0.0158</span> 2.6981 0.4468</span></code></pre></div>
+<p>문을 닫은 수납장은 손잡이가 왼손 손가락 사이에 오게, 책은 오른손
+손가락 사이에 세워 놓고 잡는다.</p>
+<div class="sourceCode" id="cb32"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /left_franka_gripper/grasp franka_msgs/action/Grasp <span class="st">&quot;{width: 0.0, epsilon: {inner: 0.08, outer: 0.08}, speed: 0.05, force: 30.0}&quot;</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /right_franka_gripper/grasp franka_msgs/action/Grasp <span class="st">&quot;{width: 0.0, epsilon: {inner: 0.08, outer: 0.08}, speed: 0.05, force: 30.0}&quot;</span></span></code></pre></div>
+<p><strong>T3</strong> 입력을 확인하고 시작한다. 정지는 따로 보낸다.</p>
+<div class="sourceCode" id="cb33"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic echo <span class="at">--once</span> /cabinet_book_insert/door_angle   <span class="co"># 약 0</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic echo <span class="at">--once</span> /cabinet_book_insert/book_pose    <span class="co"># 약 (0.630, -0.390, 0.456)</span></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /ppo_cabinet_book_insert_policy_node/start_policy std_srvs/srv/Trigger {}</span></code></pre></div>
+<div class="sourceCode" id="cb34"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> service call /ppo_cabinet_book_insert_policy_node/stop_policy std_srvs/srv/Trigger {}</span></code></pre></div>
+<ul>
+<li>문이 약 1.3 s 만에 크게 열리고 실물에서 118–125°까지 간다. 로봇 왼쪽
+앞을 비워 둔다.</li>
+<li>왼손이 미끄러지거나 수납장이 밀리면 바로 정지한다.</li>
+<li>자세한 절차: <a
+href="dual_fr3_cabinet_book_experi_step.md">dual_fr3_cabinet_book_experi_step.md</a>,
+배치: <a
+href="dual_fr3_cabinet_book_layout_75cm.md">dual_fr3_cabinet_book_layout_75cm.md</a></li>
+</ul>
+<h2 id="9-liftcube-reach">9. LiftCube, Reach</h2>
+<p><strong>LiftCube</strong> (오른손 그리퍼, <code>/cube_tf</code>)</p>
+<div class="sourceCode" id="cb35"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_lift_sim2real_policy.launch.py launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>  object_pose_topic:=/cube_tf goal_xy_reference:=range_center goal_z_m:=0.50 shadow_mode:=true</span></code></pre></div>
+<p>ready 이동과 그리퍼 열기는 <a href="#7-cube-pick-and-place">7절</a>과
+같다. 끝나도 큐브를 쥐고 있으니 받친 뒤 연다. 자세한 절차: <a
+href="dual_fr3_liftcube_sim2real_experi_step.md">dual_fr3_liftcube_sim2real_experi_step.md</a></p>
+<p><strong>Reach</strong> (양팔 판, 비전 없음)</p>
+<div class="sourceCode" id="cb36"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="co"># T1</span></span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_reach_policy.launch.py launch_move_group:=true shadow_mode:=true</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a><span class="co"># T2: ready로 옮긴 뒤 목표 x y z 입력 (예: 0.50 0.00 0.20)</span></span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint</span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy reach_target_cli</span></code></pre></div>
+<p>체크포인트에 따라 <code>reach_policy_step_action</code>이 달라진다.
+<a href="../fr3_husky_nn_policy/README.md">정책 패키지 README</a>의
+Reach 절을 본다.</p>
+<h2 id="10-husky-움직이기">10. Husky 움직이기</h2>
+<p>팔은 지금 자세로 잡고 바퀴만 움직인다. <strong>정책 launch나
+<code>fr3_action_controller</code>를 먼저 끈다.</strong></p>
+<p><strong>T1</strong> 그리퍼가 없으면
+<code>load_gripper:=false</code>로 바꾼다.</p>
+<div class="sourceCode" id="cb37"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_controller fr3_husky_action_controller.launch.py robot_side:=dual load_gripper:=true launch_move_group:=false</span></code></pre></div>
+<p><code>Configured and activated dual_fr3_husky_action_controller</code>를
+확인한다.</p>
+<p><strong>T2</strong> 켜 둔다. 여기서 Ctrl+C를 누르면 바퀴 명령이
+취소된다.</p>
+<div class="sourceCode" id="cb38"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> action send_goal /fr3_husky_husky_move fr3_husky_msgs/action/MobileMove <span class="st">&quot;{}&quot;</span></span></code></pre></div>
+<p><strong>T3</strong> 약 0.2 m/s로 2 s 전진한 뒤 정지한다.</p>
+<div class="sourceCode" id="cb39"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic pub <span class="at">-r</span> 10 <span class="at">--times</span> 20 /cmd_vel geometry_msgs/msg/Twist <span class="st">&quot;{linear: {x: 0.2}}&quot;</span> <span class="kw">&amp;&amp;</span> <span class="dt">\</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> topic pub <span class="at">-r</span> 10 <span class="at">--times</span> 10 /cmd_vel geometry_msgs/msg/Twist <span class="st">&quot;{}&quot;</span></span></code></pre></div>
+<ul>
+<li><strong>명령 시간 초과(timeout)가 없다.</strong> 보내기를 멈춰도
+마지막 속도로 계속 간다. 0을 여러 번 보내서 멈춘다. 급하면 T2에서
+Ctrl+C를 누르거나 조이스틱 버튼 5를 누른다(누르는 동안만 정지).</li>
+<li>키보드:
+<code>python3 fr3_husky_controller/scripts/keyborad_husky_cmd.py</code>.
+w/s 직진 ±0.5 m/s, a/d 회전 ±1.0 rad/s, esc 종료. 다른 창에서 누른 키도
+명령이 된다.</li>
+<li>자세한 설명: <a
+href="husky_mobile_move.md">husky_mobile_move.md</a>, 측정 결과: <a
+href="husky_base_sysid_summary.md">husky_base_sysid_summary.md</a></li>
+</ul>
+<h2 id="11-mujoco로-먼저-보기">11. MuJoCo로 먼저 보기</h2>
+<table>
+<thead>
+<tr class="header">
+<th>대상</th>
+<th>방법</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>컨트롤러 launch 두 개</td>
+<td><code>use_mujoco:=true</code> 추가</td>
+</tr>
+<tr class="even">
+<td>Box</td>
+<td><code>use_mujoco:=true</code>. 박스와 <code>/box_pose</code>도
+만들어 준다</td>
+</tr>
+<tr class="odd">
+<td>Reach</td>
+<td><code>use_mujoco:=true</code></td>
+</tr>
+<tr class="even">
+<td>Cube, LiftCube</td>
+<td>인자는 있지만 launch가 큐브를 장면에 넣지 않는다</td>
+</tr>
+<tr class="odd">
+<td>Cabinet</td>
+<td><code>use_mujoco</code> 인자 없음</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb40"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_boxlift_policy.launch.py use_mujoco:=true <span class="dt">\</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$PWD</span>/fr3_husky_nn_policy/models/dual_fr3_boxlift_pregrasp_wide_rollalign_curriculum_realdrop_sysid3_s43_model5999.npz <span class="dt">\</span></span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>  box_size_m:=<span class="st">&quot;[0.310, 0.410, 0.280]&quot;</span> start_pose:=hover mujoco_hover_box:=<span class="st">&quot;[0.45, 0.0, 0.0]&quot;</span> goal_z_m:=0.20 <span class="dt">\</span></span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a>  shadow_mode:=false</span></code></pre></div>
+<p>MuJoCo에서는 <code>box_pose_topic</code>과
+<code>box_position_offset_m</code>을 주지 않는다. 다른 인자는 <a
+href="../MUJOCO.md">MUJOCO.md</a>를 본다.</p>
+<h2 id="12-문제-생길-때">12. 문제 생길 때</h2>
+<table>
+<thead>
+<tr class="header">
+<th>증상</th>
+<th>할 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>package 'franka_description' not found</code></td>
+<td><code>jh_ws</code>를 source하지 않았다. <a
+href="#2-공통-준비">2절</a></td>
+</tr>
+<tr class="even">
+<td>새 launch 인자가 무시됨, <code>/left_service_server</code>가
+없음</td>
+<td>source 순서가 틀렸다. 새 터미널에서 다시</td>
+</tr>
+<tr class="odd">
+<td><code>start_policy</code>는 성공인데 팔이 안 움직임</td>
+<td><code>shadow_mode:=true</code>다. T1을 <code>false</code>로
+다시</td>
+</tr>
+<tr class="even">
+<td><code>move_to_joint</code>가 MoveIt을 못 찾음</td>
+<td>T1에 <code>launch_move_group:=true</code></td>
+</tr>
+<tr class="odd">
+<td><code>move_to_joint</code> 거부:
+<code>not available on the position command interface</code></td>
+<td><code>policy_move_to_joint</code>를 쓴다</td>
+</tr>
+<tr class="even">
+<td><code>checkpoint trained for command_interface ...</code></td>
+<td>모델과 launch 모드가 다르다. 로그에 나온 모드로 다시</td>
+</tr>
+<tr class="odd">
+<td><code>arms are ... rad from the hover pose</code></td>
+<td>hover 이동을 다시</td>
+</tr>
+<tr class="even">
+<td><code>right arm is not at the training ready pose</code></td>
+<td><code>move_to_joint</code>를 인자 없이 실행</td>
+</tr>
+<tr class="odd">
+<td><code>open the right gripper first</code></td>
+<td>그리퍼 열기</td>
+</tr>
+<tr class="even">
+<td>물체 pose가 <code>missing</code> / <code>stale</code></td>
+<td><code>ros2 topic hz</code>로 비전 확인. Cabinet은 FK 노드 로그
+확인</td>
+</tr>
+<tr class="odd">
+<td><code>franka gripper ... action servers are not ready</code></td>
+<td><code>load_gripper:=true</code>와 T1의
+<code>Connected to gripper</code> 확인</td>
+</tr>
+<tr class="even">
+<td><code>use_estop=true but joystick is not connected</code></td>
+<td><code>joy_node</code>가 안 떴다. 다른 터미널에서
+<code>ros2 run joy joy_node</code> 뒤 T1을 다시</td>
+</tr>
+<tr class="odd">
+<td><code>fault: joint state is stale</code></td>
+<td>reflex로 멈춘 것이다. 물체를 받친다 → Desk에서 에러를 푼다 → T1을
+다시 띄운다 → <strong>임계값, 필터, K를 다시 넣는다</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="13-현재-제한">13. 현재 제한</h2>
+<ul>
+<li><strong>Husky를 주행하면서 정책을 추론할 수 없다.</strong> Husky
+컨트롤러에 정책 action이 없고 관절 상태 토픽도 다르다.</li>
+<li><strong>position 모드 정책은 Box만 있다.</strong> Cube, Cabinet,
+LiftCube, Reach launch에는 <code>command_interface</code>가 없다.</li>
+<li><strong>모드 검사가 되는 모델은 일부다.</strong> Box 모델 대부분에는
+torque/position 정보가 없어서 다른 모드로 띄워도 경고만 나온다. 특히
+<code>position_realdrop</code>은 position 전용인데 <code>effort</code>로
+띄워도 막히지 않는다. Cube와 Cabinet 노드에는 모드 검사가 없다.</li>
+<li><code>gripper_move</code>는 동작하지 않는다(<a
+href="#그리퍼-명령">2절</a>).</li>
+</ul>
+</main>
+</body>
+</html>

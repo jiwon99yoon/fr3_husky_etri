@@ -1,5 +1,8 @@
 # FR3 Husky ROS 2 Workspace
 
+> **Running the real robot?** Start with [docs/USAGE.md](docs/USAGE.md) (Korean): which launch to use for each
+> combination of arms, gripper, Husky and torque/position mode, and the steps for each policy task.
+
 ## Table of Contents
 - [Dependencies](#dependencies)
 - [Installation](#installation)
@@ -126,6 +129,8 @@ ros2 launch fr3_husky_controller fr3_husky_action_controller.launch.py \
   - `use_fake_hardware`: `true|false`
   - `fake_sensor_commands`: `true|false`
   - `use_mujoco`: `true|false`
+  - `command_interface`: `effort|position` (`fr3_action_controller.launch.py` only; `effort` is torque mode)
+  - `launch_move_group`: `true|false`, needed by `move_to_joint` (action controller launch files only)
   - `joy_dev`, `joy_deadzone`, `joy_autorepeat_rate` (`fr3_husky_action_controller.launch.py` only)
 
 - Action usage examples (after action controller is running):
@@ -184,6 +189,7 @@ ros2 launch fr3_husky_moveit_config fr3_moveit.launch.py \
 ### `fr3_husky_nn_policy`
 
 - Dual-arm neural-policy deployment, trajectory logging, and experiment tools.
+- Per-task run steps (box lift, cube pick and place, cabinet and book, ...): [docs/USAGE.md](docs/USAGE.md).
 - The [package README](fr3_husky_nn_policy/README.md) documents both the
   response-comparison/consistency probe and the separate torque SysID data
   collector. The latter logs rich real/MuJoCo excitation data for an offline

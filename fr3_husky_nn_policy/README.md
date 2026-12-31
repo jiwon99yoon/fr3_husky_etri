@@ -1,5 +1,7 @@
 # FR3 Husky NN 정책
 
+> 실물 실행 순서(EE, 그리퍼, torque/position 모드, task별 터미널)는 [docs/USAGE.md](../docs/USAGE.md)를 먼저 봅니다.
+
 이 ROS 2 패키지는 학습된 LiftCube 및 Reach PPO actor를 FR3 로봇에서 실행합니다.
 두 actor는 pickle을 사용하지 않는 NPZ 파일로 내보내며 NumPy로 동작하므로,
 배포 환경에는 PyTorch와 GPU가 필요하지 않습니다.
@@ -10,6 +12,8 @@
 | --- | --- | --- | --- |
 | LiftCube | 오른팔과 그리퍼 | 36차원 관측 → 8차원 행동 | 물체 자세와 들어 올릴 목표 |
 | PickPlaceCube | 오른팔과 그리퍼(UMI 팁) | 37 또는 38차원 관측 → 8차원 행동 | 큐브 자세와 놓을 위치 x, y |
+| Box lift | 왼팔과 오른팔(판) | 56차원 관측 → 14차원 행동 | 박스 자세([실행](../docs/USAGE.md#5-box-lift-torque)) |
+| Cabinet + book insert | 왼팔과 오른팔(UMI 팁) | 50차원 관측 → 14차원 행동 | 책 자세와 문 각도([실행](../docs/USAGE.md#8-cabinet-open-and-book-insert)) |
 | Reach | 왼팔과 오른팔 | 58차원 관측 → 14차원 행동 | 사용자가 입력한 목표 중심 |
 
 두 정책은 같은 정책 제어 인터페이스를 통해 20 Hz로 동작합니다. Launch 파일의
@@ -34,8 +38,8 @@ Reach는 학습에 사용한 공칭 액추에이터 값 `Kp=80`, `Kd=4`를 사�
 message, controller, policy 패키지를 함께 다시 빌드해야 합니다.
 
 ~~~bash
-cd /home/dyros/etri_ws
-colcon build --packages-up-to fr3_husky_nn_policy fr3_husky_controller
+cd ~/jw_ws   # 로봇 PC. 5070 PC는 /home/dyros/etri_ws
+colcon build --symlink-install --packages-up-to fr3_husky_nn_policy fr3_husky_controller
 source install/setup.bash
 ~~~
 

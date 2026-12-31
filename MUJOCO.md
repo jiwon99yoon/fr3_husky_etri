@@ -85,7 +85,7 @@ Behaviors enabled when `use_mujoco:=true`:
 | `mujoco_scene_xacro_args` passed | Xacro args such as `side`, `hand`, `mobile` forwarded at runtime |
 | Gripper launch disabled | Real gripper node not needed in simulation |
 | `franka_robot_state_broadcaster` disabled | Real-hardware-only broadcaster not needed |
-| `husky_control` (robot_localization) disabled | Real-hardware-only; FR3+Husky launch files only |
+| microstrain IMU driver disabled | Real-hardware-only; FR3+Husky launch files only. `husky_control` (robot_localization) still runs |
 
 ---
 
