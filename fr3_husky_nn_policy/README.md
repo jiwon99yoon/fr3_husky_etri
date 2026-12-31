@@ -142,7 +142,7 @@ ros2 service call /ppo_liftcube_policy_node/stop_policy std_srvs/srv/Trigger {}
   진행 중 명령(지난 tick에 보낸 팔 목표 − 지금 q 7, 마지막으로 보낸 그리퍼 goal grasp −1 / open +1)이고, 37에 진행 중
   그리퍼 goal을 보낸 뒤 지난 s(없으면 0, 3 s에서 자름)가 붙습니다. 학습 범위가 실물 배치뿐이라
   (`pickplace_cube_core.REAL_REGION`, 큐브 x 0.44~0.56 / y −0.14~0.06 → 목표 x 0.44~0.56 / y −0.47~−0.21)
-  `trained_region: auto`면 이 범위로 검사합니다. 모델 `models/dual_fr3_pick_place_cube_inflight_tight15_ft42_model7998.npz`
+  이 범위로 검사합니다(아래 `trained_region`). 모델 `models/dual_fr3_pick_place_cube_inflight_tight15_ft42_model7998.npz`
   (dual_fr3_lab `...-InFlightRep-RealRange-SettleDR-Tight15-v0`, 실측 그리퍼·비전 지연에서 sim 125/128), 실행은
   `docs/dual_fr3_pick_place_cube_experi_step.md` 6절입니다. npz와 torch 정책의 행동 차이는 최대 1.9e-5입니다.
 
@@ -161,7 +161,12 @@ ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trig
 ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
 ~~~
 
-목표 범위: x 0.45~0.65, y −0.45~0.05, 오른팔 link0 축(0, −0.215)에서 0.62 m 안, 큐브에서 0.10 m 이상.
+시작·목표 범위는 `trained_region`이 정합니다. 기본 `auto`는 모델 옆 `.yaml`의 `training_task`를 봅니다.
+- `RealRange` 학습(37D PrevAct인 C·A 포함) → `real`: 큐브 시작 x 0.44~0.56 / y −0.14~0.06, 목표 x 0.44~0.56 / y −0.47~−0.21
+- 그 밖(model_4000 등) → `full`: 시작·목표 모두 x 0.45~0.65 / y −0.45~0.05
+
+둘 다 오른팔 link0 축(0, −0.215)에서 0.62 m 안, 목표는 큐브에서 0.10 m 이상이어야 합니다. RViz에는 시작 범위가 파랑,
+목표 범위가 초록으로 나옵니다. launch의 `trained_region:=real|full`로 고정할 수 있습니다.
 범위를 벗어난 목표는 param set 때 거부합니다. 큐브와 너무 가까우면 start_policy를 거부합니다.
 start_policy는 그 밖에도 다음을 확인합니다.
 - 큐브가 같은 범위 안에 서 있는지(±1 cm 허용)

@@ -4,6 +4,7 @@ The policy node drives the right arm through /fr3_policy_control (robot_name dua
 right Franka gripper Grasp/Move goals itself. Start with shadow_mode:=true, then shadow_mode:=false and call
 /ppo_pickplace_cube_policy_node/start_policy. The goal is goal_xy_m (base); change it with
 `ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[x, y]"` (centre) or goal_offset_xy_m "[dx, dy]" while IDLE.
+RViz shows the trained cube start region (blue) and goal region (green) of the model; trained_region:=real|full forces one.
 """
 
 from launch import LaunchDescription
@@ -52,6 +53,7 @@ def generate_launch_description():
                                                            value_type=list[float]),
                 "goal_xy_m": ParameterValue(LaunchConfiguration("goal_xy_m"), value_type=list[float]),
                 "goal_offset_xy_m": ParameterValue(LaunchConfiguration("goal_offset_xy_m"), value_type=list[float]),
+                "trained_region": LaunchConfiguration("trained_region"),
                 "shadow_mode": LaunchConfiguration("shadow_mode"),
             },
         ],
@@ -72,9 +74,14 @@ def generate_launch_description():
                                   description="added to the cube position in base before the policy sees it"),
             DeclareLaunchArgument("goal_offset_xy_m", default_value="[0.0, 0.0]",
                                   description="added to goal_xy_m (offset around a fixed goal centre)"),
-            DeclareLaunchArgument("goal_xy_m", default_value="[0.50, -0.20]",
-                                  description="goal centre x/y in base (trained x 0.45-0.65, y -0.45-0.05, "
-                                              "within 0.62 m of (0, -0.215), >= 0.10 m from the cube)"),
+            DeclareLaunchArgument("goal_xy_m", default_value="[0.50, -0.34]",
+                                  description="goal centre x/y in base, inside the trained goal region (real: "
+                                              "x 0.44-0.56, y -0.47 - -0.21; full: x 0.45-0.65, y -0.45-0.05), "
+                                              "within 0.62 m of (0, -0.215), >= 0.10 m from the cube"),
+            DeclareLaunchArgument("trained_region", default_value="auto", choices=["auto", "real", "full"],
+                                  description="region of the start/goal checks and the RViz markers. auto: from "
+                                              "training_task in the model .yaml (RealRange -> real: cube start "
+                                              "x 0.44-0.56, y -0.14-0.06)"),
             DeclareLaunchArgument(
                 "model_path",
                 default_value=PathJoinSubstitution(

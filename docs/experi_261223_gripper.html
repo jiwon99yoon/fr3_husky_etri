@@ -652,7 +652,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href=
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  goal_xy_m:=<span class="st">&quot;[0.50, -0.34]&quot;</span> <span class="dt">\</span></span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$HOME</span>/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz</span></code></pre></div>
 <p>→
-<code>Loaded .../dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz (37-&gt;8 tanh, full region, source 152e95e47b51...)</code>,
+<code>Loaded .../dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz (37-&gt;8 tanh, real region, source 152e95e47b51...)</code>,
 <code>mode=SHADOW</code>, launch 로그에
 <code>[right_franka_gripper]: Connected to gripper</code>.</p>
 <p><strong>T2 — 오른팔·왼팔 EE 질량</strong></p>
@@ -1190,9 +1190,10 @@ s43(팔 식별·그리퍼 DR 확대 없음)은 같은 관측의 비교 대상이
 <ul>
 <li>두 정책 모두 11-09 model_4000과 같은 37D 관측이다(28–35 이전 행동 8,
 36 그리퍼 진행 중). 노드가 actor 입력 크기로 고른다.</li>
-<li>37D라서 노드 시작 검사 범위가 <code>full</code>(큐브 x 0.45–0.65, y
-−0.45–0.05)로 잡힌다. 학습은 실물 배치에서만 했다. <strong>R1–R5 쌍만
-쓴다.</strong></li>
+<li>노드가 모델 yaml을 보고 시작 검사 범위를 <code>real</code>(학습
+배치: 큐브 x 0.44–0.56, y −0.14–0.06 → 목표 x 0.44–0.56, y
+−0.47–−0.21)로 잡는다. RViz에는 시작 범위가 파란 칸, 놓을 범위가 초록
+칸으로 보인다. <strong>R1–R5 쌍만 쓴다</strong>(모두 범위 안).</li>
 <li>예상: 둘 다 R1–R5 대부분 성공. C는 그리퍼가 느릴 때(시작 지연 1.2 s
 근처) 더 버틴다. A는 그리퍼가 아주 빠를 때(0.2 s 아래) 더 낫지만 12-08
 실측 최소 시작 지연이 0.3 s 이상이라 실물에서는 나오지 않을 것이다.</li>
@@ -1252,7 +1253,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb59-1"><a href=
 <span id="cb59-3"><a href="#cb59-3" aria-hidden="true" tabindex="-1"></a>  object_position_offset_m:=<span class="st">&quot;</span><span class="va">$(</span><span class="fu">cat</span> ~/jw_ws/src/fr3_husky/data/cube_pose_check/object_position_offset_m.txt<span class="va">)</span><span class="st">&quot;</span> <span class="dt">\</span></span>
 <span id="cb59-4"><a href="#cb59-4" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$HOME</span>/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz</span></code></pre></div>
 <p>→
-<code>Loaded .../dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz (37-&gt;8 tanh, full region, source 152e95e47b51...)</code>,
+<code>Loaded .../dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz (37-&gt;8 tanh, real region, source 152e95e47b51...)</code>,
 <code>mode=COMMAND</code>, launch 로그에
 <code>[right_franka_gripper]: Connected to gripper</code>.</p>
 <ul>
@@ -1429,7 +1430,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb82-1"><a href=
 <span id="cb82-3"><a href="#cb82-3" aria-hidden="true" tabindex="-1"></a>  object_position_offset_m:=<span class="st">&quot;</span><span class="va">$(</span><span class="fu">cat</span> ~/jw_ws/src/fr3_husky/data/cube_pose_check/object_position_offset_m.txt<span class="va">)</span><span class="st">&quot;</span> <span class="dt">\</span></span>
 <span id="cb82-4"><a href="#cb82-4" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$HOME</span>/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_s43_model5999.npz</span></code></pre></div>
 <p>→
-<code>Loaded .../dual_fr3_pick_place_cube_prevact_s43_model5999.npz (37-&gt;8 tanh, full region, source e70e56ad2514...)</code>,
+<code>Loaded .../dual_fr3_pick_place_cube_prevact_s43_model5999.npz (37-&gt;8 tanh, real region, source e70e56ad2514...)</code>,
 <code>mode=SHADOW</code>, launch 로그에
 <code>[right_franka_gripper]: Connected to gripper</code>.</p>
 <ul>
@@ -1477,7 +1478,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb87-1"><a href=
 <span id="cb87-3"><a href="#cb87-3" aria-hidden="true" tabindex="-1"></a>  object_position_offset_m:=<span class="st">&quot;</span><span class="va">$(</span><span class="fu">cat</span> ~/jw_ws/src/fr3_husky/data/cube_pose_check/object_position_offset_m.txt<span class="va">)</span><span class="st">&quot;</span> <span class="dt">\</span></span>
 <span id="cb87-4"><a href="#cb87-4" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$HOME</span>/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_s43_model5999.npz</span></code></pre></div>
 <p>→
-<code>Loaded .../dual_fr3_pick_place_cube_prevact_s43_model5999.npz (37-&gt;8 tanh, full region, source e70e56ad2514...)</code>,
+<code>Loaded .../dual_fr3_pick_place_cube_prevact_s43_model5999.npz (37-&gt;8 tanh, real region, source e70e56ad2514...)</code>,
 <code>mode=COMMAND</code>, launch 로그에
 <code>[right_franka_gripper]: Connected to gripper</code>.</p>
 <ul>
@@ -2028,7 +2029,7 @@ s로 <strong>바꾸고</strong>, 실물은 실제 지연에 0.3 s를
 <li>38D 두 정책은 그리퍼 시작 지연이 1.2 s를 넘으면 sim에서
 약해진다(<code>vis</code> 1.2 s 81, 1.5 s 30). 실측 시작 지연은 0.3–1.1
 s다. 그리퍼가 유난히 늦은 회차는 메모에 적는다.</li>
-<li>38D는 시작 검사 범위가 자동으로 <code>real</code>(학습 배치)이다.
+<li>시작 검사 범위는 C·A와 같은 <code>real</code>(학습 배치)이다.
 R1–R5는 모두 안이다.</li>
 </ul>
 <p><strong>회차 순서</strong> (정책마다 같은 순서, 조건이 시간에 고루
@@ -3209,7 +3210,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb269-1"><a href
 <span id="cb269-3"><a href="#cb269-3" aria-hidden="true" tabindex="-1"></a>  object_position_offset_m:=<span class="st">&quot;</span><span class="va">$(</span><span class="fu">cat</span> ~/jw_ws/src/fr3_husky/data/cube_pose_check/object_position_offset_m.txt<span class="va">)</span><span class="st">&quot;</span> <span class="dt">\</span></span>
 <span id="cb269-4"><a href="#cb269-4" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$HOME</span>/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz</span></code></pre></div>
 <p>→
-<code>Loaded .../dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz (37-&gt;8 tanh, full region, source 152e95e47b51...)</code>,
+<code>Loaded .../dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz (37-&gt;8 tanh, real region, source 152e95e47b51...)</code>,
 <code>mode=COMMAND</code>, launch 로그에
 <code>[right_franka_gripper]: Connected to gripper</code>.</p>
 <ul>
@@ -3418,7 +3419,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb292-1"><a href
 <span id="cb292-3"><a href="#cb292-3" aria-hidden="true" tabindex="-1"></a>  object_position_offset_m:=<span class="st">&quot;</span><span class="va">$(</span><span class="fu">cat</span> ~/jw_ws/src/fr3_husky/data/cube_pose_check/object_position_offset_m.txt<span class="va">)</span><span class="st">&quot;</span> <span class="dt">\</span></span>
 <span id="cb292-4"><a href="#cb292-4" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$HOME</span>/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_s43_model5999.npz</span></code></pre></div>
 <p>→
-<code>Loaded .../dual_fr3_pick_place_cube_prevact_s43_model5999.npz (37-&gt;8 tanh, full region, source e70e56ad2514...)</code>,
+<code>Loaded .../dual_fr3_pick_place_cube_prevact_s43_model5999.npz (37-&gt;8 tanh, real region, source e70e56ad2514...)</code>,
 <code>mode=COMMAND</code>, launch 로그에
 <code>[right_franka_gripper]: Connected to gripper</code>.</p>
 <ul>
@@ -3589,7 +3590,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb314-1"><a href
 <span id="cb314-3"><a href="#cb314-3" aria-hidden="true" tabindex="-1"></a>  object_position_offset_m:=<span class="st">&quot;</span><span class="va">$(</span><span class="fu">cat</span> ~/jw_ws/src/fr3_husky/data/cube_pose_check/object_position_offset_m.txt<span class="va">)</span><span class="st">&quot;</span> <span class="dt">\</span></span>
 <span id="cb314-4"><a href="#cb314-4" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$HOME</span>/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz</span></code></pre></div>
 <p>→
-<code>Loaded .../dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz (37-&gt;8 tanh, full region, source 152e95e47b51...)</code>,
+<code>Loaded .../dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz (37-&gt;8 tanh, real region, source 152e95e47b51...)</code>,
 <code>mode=COMMAND</code>, launch 로그에
 <code>[right_franka_gripper]: Connected to gripper</code>.</p>
 <ul>
@@ -4932,6 +4933,9 @@ reflex</td>
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb346-1"><a href="#cb346-1" aria-hidden="true" tabindex="-1"></a><span class="fu">find</span> ~/.ros/log <span class="at">-maxdepth</span> 1 <span class="at">-name</span> <span class="st">&quot;ros2_control_node_*.log&quot;</span> <span class="at">-newermt</span> <span class="st">&quot;</span><span class="va">$(</span><span class="fu">date</span> +%F<span class="va">)</span><span class="st"> 00:00&quot;</span> <span class="at">-exec</span> grep <span class="at">-Hn</span> <span class="st">&quot;reflex&quot;</span> {} +</span></code></pre></div>
 <h2 id="변경">변경</h2>
 <ul>
+<li>261231: 노드가 C·A도 학습 범위(<code>real</code>)로 검사하고 RViz에
+시작·놓을 범위를 따로 그린다. launch 기대 출력의
+<code>full region</code>을 <code>real region</code>으로 고쳤다</li>
 <li>261231: 그리퍼 지연 없이 학습한
 <code>nodelay</code>(SettleDR-NoGripDelay s42 model_5999, 12-31 export)
 5회를 2-3으로 더했다. 닫기를 보낸 시각·거리 표(7-2)와 판정 줄(7-4)을

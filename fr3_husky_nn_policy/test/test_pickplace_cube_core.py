@@ -15,8 +15,10 @@ from fr3_husky_nn_policy.pickplace_cube_core import (
     CUBE_REST_Z,
     OBS_DIM,
     OBS_DIM_INFLIGHT,
+    REACH_RADIUS,
     READY_RIGHT_ARM,
     REAL_REGION,
+    RIGHT_LINK0_XY,
     CubeVisionInjector,
     GripperCommandQueue,
     build_pickplace_observation,
@@ -26,7 +28,9 @@ from fr3_husky_nn_policy.pickplace_cube_core import (
     goal_error,
     inflight_command,
     pick_place_result,
+    region_cells,
     tcp_position_base,
+    trained_region_name,
 )
 
 
@@ -97,8 +101,32 @@ def test_real_region_checks():
     assert "outside the trained" in cube_start_error(standing + [0.0, -0.20, 0.0], _quat_z(0.0), 20.0, region=REAL_REGION)
     assert cube_start_error(standing + [0.0, -0.20, 0.0], _quat_z(0.0), 20.0) is None  # full rectangle (37-D)
     assert goal_error([0.50, -0.34], standing[:2], region=REAL_REGION) is None
-    assert "outside the trained" in goal_error([0.50, -0.20], region=REAL_REGION)  # the 37-D default goal
+    assert "outside the trained" in goal_error([0.50, -0.20], region=REAL_REGION)  # the default goal before 12-31
     assert goal_error([0.50, -0.20]) is None
+    assert goal_error([0.50, -0.34]) is None  # the default goal is inside both regions
+    for cube, goal in (((0.50, -0.05), (0.50, -0.34)), ((0.47, 0.0), (0.50, -0.30)), ((0.50, -0.10), (0.47, -0.42)),
+                       ((0.53, 0.04), (0.53, -0.25)), ((0.46, -0.06), (0.46, -0.45))):  # R1-R5 of the real runs
+        assert cube_start_error([*cube, CUBE_REST_Z], _quat_z(0.0), 20.0, region=REAL_REGION) is None
+        assert goal_error(goal, cube, region=REAL_REGION) is None
+
+
+def test_trained_region_from_the_task_name():
+    prefix = "Isaac-PickPlace-Cube-DualFR3-UMI-"
+    assert trained_region_name(prefix + "GripperBusy-v0", False) == "full"
+    # 37-D PrevAct (C, A) and 38-D in-flight are both trained on the real layout only
+    assert trained_region_name(prefix + "Curriculum-InFlightRep-RealRange-SettleDR-PrevAct-v0", False) == "real"
+    assert trained_region_name(prefix + "Curriculum-InFlightRep-RealRange-SettleDR-v0", True) == "real"
+    assert trained_region_name(None, True) == "real" and trained_region_name(None, False) == "full"
+
+
+def test_region_cells_fill_the_reachable_rectangle():
+    for x_range, y_range in (REAL_REGION[:2], REAL_REGION[2:]):
+        cells, (dx, dy) = region_cells(x_range, y_range)
+        assert abs(dx - 0.005) < 1e-9 and abs(dy - 0.005) < 1e-9
+        assert np.all(np.hypot(cells[:, 0] - RIGHT_LINK0_XY[0], cells[:, 1] - RIGHT_LINK0_XY[1]) <= REACH_RADIUS)
+        area = (x_range[1] - x_range[0]) * (y_range[1] - y_range[0])
+        assert 0.97 * area < len(cells) * dx * dy <= area + 1e-9  # the reach circle cuts only a corner
+        np.testing.assert_allclose([cells[:, 0].min() - dx / 2, cells[:, 1].max() + dy / 2], [x_range[0], y_range[1]], atol=1e-9)
 
 
 def test_canonical_cube_quat_folds_yaw_and_keeps_tilt():

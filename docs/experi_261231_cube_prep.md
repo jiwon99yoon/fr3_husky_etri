@@ -1,12 +1,40 @@
 # 큐브 실험 시작 전에 할 것: 카메라 calibration부터 첫 shadow까지
 
-updated : 261231 (1판, 실물에서 아직 돌려 보지 않음)
+updated : 261231 (2판. 4·5절 calibration은 12-31 16:08에 자동 스크립트로 끝남. 6절부터는 실물에서 아직 돌려 보지 않음)
 
 이 문서를 끝내면 큐브 본 시험(`docs/experi_261223_gripper.md` **2절**, 그리퍼 지연 비교: C, A, 지연 없이 학습한 nodelay)을 바로 시작할 수 있다. 그 문서의 0절과 1절은 카메라를 새로 calibration하기 전에 쓴 것이라, **이 문서가 0절과 1절을 대신한다.**
 
 - 명령 블록은 통째로 복사해 붙여 넣는다. 고쳐 쓸 빈칸은 없다.
 - 터미널: 로봇 PC에 **T1**(launch), **T2**(짧은 명령), **T4**(bag, 본 시험 때만). 그리고 **비전 PC**(카메라가 꽂힌 PC).
 - **3절에서 자리를 잡은 뒤로는 본 시험이 끝날 때까지 Husky와 카메라 삼각대를 움직이지 않는다.** calibration 값은 "Husky 몸체에서 카메라까지"라서, Husky가 1 cm 밀리면 큐브 위치가 1 cm, 1° 돌면 약 1.5 cm 틀린다. Husky 주행 시험은 큐브가 끝난 뒤에 한다.
+
+## 4·5절은 끝났다 (12-31 16:08)
+
+왼팔 판의 마커를 `aruco_realsense` 브랜치 `auto-calib`의 `99_auto_calibrate_base2cam.py teach`로 25장 찍었다. 결과는 로봇 저장소 커밋 `fc94a0c`에 들어 있다. **1-1에서 pull하면 새 값이 들어오므로 4절과 5절은 건너뛰고, 아래 확인만 한 뒤 6절로 간다.**
+
+**로봇 PC T2 — 새 값이 launch에 쓰이는지**
+```bash
+cd ~/jw_ws/src/fr3_husky
+F=$(ros2 pkg prefix fr3_husky_description)/share/fr3_husky_description/config/TF_base2cam.yaml
+python3 -c "
+import yaml, sys
+t = yaml.safe_load(open(sys.argv[1]))['translation']
+print('camera base x %.3f y %+.3f z %.3f' % (t[0] - 0.345, t[1], t[2] - 0.26), 'NEW_CALIB' if abs(t[0] - 1.6294) < 1e-3 else 'OLD_CALIB')" "$F"
+```
+→ `camera base x 1.284 y +0.003 z 0.763 NEW_CALIB`. `OLD_CALIB`이면 5절의 `colcon build` 블록을 하고 다시 본다. T1이 떠 있었으면 껐다 켠다.
+
+- 저장된 25장을 5070에서 다시 풀어 보니 같은 값이 나왔다. 표본을 바꿔 가며 풀어도 큐브 자리에서 약 3 mm 안으로 같다.
+- 지금 카메라 자리는 3절 ③의 목표와 다르다. 책상 윗면에서 42 cm 위, 책상 뒤에서 28 cm, 아래로 30.6°다(목표는 28 cm, 17 cm, 18°). 마커로 큐브를 보는 이번 시험은 이 자리로도 된다. R1–R5의 시작 자리와 놓을 곳이 모두 화면 안이다.
+- **16:08 뒤에 Husky나 카메라를 옮겼으면 이 값은 쓸 수 없다.** 아래처럼 다시 찍는다. 왼팔 판에 마커를 붙이고, T1은 4-1로 띄우고, 다른 비전 프로그램은 끈다. 팔 힘 빼기는 스크립트가 알아서 하므로 비상정지를 쥔 사람과 왼팔 손목을 받칠 사람이 있어야 한다.
+
+**비전 PC — 다시 찍을 때만**
+```bash
+cd "$(ls -d ~/jw_ws/src/aruco_realsense ~/etri_ws/src/aruco_realsense 2>/dev/null | head -1)" && git fetch origin && git checkout auto-calib && git pull --ff-only origin auto-calib
+source ~/jw_ws/install/setup.bash
+python3 99_auto_calibrate_base2cam.py teach
+```
+왼팔을 옮기고 0.8초 멈추면 저절로 한 장 찍힌다. 기울기는 4-4의 표처럼 바꾼다. 20장 넘게 찍고 `q`를 누르면 계산한다. `reprojection RMS`가 1 px 아래이고 `wrote .../TF_base2cam.yaml`이 나오면 `cp TF_base2cam.yaml ~/TF_base2cam_cube.yaml`을 하고 5절을 한다.
+- 저장된 자세로 로봇이 혼자 도는 `run`은 **책상을 치우고** 쓴다. 16번째 자세에서 판이 책상 윗면보다 2.9 cm 아래로 내려가고, MoveIt은 책상을 모른다. 실물에서 `run`을 돌린 기록도 아직 없다.
 
 ## 한눈에 보기
 
@@ -15,8 +43,8 @@ updated : 261231 (1판, 실물에서 아직 돌려 보지 않음)
 | ☐ | 1 | 코드와 모델 받기 | 모델 `OK` 세 줄, 카메라 코드 `True` | 20분 |
 | ☐ | 2 | 손 바꾸기(왼팔 판, 오른팔 그리퍼), 마커 붙이기 | Desk 손 설정까지 바꿈 | 20분 |
 | ☐ | 3 | Husky, 책상, 카메라 자리 잡기 | 줄자 값 표가 다 맞음 | 20분 |
-| ☐ | 4 | calibration 찍기 (30장) | `REPEAT OK` | 40분 |
-| ☐ | 5 | 새 값을 로봇 PC에 넣기 | `INSTALLED_SAME` | 10분 |
+| ☑ | 4 | calibration 찍기 (12-31 16:08에 끝남) | `REPEAT OK` | 40분 |
+| ☑ | 5 | 새 값을 로봇 PC에 넣기 (1-1 pull로 들어옴) | 위의 `NEW_CALIB` | 1분 |
 | ☐ | 6 | 팔로 R1–R5 자리를 표시하고 카메라와 비교 | `RESULT ALL OK` 또는 `CONSTANT OFFSET` | 40분 |
 | ☐ | 7 | C 정책 shadow 한 번 (팔은 안 움직임) | `cube [0.50, -0.05, 0.395]`에서 1.5 cm 안 | 5분 |
 | ☐ | 8 | 본 시험으로 넘어가기 | — | — |
@@ -297,7 +325,9 @@ ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow
   goal_xy_m:="[0.50, -0.34]" \
   model_path:=$HOME/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz
 ```
-→ `Loaded ... (37->8 tanh, full region, source 152e95e47b51...)`, `mode=SHADOW`, `[right_franka_gripper]: Connected to gripper`.
+→ `Loaded ... (37->8 tanh, real region, source 152e95e47b51...)`, `mode=SHADOW`, `[right_franka_gripper]: Connected to gripper`.
+- RViz 책상 위에서 **파란 칸(START)이 큐브 시작 범위, 초록 칸(GOAL)이 놓을 범위**다. 주황 상자는 카메라가 본 큐브, 초록 상자는 이번 목표다(범위 밖이면 빨강).
+- `full region`이 나오면 1-1의 pull과 빌드가 안 된 것이다.
 
 ### 6-2. 비전 PC — 큐브 비전 노드
 

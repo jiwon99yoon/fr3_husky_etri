@@ -3,8 +3,10 @@
 Training tasks (dual_fr3_lab 3.0.0/6.0, layouts in ``pickplace_cube_core``), chosen by the actor input size:
 37-D ``Isaac-PickPlace-Cube-DualFR3-UMI-GripperBusy{,-Tilt,-CriticPlus}-v0`` / ``-Curriculum-NoNear-NoTilt``, and
 38-D in-flight ``...-InFlightRep-RealRange-SettleDR{,-Tight15,-Tight15-FastOnset}-v0`` (obs 28-35 = the command in
-flight instead of the previous action, obs 37 = seconds since the gripper goal in flight was sent; trained only on
-the real layout ``REAL_REGION``, so start_policy and the goal checks use it). Contract (as the cube-lift Sim2Real node):
+flight instead of the previous action, obs 37 = seconds since the gripper goal in flight was sent).
+Trained region (start_policy and goal checks, RViz): ``trained_region`` auto reads ``training_task`` from the model's
+.yaml; every ``-RealRange-`` task (37-D PrevAct too) was trained only on the real layout ``REAL_REGION``.
+Contract (as the cube-lift Sim2Real node):
 
 - arm action: q_target = clamp(q(t_k) + clip(0.1 * a, +-0.1 rad), sim target limits), an absolute target the
   controller holds until the next policy tick; Isaac-style direct PD on ``robot_name="dual"``, the left arm held at
@@ -44,6 +46,7 @@ from typing import Optional
 
 import numpy as np
 import rclpy
+import yaml
 from ament_index_python.packages import get_package_share_directory
 from franka_msgs.action import Grasp, Move
 from fr3_husky_msgs.action import RunPolicyControl
@@ -73,10 +76,8 @@ from .pickplace_cube_core import (
     FULL_REGION,
     OBS_DIM,
     OBS_DIM_INFLIGHT,
-    REACH_RADIUS,
     REAL_REGION,
     READY_RIGHT_ARM,
-    RIGHT_LINK0_XY,
     TABLE_TOP_Z,
     TARGET_LOWER,
     TARGET_UPPER,
@@ -87,7 +88,9 @@ from .pickplace_cube_core import (
     goal_error,
     inflight_command,
     pick_place_result,
+    region_cells,
     tcp_position_base,
+    trained_region_name,
 )
 
 RIGHT_FINGER_NAMES = ("right_fr3_finger_joint1", "right_fr3_finger_joint2")
@@ -154,18 +157,16 @@ class PPOPickPlaceCubePolicyNode(Node):
         self.declare_parameter("open_width_m", 0.08)
         self.declare_parameter("open_speed_mps", 0.1)
         self.declare_parameter("shadow_mode", True)
-        # goal cube centre x/y (base). Trained: x 0.45-0.65, y -0.45-0.05, within 0.62 m of (0, -0.215), >= 0.10 m
-        # from the cube
-        self.declare_parameter("goal_xy_m", [0.50, -0.20])
-        # start/goal region checks: auto = the actor's training layout (38-D in-flight: REAL_REGION, cube x 0.44-0.56,
-        # y -0.14-0.06, goal x 0.44-0.56, y -0.47 - -0.21; 37-D: FULL_REGION), or "full" / "real"
+        # goal cube centre x/y (base): inside the trained region below, within 0.62 m of (0, -0.215), >= 0.10 m from
+        # the cube
+        self.declare_parameter("goal_xy_m", [0.50, -0.34])
+        # start/goal region checks and RViz: auto = the model's training layout (training_task in its .yaml has
+        # RealRange: REAL_REGION, cube x 0.44-0.56, y -0.14-0.06, goal x 0.44-0.56, y -0.47 - -0.21; else FULL_REGION,
+        # x 0.45-0.65, y -0.45-0.05 for both), or "full" / "real". Read at start only.
         self.declare_parameter("trained_region", "auto")
         self.declare_parameter("goal_offset_xy_m", [0.0, 0.0])
         self.declare_parameter("object_workspace_min", [0.25, -0.70, 0.30])
         self.declare_parameter("object_workspace_max", [0.90, 0.30, 0.80])
-        # RViz only: test region (green fill) = this x/y box within the right-arm reach; blue = trained rectangle
-        self.declare_parameter("region_marker_x_m", [0.45, 0.55])
-        self.declare_parameter("region_marker_y_m", [-0.45, 0.05])
         self.declare_parameter("log_root", "")
         self.declare_parameter("log_task_name", "dual_fr3_pick_place_cube")
         self.declare_parameter("result_root", "")  # "" = <repo>/experi_result
@@ -181,7 +182,7 @@ class PPOPickPlaceCubePolicyNode(Node):
         if region not in ("auto", "full", "real"):
             raise ValueError(f"trained_region must be auto, full or real, got {region!r}")
         if region == "auto":
-            region = "real" if self.inflight_obs else "full"
+            region = trained_region_name(self._training_task(), self.inflight_obs)
         self.region_name = region
         self.region = REAL_REGION if region == "real" else FULL_REGION
         if self.actor.output_activation != "tanh":
@@ -247,12 +248,12 @@ class PPOPickPlaceCubePolicyNode(Node):
         self.move_client = ActionClient(self, Move, f"{ns}/move")
         self.create_service(Trigger, "~/start_policy", self._start_service)
         self.create_service(Trigger, "~/stop_policy", self._stop_service)
-        # RViz: goal (IDLE preview, then the latched goal), the cube as the policy sees it, trained region
+        # RViz: goal (IDLE preview, then the latched goal), the cube as the policy sees it, trained start/goal regions
         latched = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.goal_marker_publisher = self.create_publisher(Marker, "~/goal_marker", latched)
         self.cube_marker_publisher = self.create_publisher(Marker, "~/cube_marker", 1)
         self.range_marker_publisher = self.create_publisher(MarkerArray, "~/range_markers", latched)
-        self.range_marker_box = None
+        self.range_marker_publisher.publish(self._range_markers())
         self.add_on_set_parameters_callback(self._on_set_parameters)
 
         rate = float(self.get_parameter("policy_rate_hz").value)
@@ -268,6 +269,18 @@ class PPOPickPlaceCubePolicyNode(Node):
             f"goal xy {self._goal_xy().round(4).tolist()} (goal_xy_m + goal_offset_xy_m)"
             f"{self._vision_note()}"
         )
+        (cx, cy, gx, gy) = self.region
+        self.get_logger().info(f"{self.region_name} region: cube start x {cx[0]}..{cx[1]}, y {cy[0]}..{cy[1]} (RViz blue) -> "
+                               f"goal x {gx[0]}..{gx[1]}, y {gy[0]}..{gy[1]} (RViz green)")
+
+    def _training_task(self) -> str | None:
+        """training_task from the .yaml next to the model .npz (None: no yaml, region by the obs size)."""
+        path = Path(self.actor.model_path).with_suffix(".yaml")
+        try:
+            return str((yaml.safe_load(path.read_text()) or {})["training_task"])
+        except (OSError, yaml.YAMLError, KeyError, TypeError) as error:
+            self.get_logger().warn(f"no training_task from {path} ({type(error).__name__}): trained region by the obs size")
+            return None
 
     # ------------------------------------------------------------------ goal
     def _goal_xy(self, changed=None) -> np.ndarray:
@@ -752,28 +765,32 @@ class PPOPickPlaceCubePolicyNode(Node):
         return marker
 
     def _range_markers(self) -> MarkerArray:
-        """Test region on the table (green fill): region_marker_x/y box within the right-arm reach radius."""
-        cx, cy = RIGHT_LINK0_XY
-        (x0, x1), (y0, y1) = self.range_marker_box
-        z = TABLE_TOP_Z + 0.002
-        xs, ys = np.meshgrid(np.linspace(x0, x1, 41), np.linspace(y0, y1, 101), indexing="ij")
-        inside = np.hypot(xs - cx, ys - cy) <= REACH_RADIUS
+        """Trained regions of the cube centre on the table, within the right-arm reach: start blue, goal green."""
         clear = Marker()
-        clear.action = Marker.DELETEALL  # drops the old trained-rectangle line from a latched earlier run
-        region = Marker()
-        region.header.frame_id = self.base_frame
-        region.ns, region.id, region.type, region.action = "reachable_region", 0, Marker.CUBE_LIST, Marker.ADD
-        region.pose.orientation.w = 1.0
-        region.scale.x, region.scale.y, region.scale.z = (x1 - x0) / 40, (y1 - y0) / 100, 0.001
-        region.color.r, region.color.g, region.color.b, region.color.a = (0.2, 0.9, 0.3, 0.25)
-        region.points = [Point(x=float(x), y=float(y), z=z) for x, y in zip(xs[inside], ys[inside])]
-        return MarkerArray(markers=[clear, region])
+        clear.action = Marker.DELETEALL  # drops the regions latched by an earlier run
+        markers = [clear]
+        for k, (ns, text, x_range, y_range, rgb) in enumerate((
+            ("start_region", "START", self.region[0], self.region[1], (0.15, 0.40, 1.0)),
+            ("goal_region", "GOAL", self.region[2], self.region[3], (0.10, 0.80, 0.25)),
+        )):
+            cells, (dx, dy) = region_cells(x_range, y_range)
+            z = TABLE_TOP_Z + 0.002 + 0.001 * k  # the full region draws both on the same rectangle
+            for marker_id, kind in enumerate((Marker.CUBE_LIST, Marker.TEXT_VIEW_FACING)):
+                marker = Marker()
+                marker.header.frame_id = self.base_frame
+                marker.ns, marker.id, marker.type, marker.action = ns, marker_id, kind, Marker.ADD
+                marker.pose.orientation.w = 1.0
+                marker.color.r, marker.color.g, marker.color.b = rgb
+                markers.append(marker)
+            fill, label = markers[-2:]
+            fill.scale.x, fill.scale.y, fill.scale.z, fill.color.a = dx, dy, 0.001, 0.35
+            fill.points = [Point(x=float(x), y=float(y), z=z) for x, y in cells]
+            label.text, label.scale.z, label.color.a = text, 0.03, 1.0
+            label.pose.position.x = x_range[1] + 0.03  # behind the far edge
+            label.pose.position.y, label.pose.position.z = 0.5 * sum(y_range) + 0.06 * (0.5 - k), z + 0.02
+        return MarkerArray(markers=markers)
 
     def _publish_markers(self) -> None:
-        box = (tuple(self.get_parameter("region_marker_x_m").value), tuple(self.get_parameter("region_marker_y_m").value))
-        if box != self.range_marker_box:  # first tick and after `ros2 param set ... region_marker_*`
-            self.range_marker_box = box
-            self.range_marker_publisher.publish(self._range_markers())
         if self.object_update_ns == 0:
             return
         self.cube_marker_publisher.publish(

@@ -62,8 +62,9 @@ CUBE_Y = (-0.45, 0.05)
 RIGHT_LINK0_XY = (0.0, -0.215)
 REACH_RADIUS = 0.62
 GOAL_MIN_DIST = 0.10
-# (cube x, cube y, goal x, goal y). FULL: the 37-D runs draw start and goal from the whole rectangle.
-# REAL: the 38-D -RealRange runs train only the real deployment layout (11-09 sessions: cube left/centre -> goal right).
+# (cube x, cube y, goal x, goal y). FULL: the first 37-D runs (GripperBusy) draw start and goal from the whole rectangle.
+# REAL: the -RealRange runs (37-D PrevAct and 38-D in-flight) train only the real deployment layout (11-09 sessions:
+# cube left/centre -> goal right).
 FULL_REGION = (CUBE_X, CUBE_Y, CUBE_X, CUBE_Y)
 REAL_REGION = ((0.44, 0.56), (-0.14, 0.06), (0.44, 0.56), (-0.47, -0.21))
 START_TOL = 0.01  # cube start may be this far outside the region (vision noise; sim pose offset +-5 mm)
@@ -160,6 +161,23 @@ def build_pickplace_observation(arm_position, finger_position, arm_velocity, cub
     if observation.shape != (dim,):
         raise RuntimeError(f"Internal observation layout error: {observation.shape}")
     return observation
+
+
+def trained_region_name(training_task: str | None, inflight_obs: bool) -> str:
+    """``real`` / ``full`` from the task name in the model yaml; from the obs size when the name is unknown."""
+    if training_task:
+        return "real" if "RealRange" in training_task else "full"
+    return "real" if inflight_obs else "full"
+
+
+def region_cells(x_range, y_range, step: float = 0.005):
+    """Centres (n, 2) and size (dx, dy) of the cells that fill a region rectangle within REACH_RADIUS (RViz)."""
+    (x0, x1), (y0, y1) = x_range, y_range
+    nx, ny = max(1, round((x1 - x0) / step)), max(1, round((y1 - y0) / step))
+    dx, dy = (x1 - x0) / nx, (y1 - y0) / ny
+    xs, ys = np.meshgrid(x0 + dx * (np.arange(nx) + 0.5), y0 + dy * (np.arange(ny) + 0.5), indexing="ij")
+    inside = np.hypot(xs - RIGHT_LINK0_XY[0], ys - RIGHT_LINK0_XY[1]) <= REACH_RADIUS
+    return np.stack([xs[inside], ys[inside]], axis=1), (dx, dy)
 
 
 def _region_error(xy, tol: float, name: str, x_range=CUBE_X, y_range=CUBE_Y) -> str | None:

@@ -251,7 +251,7 @@ ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow
   goal_xy_m:="[0.50, -0.34]" \
   model_path:=$HOME/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz
 ```
-→ `Loaded .../dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz (37->8 tanh, full region, source 152e95e47b51...)`, `mode=SHADOW`, launch 로그에 `[right_franka_gripper]: Connected to gripper`.
+→ `Loaded .../dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz (37->8 tanh, real region, source 152e95e47b51...)`, `mode=SHADOW`, launch 로그에 `[right_franka_gripper]: Connected to gripper`.
 
 **T2 — 오른팔·왼팔 EE 질량**
 ```bash
@@ -693,7 +693,7 @@ ros2 run fr3_husky_nn_policy cube_run_summary
 | A s43 | 125.2 | 128 | 114 | 127 | 112 | 119 |
 
 - 두 정책 모두 11-09 model_4000과 같은 37D 관측이다(28–35 이전 행동 8, 36 그리퍼 진행 중). 노드가 actor 입력 크기로 고른다.
-- 37D라서 노드 시작 검사 범위가 `full`(큐브 x 0.45–0.65, y −0.45–0.05)로 잡힌다. 학습은 실물 배치에서만 했다. **R1–R5 쌍만 쓴다.**
+- 노드가 모델 yaml을 보고 시작 검사 범위를 `real`(학습 배치: 큐브 x 0.44–0.56, y −0.14–0.06 → 목표 x 0.44–0.56, y −0.47–−0.21)로 잡는다. RViz에는 시작 범위가 파란 칸, 놓을 범위가 초록 칸으로 보인다. **R1–R5 쌍만 쓴다**(모두 범위 안).
 - 예상: 둘 다 R1–R5 대부분 성공. C는 그리퍼가 느릴 때(시작 지연 1.2 s 근처) 더 버틴다. A는 그리퍼가 아주 빠를 때(0.2 s 아래) 더 낫지만 12-08 실측 최소 시작 지연이 0.3 s 이상이라 실물에서는 나오지 않을 것이다.
 - 회차 요약의 실제 끊김(쥔 채)은 3절 비전 시험과 1-3 카메라 배치의 자료다. C·A 회차에서도 꼭 적는다.
 
@@ -729,7 +729,7 @@ ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow
   object_position_offset_m:="$(cat ~/jw_ws/src/fr3_husky/data/cube_pose_check/object_position_offset_m.txt)" \
   model_path:=$HOME/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz
 ```
-→ `Loaded .../dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz (37->8 tanh, full region, source 152e95e47b51...)`, `mode=COMMAND`, launch 로그에 `[right_franka_gripper]: Connected to gripper`.
+→ `Loaded .../dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz (37->8 tanh, real region, source 152e95e47b51...)`, `mode=COMMAND`, launch 로그에 `[right_franka_gripper]: Connected to gripper`.
 - `cat: ... No such file or directory`로 launch가 실패하면 1-5 판정이 `POSITION-DEPENDENT`였거나 1-5를 하지 않은 것이다. 명령 모드를 하지 않는다.
 
 **T2 (T1이 다 뜬 뒤): 보정값 확인**
@@ -917,7 +917,7 @@ ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow
   object_position_offset_m:="$(cat ~/jw_ws/src/fr3_husky/data/cube_pose_check/object_position_offset_m.txt)" \
   model_path:=$HOME/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_s43_model5999.npz
 ```
-→ `Loaded .../dual_fr3_pick_place_cube_prevact_s43_model5999.npz (37->8 tanh, full region, source e70e56ad2514...)`, `mode=SHADOW`, launch 로그에 `[right_franka_gripper]: Connected to gripper`.
+→ `Loaded .../dual_fr3_pick_place_cube_prevact_s43_model5999.npz (37->8 tanh, real region, source e70e56ad2514...)`, `mode=SHADOW`, launch 로그에 `[right_franka_gripper]: Connected to gripper`.
 - `cat: ... No such file or directory`로 launch가 실패하면 1-5 판정이 `POSITION-DEPENDENT`였거나 1-5를 하지 않은 것이다. 명령 모드를 하지 않는다.
 
 **T2 (T1이 다 뜬 뒤): 보정값 확인**
@@ -962,7 +962,7 @@ ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow
   object_position_offset_m:="$(cat ~/jw_ws/src/fr3_husky/data/cube_pose_check/object_position_offset_m.txt)" \
   model_path:=$HOME/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_s43_model5999.npz
 ```
-→ `Loaded .../dual_fr3_pick_place_cube_prevact_s43_model5999.npz (37->8 tanh, full region, source e70e56ad2514...)`, `mode=COMMAND`, launch 로그에 `[right_franka_gripper]: Connected to gripper`.
+→ `Loaded .../dual_fr3_pick_place_cube_prevact_s43_model5999.npz (37->8 tanh, real region, source e70e56ad2514...)`, `mode=COMMAND`, launch 로그에 `[right_franka_gripper]: Connected to gripper`.
 - `cat: ... No such file or directory`로 launch가 실패하면 1-5 판정이 `POSITION-DEPENDENT`였거나 1-5를 하지 않은 것이다. 명령 모드를 하지 않는다.
 
 **T2 (T1이 다 뜬 뒤): 보정값 확인**
@@ -1423,7 +1423,7 @@ ros2 run fr3_husky_nn_policy cube_run_summary
 - 예상: 자연 3회는 둘 다 대부분 성공(차이를 가를 수 없는 회차 수다). 지연 +0.3 s는 `vis` 3/3, `novis` 0–1/3. 가림 2 s는 `vis` 4–5/5, `novis` 2–3/5.
 - `novis`가 지연 조건에서 어떻게 실패하는지 영상으로 남긴다(손이 큐브 앞에서 흔들림, 늦게 닫힘, 큐브를 밂, 목표를 지나침).
 - 38D 두 정책은 그리퍼 시작 지연이 1.2 s를 넘으면 sim에서 약해진다(`vis` 1.2 s 81, 1.5 s 30). 실측 시작 지연은 0.3–1.1 s다. 그리퍼가 유난히 늦은 회차는 메모에 적는다.
-- 38D는 시작 검사 범위가 자동으로 `real`(학습 배치)이다. R1–R5는 모두 안이다.
+- 시작 검사 범위는 C·A와 같은 `real`(학습 배치)이다. R1–R5는 모두 안이다.
 
 **회차 순서** (정책마다 같은 순서, 조건이 시간에 고루 퍼지게)
 
@@ -2485,7 +2485,7 @@ ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow
   object_position_offset_m:="$(cat ~/jw_ws/src/fr3_husky/data/cube_pose_check/object_position_offset_m.txt)" \
   model_path:=$HOME/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz
 ```
-→ `Loaded .../dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz (37->8 tanh, full region, source 152e95e47b51...)`, `mode=COMMAND`, launch 로그에 `[right_franka_gripper]: Connected to gripper`.
+→ `Loaded .../dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz (37->8 tanh, real region, source 152e95e47b51...)`, `mode=COMMAND`, launch 로그에 `[right_franka_gripper]: Connected to gripper`.
 - `cat: ... No such file or directory`로 launch가 실패하면 1-5 판정이 `POSITION-DEPENDENT`였거나 1-5를 하지 않은 것이다. 명령 모드를 하지 않는다.
 
 **T2 (T1이 다 뜬 뒤): 보정값 확인**
@@ -2679,7 +2679,7 @@ ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow
   object_position_offset_m:="$(cat ~/jw_ws/src/fr3_husky/data/cube_pose_check/object_position_offset_m.txt)" \
   model_path:=$HOME/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_s43_model5999.npz
 ```
-→ `Loaded .../dual_fr3_pick_place_cube_prevact_s43_model5999.npz (37->8 tanh, full region, source e70e56ad2514...)`, `mode=COMMAND`, launch 로그에 `[right_franka_gripper]: Connected to gripper`.
+→ `Loaded .../dual_fr3_pick_place_cube_prevact_s43_model5999.npz (37->8 tanh, real region, source e70e56ad2514...)`, `mode=COMMAND`, launch 로그에 `[right_franka_gripper]: Connected to gripper`.
 - `cat: ... No such file or directory`로 launch가 실패하면 1-5 판정이 `POSITION-DEPENDENT`였거나 1-5를 하지 않은 것이다. 명령 모드를 하지 않는다.
 
 **T2 (T1이 다 뜬 뒤): 보정값 확인**
@@ -2859,7 +2859,7 @@ ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow
   object_position_offset_m:="$(cat ~/jw_ws/src/fr3_husky/data/cube_pose_check/object_position_offset_m.txt)" \
   model_path:=$HOME/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz
 ```
-→ `Loaded .../dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz (37->8 tanh, full region, source 152e95e47b51...)`, `mode=COMMAND`, launch 로그에 `[right_franka_gripper]: Connected to gripper`.
+→ `Loaded .../dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz (37->8 tanh, real region, source 152e95e47b51...)`, `mode=COMMAND`, launch 로그에 `[right_franka_gripper]: Connected to gripper`.
 - `cat: ... No such file or directory`로 launch가 실패하면 1-5 판정이 `POSITION-DEPENDENT`였거나 1-5를 하지 않은 것이다. 명령 모드를 하지 않는다.
 
 **T2 (T1이 다 뜬 뒤): 보정값 확인**
@@ -3333,6 +3333,7 @@ find ~/.ros/log -maxdepth 1 -name "ros2_control_node_*.log" -newermt "$(date +%F
 
 ## 변경
 
+- 261231: 노드가 C·A도 학습 범위(`real`)로 검사하고 RViz에 시작·놓을 범위를 따로 그린다. launch 기대 출력의 `full region`을 `real region`으로 고쳤다
 - 261231: 그리퍼 지연 없이 학습한 `nodelay`(SettleDR-NoGripDelay s42 model_5999, 12-31 export) 5회를 2-3으로 더했다. 닫기를 보낸 시각·거리 표(7-2)와 판정 줄(7-4)을 더했다. 0·1절은 `experi_261231_cube_prep`으로 옮겼다.
 - 261223: experi_261211(하지 않음)을 옮김. 0-5 비전 PC 코드 확인(`aruco_realsense` `rgbd-record` 71dfaa7, `7_publish_cube_tf.py`)과 1-2 비전 노드 명령, 0-6 Husky 시험 뒤 자리 되돌리기, 1-1 왼팔 EE는 단 것 그대로, 7절 결과 확인(5070: `cube_run_summary --all`, 정책 × 조건 표, 보정·끊김, sim 비교표)을 더했다.
 - 261211: 처음 씀. experi_261210 5절(큐브 C·A, 하지 않음)을 옮기고, 3절 비전 지연·가림 시험(`vis` = SettleDR s43, `novis` = SettleDR-NoVisionModel s43, 12-11 export; 노드 파라미터 `vision_extra_delay_s`, `vision_carry_blackout_s`), 1-3 카메라 배치 기록, 1-6 쥔 큐브 비전, 회차마다 `cube_run_summary`를 더했다. 순서는 C·A 블록 1 → 비전 시험 → C·A 블록 2(시간이 모자라면 건너뜀).

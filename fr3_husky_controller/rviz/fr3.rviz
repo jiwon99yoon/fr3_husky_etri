@@ -395,9 +395,10 @@ Visualization Manager:
       Value: true
     - Class: rviz_default_plugins/MarkerArray
       Enabled: true
-      Name: Pick-place test region
+      Name: Pick-place trained start/goal regions
       Namespaces:
-        reachable_region: true
+        goal_region: true
+        start_region: true
       Topic:
         Depth: 1
         Durability Policy: Transient Local

@@ -30,7 +30,7 @@ observation:   # 37-D previous-action layout, same as C s43 and model_4000
   - {name: gripper_busy, size: 1}
 ready_pose_right: [0.5236, -0.7854, 0.0, -2.3562, 0.0, 1.5708, 0.7854]
 right_link0_in_base: {position: [0.0, -0.215, 0.0], yaw_deg: -30.0}
-node_region_note: 37-D -> trained_region auto = full (start checks only). Trained on the real layout; use R1-R5.
+node_region_note: trained_region auto = real (RealRange in training_task). R1-R5 are inside it.
 training_ranges_base:
   same_as: C s43 except right-arm joint dynamics (default, no SysID3-DR) and the gripper DR
   gripper:

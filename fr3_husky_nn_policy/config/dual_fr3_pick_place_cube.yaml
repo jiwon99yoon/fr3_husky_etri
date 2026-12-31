@@ -49,20 +49,17 @@ ppo_pickplace_cube_policy_node:
     shadow_mode: true
 
     # Goal cube centre x/y (base) = goal_xy_m (fixed centre) + goal_offset_xy_m; z is the standing cube height
-    # 0.395. Trained: x 0.45-0.65, y -0.45-0.05, within 0.62 m of the right link0 axis (0, -0.215), >= 0.10 m from
-    # the cube. Change either with `ros2 param set` while IDLE (e.g. goal_offset_xy_m "[0.05, 0.0]").
-    goal_xy_m: [0.50, -0.20]
+    # 0.395. Inside the trained region below, within 0.62 m of the right link0 axis (0, -0.215), >= 0.10 m from the
+    # cube. Change either with `ros2 param set` while IDLE (e.g. goal_offset_xy_m "[0.05, 0.0]").
+    goal_xy_m: [0.50, -0.34]
     goal_offset_xy_m: [0.0, 0.0]
-    # Region for the start/goal checks. auto: from the actor input size (37-D: the trained rectangle above;
-    # 38-D in-flight -RealRange models: the real layout only, cube x 0.44-0.56 / y -0.14-0.06 -> goal x 0.44-0.56 /
-    # y -0.47 - -0.21, so pass goal_xy_m inside it, e.g. [0.50, -0.34]). "full" / "real" force one.
+    # Region for the start/goal checks and the RViz regions (start blue, goal green). auto: from training_task in the
+    # model .yaml. RealRange tasks -> "real": cube x 0.44-0.56 / y -0.14-0.06 -> goal x 0.44-0.56 / y -0.47 - -0.21;
+    # others -> "full": x 0.45-0.65 / y -0.45-0.05 for both. "full" / "real" force one (launch trained_region:=).
     trained_region: auto
     # Cube poses outside this box are dropped as vision outliers (the last pose is kept).
     object_workspace_min: [0.25, -0.70, 0.30]
     object_workspace_max: [0.90, 0.30, 0.80]
-    # RViz only (no effect on the checks): green test region = this box within 0.62 m of the right link0 axis
-    region_marker_x_m: [0.45, 0.55]
-    region_marker_y_m: [-0.45, 0.05]
 
     log_root: ""                    # empty: <repo>/data
     log_task_name: dual_fr3_pick_place_cube
