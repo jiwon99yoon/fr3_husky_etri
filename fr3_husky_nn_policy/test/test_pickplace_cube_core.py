@@ -269,3 +269,20 @@ def test_cube_run_summary_vision_gaps():
     assert len(gaps) == 2
     assert abs(gaps[0]["length_s"] - 0.35) < 1e-9 and gaps[0]["closed"] and abs(gaps[0]["start_s"] - (0.1 - 0.25)) < 1e-9
     assert abs(gaps[1]["length_s"] - 0.31) < 1e-9 and not gaps[1]["closed"]
+
+
+def test_ood_region_opens_the_rectangle_only():
+    from fr3_husky_nn_policy import pickplace_cube_core as core
+
+    upright = [0.0, 0.0, 0.0, 1.0]
+    far = [0.59, -0.08, core.CUBE_REST_Z]
+    assert core.cube_start_error(far, upright, 20.0, region=core.REAL_REGION) is not None
+    assert core.cube_start_error(far, upright, 20.0, region=core.OOD_REGION) is None
+    assert core.is_ood(far[:2], (0.50, -0.34), core.REAL_REGION)
+    assert not core.is_ood((0.50, -0.05), (0.50, -0.34), core.REAL_REGION)
+    # still refused: lying cube, off the table edge, next to the left arm, out of reach, goal on the cube
+    lying = [np.sin(np.pi / 4), 0.0, 0.0, np.cos(np.pi / 4)]
+    assert core.cube_start_error(far, lying, 20.0, region=core.OOD_REGION) is not None
+    for xy in ((0.40, -0.1), (0.50, 0.20), (0.64, 0.05)):
+        assert core.cube_start_error([*xy, core.CUBE_REST_Z], upright, 20.0, region=core.OOD_REGION) is not None
+    assert core.goal_error((0.50, -0.10), (0.50, -0.05), region=core.OOD_REGION) is not None

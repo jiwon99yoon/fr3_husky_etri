@@ -1,6 +1,6 @@
 # 큐브 정책 비교 진행표 (12-31): C · A · nodelay
 
-updated : 261231 (2판: 회차마다 전체 명령. 이 순서로는 실물에서 아직 돌려 보지 않음)
+updated : 261231 (3판: 비전 수정 뒤 C 01부터 다시, C OOD 추가. 이 순서로는 실물에서 아직 돌려 보지 않음)
 
 카메라 calibration과 자리 표시([experi_261231_cube_prep.md](experi_261231_cube_prep.md))를 끝낸 뒤, **세 정책을 같은 자리에서 돌려 비교하는 문서**다. [experi_261223_gripper.md](experi_261223_gripper.md) 2·4·5·7절에서 정책 비교만 뽑았다. 이 문서만 보고 위에서 아래로 하면 된다. 회차마다 모든 명령을 그대로 적었으니 블록을 하나씩 복사해 붙여 넣는다.
 
@@ -21,6 +21,7 @@ updated : 261231 (2판: 회차마다 전체 명령. 이 순서로는 실물에�
 |---|---|---|---|
 | ☐ | 1. 준비 | – | 5분 |
 | ☐ | 2. 블록 1: C → A → nodelay | 5 + 5 + 5 | 1시간 |
+| ☐ | 2-1-2. C OOD (C 01–05 바로 뒤) | 5 | 15분 |
 | ☐ | 3. 블록 2: A → C (시간이 되면) | 5 + 5 | 40분 |
 | ☐ | 4. 집계 | – | 5분 |
 
@@ -29,6 +30,7 @@ updated : 261231 (2판: 회차마다 전체 명령. 이 순서로는 실물에�
 ### 이번 시험의 큐브 위치 오차
 
 - 12-31 17시의 R1–R5 비전 확인은 `POSITION-DEPENDENT OFFSET`이었다(R2는 기울기 49°로 잘못 잰 값, 나머지는 x −1.9 – +0.2, y +0.5 – +0.9, z +0.8 – +1.7 cm). **2 cm까지는 괜찮다고 보고 다시 재지 않는다.** 보정값은 넣지 않는다(`[0, 0, 0]`).
+- **그 뒤 비전 코드를 고쳤다**(`aruco_realsense` `e885a52`: R2·R5에서 마커 하나로 볼 때 큐브가 기울어 보이던 문제). 그 전의 C 5회와 shadow는 비교에 넣지 않고 `data/old_cube_261231_before_vision_fix/`로 옮겼다. **C 01부터 새로 센다.** 비전 PC도 이 커밋이어야 한다.
 - 정책 사이 비교는 할 수 있다. **세 정책 모두 같은 테이프에, 같은 방법으로** 세우기 때문이다. 큐브 자리를 중간에 바꾸지 않는다.
 - 성공률의 절댓값은 이 오차만큼 낮게 나올 수 있다. sim 숫자와 바로 견주지 않는다. 학습 때 비전 잡음은 약 1 cm다.
 - 한 자리에서만 **세 정책이 모두** 실패하면 정책보다 그 자리의 위치 오차를 먼저 의심한다.
@@ -88,8 +90,6 @@ cd ~/jw_ws/src/aruco_realsense && python3 7_publish_cube_tf.py
 
 ### 2-1. C (5회)
 
-C의 shadow는 12-31 17:06에 했다(정책이 본 큐브 `[0.495, -0.044, 0.408]`). 바로 명령 모드로 한다.
-
 #### C 명령 모드 launch
 
 **T1** (앞의 launch가 꺼져 있어야 한다)
@@ -106,6 +106,14 @@ ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow
 그다음 비전 PC에서 `fps`가 30 근처이고 `no TF` 경고가 없는지 본다.
 
 이 launch를 켜 둔 채 다섯 회차를 한다.
+
+**T2 — 비전 확인 (C 01 전에 한 번, 비전 코드를 고쳤으므로)**
+
+R1 테이프에 큐브를 세우고 실행한다. 로봇은 움직이지 않는다.
+```bash
+ros2 run fr3_husky_nn_policy cube_pose_check --seconds 5 --expect 0.50 -0.05 0.395 --expect-yaw 0 --label R1_before_C
+```
+→ `noise`, `tilt`, `dropouts`가 `OK`이고 `vs expected`의 차이가 2 cm 안이면 시작한다(1.5 cm를 넘으면 `FAIL`로 나오지만 2 cm까지는 진행한다).
 
 <a id="c01"></a>
 
@@ -392,7 +400,326 @@ ros2 run fr3_husky_nn_policy cube_run_summary
 → 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 표의 **C 05** 줄에 옮긴다.
 → 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
 
-**C 다섯 회차가 끝나면 T1을 Ctrl+C로 끈다.**
+### 2-1-2. C OOD (5회, C 01–05를 마친 뒤 같은 launch에서)
+
+학습 범위 **밖**에서도 되는지 본다. T1은 끄지 않는다. 노드의 `allow_ood`를 켜면 시작 검사가 학습 범위 대신 넓은 범위를 쓴다.
+
+바로 가기: [OOD 01](#cood01) · [OOD 02](#cood02) · [OOD 03](#cood03) · [OOD 04](#cood04) · [OOD 05](#cood05)
+
+| 회 | 벗어난 것 | 큐브 시작 (x, y) | 목표 (x, y) |
+|---|---|---|---|
+| OOD 01 | 시작이 더 멀다 (x) | 0.59, −0.08 | 0.50, −0.34 |
+| OOD 02 | 시작이 더 왼쪽 (y) | 0.50, 0.10 | 0.50, −0.34 |
+| OOD 03 | 시작이 더 오른쪽 (y) | 0.50, −0.20 | 0.50, −0.34 |
+| OOD 04 | 목표가 더 멀다 (x) | 0.50, −0.05 (R1) | 0.61, −0.30 |
+| OOD 05 | 시작과 목표가 거꾸로 (오른쪽 → 왼쪽) | 0.50, −0.34 | 0.50, −0.05 |
+
+한 회차에서 한 가지만 벗어나게 골랐다(05는 시작과 목표 둘 다). 자리마다 1회라 "된다/안 된다"를 보는 용도다. 성공률로 쓰려면 같은 자리를 여러 번 한다. 이 자리들의 sim 결과는 아직 없다.
+
+**주의**
+- **학습하지 않은 자리라 팔이 어떻게 움직일지 모른다.** 비상정지를 쥐고, 이상하면 바로 T3에서 Enter.
+- `allow_ood`를 켜도 막는 것: 큐브나 목표가 x 0.425–0.65, y −0.50–0.12 밖, 오른팔 축에서 0.62 m 밖, 큐브와 목표가 10 cm 안, 큐브가 넘어짐, 팔이 시작 자세가 아님. 책상 끝과 왼팔 쪽은 이래서 막힌다.
+- 노드는 두 팔의 충돌을 검사하지 않는다. OOD 02와 05에서는 오른손이 왼팔 쪽으로 간다.
+
+**T2 — OOD 켜기 (한 번만)**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node allow_ood true
+```
+→ `Set parameter successful`, T1에 `allow_ood ON`. `Parameter not declared`가 나오면 T1이 옛 노드다. T1을 껐다 다시 띄운다.
+
+<a id="cood01"></a>
+
+#### C OOD 01 — O1: 큐브 (0.59, -0.08) → 목표 [0.50, -0.34]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** 줄자로 재서 세운다(앞 모서리에서 19 cm, 가운데 선에서 오른쪽 8 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_Cood_01_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 O1 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.34]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`이고 메시지에 `OOD`가 있어야 한다. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 OOD 표의 **OOD 01** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+<a id="cood02"></a>
+
+#### C OOD 02 — O2: 큐브 (0.50, 0.10) → 목표 [0.50, -0.34]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** 줄자로 재서 세운다(앞 모서리에서 10 cm, 가운데 선에서 **왼쪽** 10 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_Cood_02_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 O2 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.34]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`이고 메시지에 `OOD`가 있어야 한다. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 OOD 표의 **OOD 02** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+<a id="cood03"></a>
+
+#### C OOD 03 — O3: 큐브 (0.50, -0.20) → 목표 [0.50, -0.34]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** 줄자로 재서 세운다(앞 모서리에서 10 cm, 가운데 선에서 오른쪽 20 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_Cood_03_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 O3 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.34]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`이고 메시지에 `OOD`가 있어야 한다. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 OOD 표의 **OOD 03** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+<a id="cood04"></a>
+
+#### C OOD 04 — O4: 큐브 (0.50, -0.05) → 목표 [0.61, -0.30]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** 줄자로 재서 세운다(R1 테이프 자리: 앞 모서리에서 10 cm, 가운데 선에서 오른쪽 5 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_Cood_04_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 O4 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.61, -0.30]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`이고 메시지에 `OOD`가 있어야 한다. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 OOD 표의 **OOD 04** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+<a id="cood05"></a>
+
+#### C OOD 05 — O5: 큐브 (0.50, -0.34) → 목표 [0.50, -0.05]
+
+**① T2 — 시작 자세, 그리퍼 열기**
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+→ 두 팔이 시작 자세로 간다. 멈출 때까지 기다린다.
+
+```bash
+ros2 action send_goal /right_franka_gripper/move franka_msgs/action/Move "{width: 0.08, speed: 0.1}"
+```
+→ 끝에 `Goal finished with status: SUCCEEDED`
+
+**② 큐브 놓기:** 줄자로 재서 세운다(앞 모서리에서 10 cm, 가운데 선에서 오른쪽 34 cm). 50 × 50 mm 면이 바닥, 앞면이 책상 앞 모서리와 나란하게. 세운 뒤 손을 뗀다.
+
+**③ T4 — bag 켜기**
+```bash
+mkdir -p ~/jw_ws/bags/pickplace_cube
+ros2 bag record --include-hidden-topics \
+  -o ~/jw_ws/bags/pickplace_cube/cube_pp_Cood_05_$(date +%m%d_%H%M%S) \
+  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state \
+  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status \
+  /policy_joint_command /cube_tf /rosout
+```
+→ `Subscribed to topic ...`이 토픽마다 한 줄씩, 모두 8줄 나온다. 켜 둔 채로 둔다.
+
+**④ T3 — 정지 명령을 붙여 넣고 Enter는 누르지 않는다**
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/stop_policy std_srvs/srv/Trigger {}
+```
+
+**⑤ T2 — 목표 O5 넣기**
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.05]"
+```
+→ `Set parameter successful`. 이 줄이 안 나오면 시작하지 않는다.
+
+**⑥ 비상정지를 손에 쥔다 → T2 — 정책 시작** (팔이 **바로, 빠르게** 움직인다)
+```bash
+ros2 service call /ppo_pickplace_cube_policy_node/start_policy std_srvs/srv/Trigger {}
+```
+→ `success=True`이고 메시지에 `OOD`가 있어야 한다. `success=False`면 메시지의 이유를 6절에서 찾아 고치고 ⑤부터 다시 한다. 거부된 것은 회차로 세지 않는다.
+
+**⑦ 끝날 때까지 본다** (최대 14초). 위험하면 T3에서 Enter, 급하면 비상정지. 큐브가 넘어져도 노드는 스스로 멈추지 않는다.
+→ T1에 `Final cube vs goal: ...`, `Session result appended to ...`
+
+**⑧ T4 — Ctrl+C로 bag을 끈다.** T3에 정지 명령이 남아 있으면 Ctrl+C로 지운다.
+
+**⑨ T2 — 회차 요약**
+```bash
+ros2 run fr3_husky_nn_policy cube_run_summary
+```
+→ 마지막 줄 `for the table: success . | xy . cm | tilt . | longest real gap . s | ...`을 5절 OOD 표의 **OOD 05** 줄에 옮긴다.
+→ 직접 본 것도 적는다: 실패한 곳(쥐기 / 옮기기 / 놓기), 먼저 닫힘, 놓기 전 떨림(없음 / 조금 / 큼)
+
+**OOD가 끝나면 T2 — 반드시 끈다** (목표를 먼저 학습 범위로 되돌린다)
+```bash
+ros2 param set /ppo_pickplace_cube_policy_node goal_xy_m "[0.50, -0.34]"
+ros2 param set /ppo_pickplace_cube_policy_node allow_ood false
+```
+→ `Set parameter successful` 두 번. T1을 다시 띄워도 꺼진 상태로 시작한다.
+
+**C 01–05와 OOD가 모두 끝나면 T1을 Ctrl+C로 끈다.**
 
 ---
 
@@ -1746,13 +2073,13 @@ ros2 run fr3_husky_nn_policy cube_run_summary
 
 T2에서 한다. 파일을 읽기만 하고, 회차 표는 `/tmp`에 쓴다.
 
-**① 정책별 성공 수.** `SINCE`보다 뒤에 시작한 명령 모드 회차만 센다. 비교에 넣지 않을 시험 삼아 돌린 회차가 있으면 `SINCE`를 그 뒤로 바꾼다.
+**① 정책별 성공 수.** `SINCE`보다 뒤에 시작한 명령 모드 회차만 센다. 학습 범위 밖에서 시작한 회차는 `C OOD`로 따로 나온다. 비교에 넣지 않을 시험 삼아 돌린 회차가 있으면 `SINCE`를 그 뒤로 바꾼다.
 
 ```bash
-export SINCE=20261231_170700
+export SINCE=20261231_174500
 ros2 run fr3_husky_nn_policy cube_run_summary --all data/dual_fr3_pick_place_cube > /tmp/cube_compare.tsv
 python3 - <<'EOF'
-import csv, os
+import csv, json, os
 from collections import defaultdict
 alias = {"prevact_sysid3dr_gripwide_s43": "C", "prevact_s43": "A", "settledr_nogripdelay_s42": "nodelay"}
 g = defaultdict(list)
@@ -1761,7 +2088,8 @@ for r in csv.DictReader(open("/tmp/cube_compare.tsv"), delimiter="\t"):
     if r.get("mode") != "command" or run < os.environ["SINCE"]:
         continue
     k = r["model"].replace("dual_fr3_pick_place_cube_", "").split("_model")[0]
-    g[alias.get(k, k)].append((run, r))
+    meta = json.load(open(f"data/dual_fr3_pick_place_cube/{run}/metadata.json"))
+    g[alias.get(k, k) + (" OOD" if meta.get("ood") else "")].append((run, r))
 print(f"{'policy':<9}{'success':>9}{'xy cm median':>14}{'gap while holding':>19}")
 for p, rs in sorted(g.items()):
     ok = sum(r["success"] in ("True", "1") for _, r in rs)
@@ -1795,7 +2123,7 @@ for d in sorted(Path("data/dual_fr3_pick_place_cube").glob("2*/")):
     width = [num(r["finger_width_m"]) for r in rows]
     send = next((num(e["elapsed_s"]) for e in csv.DictReader(open(d / "gripper_events.csv"))
                  if e["event"] == "send" and e["command"] == "grasp"), None)
-    head = f"{d.name[:15]:<17}{alias.get(k, k):<14}"
+    head = f"{d.name[:15]:<17}{alias.get(k, k) + (' OOD' if meta.get('ood') else ''):<14}"
     if send is None:
         print(head + "  no close command"); continue
     i = min(range(len(t)), key=lambda j: abs(t[j] - send))
@@ -1853,6 +2181,16 @@ EOF
 | 2 | C | 08 | R3 |  |  |  |  |  |  |  |  |
 | 2 | C | 09 | R4 |  |  |  |  |  |  |  |  |
 | 2 | C | 10 | R5 |  |  |  |  |  |  |  |  |
+
+**OOD**
+
+| 정책 | 회 | 벗어난 것 | 성공 | xy cm | 기울기 ° | 실패한 곳 | 메모 (영상) |
+|---|---|---|---|---|---|---|---|
+| C | OOD 01 | 시작 더 멀리 | | | | | |
+| C | OOD 02 | 시작 더 왼쪽 | | | | | |
+| C | OOD 03 | 시작 더 오른쪽 | | | | | |
+| C | OOD 04 | 목표 더 멀리 | | | | | |
+| C | OOD 05 | 오른쪽 → 왼쪽 | | | | | |
 
 ## 6. 문제 생길 때
 

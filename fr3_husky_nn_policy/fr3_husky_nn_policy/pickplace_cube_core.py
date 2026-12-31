@@ -67,6 +67,9 @@ GOAL_MIN_DIST = 0.10
 # cube left/centre -> goal right).
 FULL_REGION = (CUBE_X, CUBE_Y, CUBE_X, CUBE_Y)
 REAL_REGION = ((0.44, 0.56), (-0.14, 0.06), (0.44, 0.56), (-0.47, -0.21))
+# Start/goal limits of the out-of-distribution tests (node parameter allow_ood): any trained region is ignored, only the
+# table (front edge x 0.40), the left arm at its ready pose (y) and REACH_RADIUS still bound the cube centre.
+OOD_REGION = ((0.425, 0.65), (-0.50, 0.12), (0.425, 0.65), (-0.50, 0.12))
 START_TOL = 0.01  # cube start may be this far outside the region (vision noise; sim pose offset +-5 mm)
 START_Z_TOL = 0.03  # standing cube centre within CUBE_REST_Z +- this at start
 # success as in training: xy within XY_TOL, tilt < UPRIGHT_DEG, released, TCP HAND_CLEAR above the cube top
@@ -201,6 +204,12 @@ def goal_error(goal_xy, cube_xy=None, region=FULL_REGION) -> str | None:
         if distance < GOAL_MIN_DIST:
             error = f"goal is {distance:.3f} m from the cube (trained >= {GOAL_MIN_DIST} m)"
     return error
+
+
+def is_ood(cube_xy, goal_xy, region) -> bool:
+    """True when the cube start (with START_TOL) or the goal is outside the model's trained region."""
+    return (_region_error(cube_xy, START_TOL, "cube", region[0], region[1]) is not None
+            or _region_error(goal_xy, 0.0, "goal", region[2], region[3]) is not None)
 
 
 def cube_start_error(cube_position, cube_quat, max_tilt_deg: float, region=FULL_REGION) -> str | None:

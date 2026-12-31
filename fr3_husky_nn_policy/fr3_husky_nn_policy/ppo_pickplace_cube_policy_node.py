@@ -76,6 +76,7 @@ from .pickplace_cube_core import (
     FULL_REGION,
     OBS_DIM,
     OBS_DIM_INFLIGHT,
+    OOD_REGION,
     REAL_REGION,
     READY_RIGHT_ARM,
     TABLE_TOP_Z,
@@ -86,6 +87,7 @@ from .pickplace_cube_core import (
     build_pickplace_observation,
     cube_start_error,
     goal_error,
+    is_ood,
     inflight_command,
     pick_place_result,
     region_cells,
@@ -165,6 +167,9 @@ class PPOPickPlaceCubePolicyNode(Node):
         # x 0.45-0.65, y -0.45-0.05 for both), or "full" / "real". Read at start only.
         self.declare_parameter("trained_region", "auto")
         self.declare_parameter("goal_offset_xy_m", [0.0, 0.0])
+        # out-of-distribution tests (ros2 param set while IDLE): start/goal are checked against OOD_REGION instead of the
+        # trained region. The standing-cube, tilt, ready-pose, reach and goal-distance checks stay.
+        self.declare_parameter("allow_ood", False)
         self.declare_parameter("object_workspace_min", [0.25, -0.70, 0.30])
         self.declare_parameter("object_workspace_max", [0.90, 0.30, 0.80])
         self.declare_parameter("log_root", "")
@@ -187,7 +192,7 @@ class PPOPickPlaceCubePolicyNode(Node):
         self.region = REAL_REGION if region == "real" else FULL_REGION
         if self.actor.output_activation != "tanh":
             raise ValueError("the cube pick-place actor is tanh-squashed; export with --output-activation tanh")
-        error = goal_error(self._goal_xy(), region=self.region)
+        error = goal_error(self._goal_xy(), region=self._check_region())
         if error is not None:
             raise ValueError(f"{error} ({self.region_name} region)")
 
@@ -289,6 +294,11 @@ class PPOPickPlaceCubePolicyNode(Node):
         value = lambda name: np.asarray(changed.get(name, self.get_parameter(name).value), dtype=np.float64)
         return value("goal_xy_m") + value("goal_offset_xy_m")
 
+    def _check_region(self, allow_ood=None):
+        """Region of the start/goal checks: the trained one, or OOD_REGION while allow_ood is set."""
+        allow_ood = self.get_parameter("allow_ood").value if allow_ood is None else allow_ood
+        return OOD_REGION if allow_ood else self.region
+
     def _vision_note(self) -> str:
         delay_s, blackout_s = self.vision.delay_ns * 1e-9, self.vision.blackout_ns * 1e-9
         if delay_s == 0.0 and blackout_s == 0.0:
@@ -307,6 +317,12 @@ class PPOPickPlaceCubePolicyNode(Node):
             except ValueError as error:
                 return SetParametersResult(successful=False, reason=str(error))
             self.get_logger().info(f"vision test set: extra delay {delay_s:.2f} s, carry blackout {blackout_s:.2f} s")
+        allow_ood = next((p.value for p in parameters if p.name == "allow_ood"), None)
+        if allow_ood is not None:
+            if self.state != "IDLE":
+                return SetParametersResult(successful=False, reason=f"allow_ood can only change while IDLE ({self.state})")
+            self.get_logger().warn("allow_ood ON: starts/goals outside the trained region are accepted" if allow_ood
+                                   else "allow_ood OFF: trained region only")
         changed = {p.name: p.value for p in parameters if p.name in ("goal_xy_m", "goal_offset_xy_m")}
         if not changed:
             return SetParametersResult(successful=True)
@@ -315,7 +331,7 @@ class PPOPickPlaceCubePolicyNode(Node):
         if any(len(v) != 2 for v in changed.values()):
             return SetParametersResult(successful=False, reason="goal_xy_m / goal_offset_xy_m need 2 values")
         goal = self._goal_xy(changed)
-        error = goal_error(goal, region=self.region)
+        error = goal_error(goal, region=self._check_region(allow_ood))
         if error is not None:
             return SetParametersResult(successful=False, reason=error)
         self.get_logger().info(f"goal accepted: {goal.round(4).tolist()} ({', '.join(changed)} changed)")
@@ -422,9 +438,9 @@ class PPOPickPlaceCubePolicyNode(Node):
         if not self._cube_pose_fresh():
             return False, "cube pose is stale (marker not visible?)"
         error = cube_start_error(self.object_raw_position, self.object_raw_quat,
-                                 float(self.get_parameter("max_start_tilt_deg").value), region=self.region)
+                                 float(self.get_parameter("max_start_tilt_deg").value), region=self._check_region())
         if error is None:
-            error = goal_error(self._goal_xy(), self.object_raw_position[:2], region=self.region)
+            error = goal_error(self._goal_xy(), self.object_raw_position[:2], region=self._check_region())
         if error is not None:
             return False, error
         ready_error = float(np.max(np.abs(self.joint_position[RIGHT_ARM] - READY_RIGHT_ARM)))
@@ -522,7 +538,7 @@ class PPOPickPlaceCubePolicyNode(Node):
         self.last_tick_ns = 0
         self._open_log()
         info = (f": cube {np.round(self.object_raw_position, 3).tolist()}, goal {np.round(self.target_position, 3).tolist()} "
-                f"(base){self._vision_note()}")
+                f"(base){', OOD' if self._session_ood() else ''}{self._vision_note()}")
         if self.shadow_mode:
             self.state = "RUNNING"
             return True, f"shadow session started{info} (inference and logging only, no commands)"
@@ -630,6 +646,7 @@ class PPOPickPlaceCubePolicyNode(Node):
             "session": self.logger_.run_dir.name,
             "model": Path(str(self.actor.model_path)).name,
             "mode": metadata["mode"],
+            "ood": int(metadata["ood"]),
             "end_reason": reason,
             "steps": self.logger_.row_count,
             "duration_s": round((time.monotonic_ns() - self.session_start_ns) * 1e-9, 2),
@@ -663,6 +680,9 @@ class PPOPickPlaceCubePolicyNode(Node):
         except OSError as error:
             self.get_logger().error(f"Failed to write the session result: {error}")
 
+    def _session_ood(self) -> bool:
+        return is_ood(self.object_raw_position[:2], self.target_position[:2], self.region)
+
     def _open_log(self) -> None:
         configured = str(self.get_parameter("log_root").value).strip()
         log_root = Path(configured).expanduser() if configured else Path(__file__).resolve().parents[2] / "data"
@@ -673,7 +693,7 @@ class PPOPickPlaceCubePolicyNode(Node):
             "command_timeout_s", "max_policy_target_delta_rad", "ready_tolerance_rad", "max_start_tilt_deg",
             "control_gripper", "grasp_width_m", "grasp_speed_mps", "grasp_force_n", "grasp_epsilon_m", "open_width_m",
             "open_speed_mps", "goal_xy_m", "goal_offset_xy_m", "object_workspace_min", "object_workspace_max", "shadow_mode",
-            "vision_extra_delay_s", "vision_carry_blackout_s",
+            "vision_extra_delay_s", "vision_carry_blackout_s", "allow_ood",
         )
         try:
             self.logger_ = LiftCubeRunLogger(
@@ -684,6 +704,8 @@ class PPOPickPlaceCubePolicyNode(Node):
                     "model_source_sha256": self.actor.source_sha256,
                     "mode": "shadow" if self.shadow_mode else "command",
                     "target_position_base": self.target_position,
+                    "trained_region": self.region_name,
+                    "ood": self._session_ood(),  # start or goal outside the trained region
                     "cube_start_position_base": self.object_raw_position.copy(),
                     "cube_start_quat_base": self.object_raw_quat.copy(),
                     # copy: the logger rewrites metadata at finalize, after joint_position was updated in place
@@ -799,7 +821,7 @@ class PPOPickPlaceCubePolicyNode(Node):
             return
         # Preview: the goal start_policy would latch now (red: start_policy would refuse it)
         goal = np.append(self._goal_xy(), CUBE_REST_Z)
-        ok = goal_error(goal[:2], self.object_position[:2], region=self.region) is None
+        ok = goal_error(goal[:2], self.object_position[:2], region=self._check_region()) is None
         self.goal_marker_publisher.publish(self._cube_marker("goal", goal, (0.1, 0.9, 0.2, 0.35) if ok else (0.9, 0.1, 0.1, 0.35)))
 
     # ------------------------------------------------------------------ policy tick
