@@ -47,6 +47,7 @@ python3 99_auto_calibrate_base2cam.py teach
 | ☑ | 5 | 새 값을 로봇 PC에 넣기 (1-1 pull로 들어옴) | 위의 `NEW_CALIB` | 1분 |
 | ☐ | 6 | 팔로 R1–R5 자리를 표시하고 카메라와 비교 | `RESULT ALL OK` 또는 `CONSTANT OFFSET` | 40분 |
 | ☐ | 7 | C 정책 shadow 한 번 (팔은 안 움직임) | `cube [0.50, -0.05, 0.395]`에서 1.5 cm 안 | 5분 |
+| ☐ | 7-1 | 깊이 녹화 1분 (팔은 안 움직임) | `depth raw (NFOV_UNBINNED)`, 약 30 fps | 10분 |
 | ☐ | 8 | 본 시험으로 넘어가기 | — | — |
 
 ---
@@ -653,7 +654,58 @@ ros2 run fr3_husky_nn_policy cube_run_summary
 ```
 → `cube [0.50, -0.05, 0.395]`에서 각각 1.5 cm 안이고, 요약에 `real gaps > 0.2 s: none`.
 
-통과하면 **T1을 Ctrl+C로 끈다.** 준비가 끝났다.
+통과하면 7-1로 간다.
+
+### 7-1. 깊이 녹화 1분
+
+마커 없이 깊이 영상으로 움직이는 정책을 지금 카메라 자리로 새로 학습하려고 찍는다. 여기서 얻는 것은 깊이 카메라의 공장 보정값(`calibration.json`)과 실물 깊이 영상이다. **정책은 돌리지 않는다.** 본 시험을 먼저 하고 나서 찍어도 되지만, Husky와 카메라를 옮기기 전에 찍는다.
+
+이 녹화 기능은 실물 카메라에서 처음 쓴다. 오류가 나면 그 줄을 적고 건너뛰어 8절로 간다. 본 시험에는 상관없다.
+
+**① T1 — 꺼져 있을 때만 다시 띄운다** (카메라 자리 TF가 있어야 한다)
+```bash
+ros2 launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=true launch_move_group:=true \
+  goal_xy_m:="[0.50, -0.34]" \
+  model_path:=$HOME/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz
+```
+
+**② T2 — 두 팔을 시작 자세로** (왼팔은 판을 단 채로 둔다)
+```bash
+ros2 run fr3_husky_task_manager move_to_joint
+```
+
+**③ 비전 PC — 돌고 있는 큐브 비전 노드를 Ctrl+C로 끄고** 녹화를 켠 노드로 다시 띄운다. 1분에 약 0.6 GB다.
+```bash
+cd "$(ls -d ~/jw_ws/src/aruco_realsense ~/etri_ws/src/aruco_realsense 2>/dev/null | head -1)" && pwd && df -h ~ | tail -1
+python3 7_publish_cube_tf.py --record ~/cube_rec --depth-mode NFOV_UNBINNED --no-depth-fusion
+```
+→ `recording to .../cube_rec/2612xx_xxxxxx (every 2, depth raw, color jpg, disk free ... GB)`와 1초마다 `fps=...` 줄
+
+**④ 큐브를 R1 → R2 → R3 → R4 → R5 테이프에 차례로 세운다.** 자리마다 손을 화면 밖으로 빼고 5초 기다린다. 다 했으면 비전 PC에서 Ctrl+C.
+
+**⑤ 비전 PC — 확인하고 5070으로 보내기** (5070 비밀번호를 한 번 친다)
+```bash
+D=$(ls -td ~/cube_rec/*/ | head -1)
+python3 rgbd_recorder.py "$D"
+ls "$D"; ls "$D/depth" | wc -l; du -sh "$D"
+rsync -av -e "ssh -p 50020" ~/cube_rec dyros@147.46.148.135:/home/dyros/etri_ws/src/fr3_husky_etri/data/
+```
+→ `... frames over ... s (약 30 fps), saved ...`, `depth raw (NFOV_UNBINNED), every 2, cam_to_map set`, 목록에 `calibration.json  color  depth  frames.csv  meta.json`, 깊이 영상 수백 장
+- `calibration.json`이 없거나 깊이 영상이 0장이면 그대로 5070에 알린다.
+- `cam_to_map missing`이면 T1이 안 떠 있었던 것이다. ①부터 다시 한다.
+
+**⑥ 로봇 PC T2 — 6절 결과 보내기**
+```bash
+cd ~/jw_ws/src/fr3_husky
+rsync -av -e "ssh -p 50020" data/cube_pose_check dyros@147.46.148.135:/home/dyros/etri_ws/src/fr3_husky_etri/data/
+```
+
+**⑦ 비전 PC — 비전 노드를 평소대로 다시 띄운다.** 본 시험에서는 녹화를 켜지 않는다. 깊이를 켜면 큐브 위치가 늦게 올 수 있어 정책 비교가 흐려진다.
+```bash
+python3 7_publish_cube_tf.py
+```
+
+**T1을 Ctrl+C로 끈다.** 준비가 끝났다. 다음 깊이 정책 시험까지 Husky와 카메라 삼각대를 옮기지 않는다.
 
 ---
 

@@ -284,6 +284,13 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="
 </tr>
 <tr class="even">
 <td>☐</td>
+<td>7-1</td>
+<td>깊이 녹화 1분 (팔은 안 움직임)</td>
+<td><code>depth raw (NFOV_UNBINNED)</code>, 약 30 fps</td>
+<td>10분</td>
+</tr>
+<tr class="odd">
+<td>☐</td>
 <td>8</td>
 <td>본 시험으로 넘어가기</td>
 <td>—</td>
@@ -1062,19 +1069,76 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb53-1"><a href=
 <span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_nn_policy cube_run_summary</span></code></pre></div>
 <p>→ <code>cube [0.50, -0.05, 0.395]</code>에서 각각 1.5 cm 안이고,
 요약에 <code>real gaps &gt; 0.2 s: none</code>.</p>
-<p>통과하면 <strong>T1을 Ctrl+C로 끈다.</strong> 준비가 끝났다.</p>
+<p>통과하면 7-1로 간다.</p>
+<h3 id="7-1-깊이-녹화-1분">7-1. 깊이 녹화 1분</h3>
+<p>마커 없이 깊이 영상으로 움직이는 정책을 지금 카메라 자리로 새로
+학습하려고 찍는다. 여기서 얻는 것은 깊이 카메라의 공장
+보정값(<code>calibration.json</code>)과 실물 깊이 영상이다.
+<strong>정책은 돌리지 않는다.</strong> 본 시험을 먼저 하고 나서 찍어도
+되지만, Husky와 카메라를 옮기기 전에 찍는다.</p>
+<p>이 녹화 기능은 실물 카메라에서 처음 쓴다. 오류가 나면 그 줄을 적고
+건너뛰어 8절로 간다. 본 시험에는 상관없다.</p>
+<p><strong>① T1 — 꺼져 있을 때만 다시 띄운다</strong> (카메라 자리 TF가
+있어야 한다)</p>
+<div class="sourceCode" id="cb54"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> launch fr3_husky_nn_policy dual_fr3_pick_place_cube_policy.launch.py shadow_mode:=true launch_move_group:=true <span class="dt">\</span></span>
+<span id="cb54-2"><a href="#cb54-2" aria-hidden="true" tabindex="-1"></a>  goal_xy_m:=<span class="st">&quot;[0.50, -0.34]&quot;</span> <span class="dt">\</span></span>
+<span id="cb54-3"><a href="#cb54-3" aria-hidden="true" tabindex="-1"></a>  model_path:=<span class="va">$HOME</span>/jw_ws/src/fr3_husky/fr3_husky_nn_policy/models/dual_fr3_pick_place_cube_prevact_sysid3dr_gripwide_s43_model5999.npz</span></code></pre></div>
+<p><strong>② T2 — 두 팔을 시작 자세로</strong> (왼팔은 판을 단 채로
+둔다)</p>
+<div class="sourceCode" id="cb55"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ros2</span> run fr3_husky_task_manager move_to_joint</span></code></pre></div>
+<p><strong>③ 비전 PC — 돌고 있는 큐브 비전 노드를 Ctrl+C로 끄고</strong>
+녹화를 켠 노드로 다시 띄운다. 1분에 약 0.6 GB다.</p>
+<div class="sourceCode" id="cb56"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> <span class="st">&quot;</span><span class="va">$(</span><span class="fu">ls</span> <span class="at">-d</span> ~/jw_ws/src/aruco_realsense ~/etri_ws/src/aruco_realsense <span class="dv">2</span><span class="op">&gt;</span>/dev/null <span class="kw">|</span> <span class="fu">head</span> <span class="at">-1</span><span class="va">)</span><span class="st">&quot;</span> <span class="kw">&amp;&amp;</span> <span class="bu">pwd</span> <span class="kw">&amp;&amp;</span> <span class="fu">df</span> <span class="at">-h</span> ~ <span class="kw">|</span> <span class="fu">tail</span> <span class="at">-1</span></span>
+<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> 7_publish_cube_tf.py <span class="at">--record</span> ~/cube_rec <span class="at">--depth-mode</span> NFOV_UNBINNED <span class="at">--no-depth-fusion</span></span></code></pre></div>
+<p>→
+<code>recording to .../cube_rec/2612xx_xxxxxx (every 2, depth raw, color jpg, disk free ... GB)</code>와
+1초마다 <code>fps=...</code> 줄</p>
+<p><strong>④ 큐브를 R1 → R2 → R3 → R4 → R5 테이프에 차례로
+세운다.</strong> 자리마다 손을 화면 밖으로 빼고 5초 기다린다. 다 했으면
+비전 PC에서 Ctrl+C.</p>
+<p><strong>⑤ 비전 PC — 확인하고 5070으로 보내기</strong> (5070
+비밀번호를 한 번 친다)</p>
+<div class="sourceCode" id="cb57"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="va">D</span><span class="op">=</span><span class="va">$(</span><span class="fu">ls</span> <span class="at">-td</span> ~/cube_rec/<span class="pp">*</span>/ <span class="kw">|</span> <span class="fu">head</span> <span class="at">-1</span><span class="va">)</span></span>
+<span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> rgbd_recorder.py <span class="st">&quot;</span><span class="va">$D</span><span class="st">&quot;</span></span>
+<span id="cb57-3"><a href="#cb57-3" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span> <span class="st">&quot;</span><span class="va">$D</span><span class="st">&quot;</span><span class="kw">;</span> <span class="fu">ls</span> <span class="st">&quot;</span><span class="va">$D</span><span class="st">/depth&quot;</span> <span class="kw">|</span> <span class="fu">wc</span> <span class="at">-l</span><span class="kw">;</span> <span class="fu">du</span> <span class="at">-sh</span> <span class="st">&quot;</span><span class="va">$D</span><span class="st">&quot;</span></span>
+<span id="cb57-4"><a href="#cb57-4" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-av</span> <span class="at">-e</span> <span class="st">&quot;ssh -p 50020&quot;</span> ~/cube_rec dyros@147.46.148.135:/home/dyros/etri_ws/src/fr3_husky_etri/data/</span></code></pre></div>
+<p>→ <code>... frames over ... s (약 30 fps), saved ...</code>,
+<code>depth raw (NFOV_UNBINNED), every 2, cam_to_map set</code>, 목록에
+<code>calibration.json  color  depth  frames.csv  meta.json</code>, 깊이
+영상 수백 장</p>
+<ul>
+<li><code>calibration.json</code>이 없거나 깊이 영상이 0장이면 그대로
+5070에 알린다.</li>
+<li><code>cam_to_map missing</code>이면 T1이 안 떠 있었던 것이다. ①부터
+다시 한다.</li>
+</ul>
+<p><strong>⑥ 로봇 PC T2 — 6절 결과 보내기</strong></p>
+<div class="sourceCode" id="cb58"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/jw_ws/src/fr3_husky</span>
+<span id="cb58-2"><a href="#cb58-2" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-av</span> <span class="at">-e</span> <span class="st">&quot;ssh -p 50020&quot;</span> data/cube_pose_check dyros@147.46.148.135:/home/dyros/etri_ws/src/fr3_husky_etri/data/</span></code></pre></div>
+<p><strong>⑦ 비전 PC — 비전 노드를 평소대로 다시 띄운다.</strong> 본
+시험에서는 녹화를 켜지 않는다. 깊이를 켜면 큐브 위치가 늦게 올 수 있어
+정책 비교가 흐려진다.</p>
+<div class="sourceCode" id="cb59"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> 7_publish_cube_tf.py</span></code></pre></div>
+<p><strong>T1을 Ctrl+C로 끈다.</strong> 준비가 끝났다. 다음 깊이 정책
+시험까지 Husky와 카메라 삼각대를 옮기지 않는다.</p>
 <hr />
 <h2 id="8-본-시험으로">8. 본 시험으로</h2>
 <p><code>docs/experi_261223_gripper.md</code>를 열고 <strong>2절(C → A →
 nodelay, 5회씩)부터</strong> 한다. 0절과 1절은 건너뛴다.</p>
 <p><strong>T4 — bag 함수</strong> (그 문서 0-4에 있던 것. T4를 새로 열
 때마다)</p>
-<div class="sourceCode" id="cb54"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cubebag()</span> <span class="kw">{</span> <span class="fu">mkdir</span> <span class="at">-p</span> ~/jw_ws/bags/pickplace_cube <span class="kw">&amp;&amp;</span> <span class="ex">ros2</span> bag record <span class="at">--include-hidden-topics</span> <span class="at">-o</span> ~/jw_ws/bags/pickplace_cube/cube_pp_<span class="va">$1</span>_<span class="va">$2</span>_<span class="va">$(</span><span class="fu">date</span> +%m%d_%H%M%S<span class="va">)</span> <span class="dt">\</span></span>
-<span id="cb54-2"><a href="#cb54-2" aria-hidden="true" tabindex="-1"></a>  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state <span class="dt">\</span></span>
-<span id="cb54-3"><a href="#cb54-3" aria-hidden="true" tabindex="-1"></a>  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status <span class="dt">\</span></span>
-<span id="cb54-4"><a href="#cb54-4" aria-hidden="true" tabindex="-1"></a>  /policy_joint_command /cube_tf /rosout<span class="kw">;</span> <span class="kw">}</span></span>
-<span id="cb54-5"><a href="#cb54-5" aria-hidden="true" tabindex="-1"></a><span class="bu">type</span> cubebag <span class="kw">|</span> <span class="fu">grep</span> <span class="st">&quot;is a function&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb60"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cubebag()</span> <span class="kw">{</span> <span class="fu">mkdir</span> <span class="at">-p</span> ~/jw_ws/bags/pickplace_cube <span class="kw">&amp;&amp;</span> <span class="ex">ros2</span> bag record <span class="at">--include-hidden-topics</span> <span class="at">-o</span> ~/jw_ws/bags/pickplace_cube/cube_pp_<span class="va">$1</span>_<span class="va">$2</span>_<span class="va">$(</span><span class="fu">date</span> +%m%d_%H%M%S<span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb60-2"><a href="#cb60-2" aria-hidden="true" tabindex="-1"></a>  /dual_fr3/joint_states /right_franka_robot_state_broadcaster/robot_state <span class="dt">\</span></span>
+<span id="cb60-3"><a href="#cb60-3" aria-hidden="true" tabindex="-1"></a>  /right_franka_gripper/joint_states /right_franka_gripper/grasp/_action/status /right_franka_gripper/move/_action/status <span class="dt">\</span></span>
+<span id="cb60-4"><a href="#cb60-4" aria-hidden="true" tabindex="-1"></a>  /policy_joint_command /cube_tf /rosout<span class="kw">;</span> <span class="kw">}</span></span>
+<span id="cb60-5"><a href="#cb60-5" aria-hidden="true" tabindex="-1"></a><span class="bu">type</span> cubebag <span class="kw">|</span> <span class="fu">grep</span> <span class="st">&quot;is a function&quot;</span></span></code></pre></div>
 <p>그 문서가 말하는 절 번호는 이렇게 읽는다.</p>
 <table>
 <thead>
